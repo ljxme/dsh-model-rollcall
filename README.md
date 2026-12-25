@@ -35,6 +35,22 @@
 3. 按需勾选模型（“全选 / 清空”作用于该提供商全部模型，筛选框只影响显示）。点击 **检测可用模型**。
 4. 查看逐模型状态、耗时与结果汇总；检测中可点击 **取消检测**。
 
+## 从 GitHub Release 安装
+
+[Releases](https://github.com/ljxme/dsh-model-rollcall/releases) 中的稳定版本提供带版本号的 `dsh-model-rollcall-<version>.tgz` 和 `SHA256SUMS.txt`。下载后先核对 tarball 的 SHA-256，再通过 DSH 的官方插件安装通道添加；带预发布后缀的版本会被工作流标记为 prerelease，不属于稳定版。
+
+## 发布
+
+版本标签必须是与 [package.json](package.json) 的 `version` 完全对应的 `v<version>`（例如 `v0.1.0`）。发布说明保存在 `docs/releases/<version>.md`，工作流也会检查该文件存在。
+
+推送标签后，[.github/workflows/release.yml](.github/workflows/release.yml) 会依次：
+
+1. 校验标签与包版本一致、运行语法检查和全部测试。
+2. 用 `npm pack` 生成唯一一个带版本号的 `.tgz`，核对包身份与运行时文件清单，排除测试、工作流和文档。
+3. 生成 `SHA256SUMS.txt` 并发布 GitHub Release，附带该 `.tgz` 与校验文件；稳定版标记为 latest，带 `-` 后缀的预发布版本标记为 prerelease。
+
+工作流只响应 `v*` 标签推送，顶层权限仅为 `contents: read`，发布 job 才申请 `contents: write`；使用的官方 Action 固定到完整提交 SHA，`gh` 使用 job 作用域的短期 `GITHUB_TOKEN`，不依赖或保存个人令牌。
+
 ## 开发与验证
 
 无运行时 npm 依赖，不需要构建，直接发布源码形式的 ESM Host 入口和浏览器 Client 文件。
