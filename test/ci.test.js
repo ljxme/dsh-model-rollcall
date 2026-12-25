@@ -63,10 +63,11 @@ test('release and npm jobs are gated on successful reusable CI and completed Git
   assert.ok(verifyIndex >= 0 && releaseIndex > verifyIndex && npmIndex > releaseIndex)
 })
 
-test('README explains that CI detects changes early and gates release packaging', () => {
-  const readme = read('README.md')
-  assert.match(readme, /\.github\/workflows\/ci\.yml/)
-  assert.match(readme, /git diff --exit-code -- client\.js lib index\.js/)
-  assert.match(readme, /needs: verify/)
-  assert.match(readme, /required check/)
+test('developer guide explains that CI detects changes early and gates release packaging', () => {
+  const developer = read('CODE_OF_CONDUCT.md')
+  assert.match(developer, /\.github\/workflows\/ci\.yml/)
+  assert.match(developer, /git diff --exit-code -- client\.js lib index\.js/)
+  assert.match(developer, /needs: verify/)
+  assert.match(developer, /required check/)
+  assert.match(read('README.md'), /## Usage/)
 })

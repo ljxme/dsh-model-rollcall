@@ -1,0 +1,92 @@
+# Code of Conduct and Developer Guide
+
+This document covers project conduct, engineering standards, verification, and release maintenance for `dsh-model-rollcall`. User installation and usage belong in [README.md](README.md).
+
+## Code of Conduct
+
+- Collaborate with respect and focus on technical evidence. Harassment, discrimination, personal attacks, and deliberate disruption are not acceptable.
+- Keep discussions actionable: include reproduction steps, expected behavior, observed output, and environment details where relevant.
+- Never post credentials, API keys, tokens, or private provider data in issues, pull requests, logs, or commits. Redact secrets from diagnostics before sharing them.
+- Report vulnerabilities and credential exposure privately to the maintainer through GitHub rather than in a public issue.
+- Respect the [MIT License](LICENSE) and the licenses of dependencies. Contributions are accepted under the project license.
+
+Maintainers may edit or remove content that violates these expectations and may restrict participation when necessary.
+
+## Runtime and Tooling
+
+- Runtime: Node.js `>=22.18.0`, ESM, DSH `>=0.4.0-alpha.1 <=0.5.0`.
+- Source language: TypeScript with `strict`, `noUncheckedIndexedAccess`, and `noImplicitOverride` enabled in `tsconfig.json`. Do not bypass type failures with `@ts-nocheck`.
+- Build: esbuild transpiles Host modules to `lib/*.js` and bundles the browser client into `client.js` with the DSH module-loader wrapper.
+- Generated artifacts: `lib/*.js` and `client.js` are committed for direct installation. Do not edit them by hand; change `src/**/*.ts` and rebuild.
+- Runtime dependency: only `@deepseek-ai/schemastery ~3.20.1` for the exported `Config` schema. TypeScript, esbuild, and type declarations are development dependencies pinned by `package-lock.json`.
+
+### Repository layout
+
+| Path | Scope |
+| --- | --- |
+| `index.js`, `src/host.ts`, `src/config.ts` | Cordis Host entry, Schemastery `Config`, route lifetime, dependency boundaries. |
+| `src/probe.ts` | Minimal generation probe, failure classification, single retry, timeout/cancellation, diagnostic sanitization. |
+| `src/catalog.ts` | Read-only provider/model catalog projection and non-chat heuristic. |
+| `src/http.ts`, `src/routes.ts` | Local route validation, JSON body/size/media-type checks, bounded errors, non-cached responses. |
+| `src/client/index.ts` → `client.js` | React panel, en/zh dictionaries, concurrency scheduler, progress, and results. |
+| `scripts/build.mjs`, `tsconfig.json` | Reproducible build and strict type checking. |
+| `lib/*.js` | Generated Host modules; never hand edit. |
+| `test/*.test.js` | Probe classification, configuration, routes, client batching, documentation, and release policy tests. |
+| `locale/*.json`, `icon.svg`, `cordis.patch.yml` | Localized display metadata, original icon, bundle patch row. |
+| `README.md`, `README-zh-CN.md` | User documentation; keep both languages aligned on behavior, limits, configuration, and installation. |
+
+## Local Development
+
+```powershell
+npm ci --ignore-scripts       # Install dev tooling from the lockfile without dependency lifecycle scripts.
+npm run typecheck             # tsc --noEmit in strict mode.
+npm run build                 # Regenerate lib/*.js and client.js.
+npm test                      # pretest rebuilds, then runs node:test.
+npm run check                 # typecheck + build + syntax checks for entry and generated modules.
+```
+
+Changes to runtime behavior require tests that demonstrate both the new outcome and the relevant error or boundary path. A change to user-visible behavior or configuration must update both README languages and, when applicable, release notes. Keep generated artifacts in sync with source in the same commit.
+
+### Runtime boundaries
+
+The plugin exposes only the authenticated DSH `webServer` routes `GET /dsh-model-rollcall/catalog` and `POST /dsh-model-rollcall/probe`. Request bodies are limited to 16 KiB and must use `application/json`. `provider` must resolve to a currently registered route and `model` must be a trimmed 1-256 character identifier. Responses are never cached. Diagnostic detail is bounded and redacts common secret patterns; credentials and raw headers must never be logged or returned.
+
+The client reads deployment limits from `/catalog` (`concurrency`, `maxTokens`, `timeoutMs`) and must not invent or override operator configuration. Probe state is page-session only.
+
+## Continuous Integration
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs on pushes to `main`, pull requests targeting `main`, manual `workflow_dispatch`, and reusable `workflow_call`. Its permissions are limited to `contents: read`; it has no npm credentials and contains no publish commands.
+
+The job performs three checks:
+
+1. `npm ci --ignore-scripts --no-audit --no-fund` installs locked dependencies.
+2. `npm run check` and `npm test` run strict type checks, esbuild, syntax checks, and the full suite.
+3. `git diff --exit-code -- client.js lib index.js` rejects commits whose generated artifacts are stale.
+
+The release workflow calls this same reusable CI on the tagged commit. To make the check mandatory before merging into `main`, a maintainer must configure it as a required check in GitHub Rules or Branch protection; workflow files cannot enforce remote protection rules.
+
+## Release Process
+
+### Contract
+
+A release tag must be `v<version>` and match `package.json` `version` exactly. Release notes must exist at `docs/releases/<version>.md` and be non-empty. Stable versions omit a prerelease suffix; versions with `-` use the npm `next` tag and GitHub prerelease flag. Never rewrite published tags or overwrite published versions; ship corrections in a new version.
+
+### `release.yml`
+
+[.github/workflows/release.yml](.github/workflows/release.yml) runs only for pushed `v*` tags and is serialized per tag. It has three jobs:
+
+1. `verify` calls the reusable CI workflow with `contents: read`.
+2. `release`, gated by `needs: verify`, holds only `contents: write`. It installs locked dependencies, validates tag/version/notes, runs `npm pack --pack-destination dist --json`, verifies package identity plus the runtime file allowlist, and writes `SHA256SUMS.txt`. It creates a GitHub Release with the versioned `.tgz` and checksum file, or verifies an existing release has both expected assets instead of recreating it. The release-creation job has no npm credentials.
+3. `npm` needs both `verify` and `release`, receives `NPM_TOKEN`, and has only `contents: read`. It delegates to the standalone npm workflow only after GitHub Release creation/verification succeeds.
+
+### `publish-npm.yml`
+
+[.github/workflows/publish-npm.yml](.github/workflows/publish-npm.yml) is a separate workflow supporting reusable `workflow_call` from release and manual `workflow_dispatch` with a `tag` input. To retry only the npm stage, run **Actions → Publish npm → Run workflow** and provide the full tag, such as `v0.1.3`. Concurrency is grouped by tag and never cancels an active publish.
+
+The job checks out the tag, proves HEAD matches the tag commit and package version, downloads the `.tgz` and `SHA256SUMS.txt` from that GitHub Release, and runs `sha256sum -c SHA256SUMS.txt`. It never rebuilds the package.
+
+Publishing uses the pinned `npm@11.16.0` CLI and explicitly targets the local path `./dist/${TGZ}`. The leading `./` is required so npm does not interpret `dist/...tgz` as a GitHub repository shorthand. Stable versions publish with `--access public` and `latest`; prerelease versions use `--tag next`. An existing exact version is verified through `npm view` (`version`, `dist.tarball`, `dist.integrity`) instead of being republished. Newly published versions can take time to propagate; verification retries every 5 seconds for at most 36 attempts (180 seconds) before reporting failure.
+
+The publish step receives the encrypted repository secret `NPM_TOKEN` as `NODE_AUTH_TOKEN`; no token is stored in repository files or command arguments. Use a granular npm token limited to this package, with publish permission and a defined expiry. The bootstrap release used this secret because Trusted Publishing requires an existing package. After configuring the package on npmjs.com under **Settings → Trusted publishing** for GitHub user `ljxme`, repository `dsh-model-rollcall`, workflow filename `publish-npm.yml`, and allowed action `npm publish`, the job can be migrated to OIDC `id-token: write` and the long-lived secret revoked.
+
+All third-party Actions must be official GitHub Actions pinned to a full verified commit SHA. `GH_TOKEN` is scoped to the job that needs it; `NPM_TOKEN` is exposed only to the publish step. See [release verification notes](docs/releases/0.1.3.md) for the current release evidence.

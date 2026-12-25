@@ -74,11 +74,12 @@ test('npm workflow publishes the verified tarball with an explicit local path an
   assert.equal(workflow.includes('set -euo pipefail'), true)
 })
 
-test('README documents the standalone npm workflow, artifact verification, and manual recovery trigger', () => {
-  const readme = read('README.md')
-  assert.match(readme, /\.github\/workflows\/publish-npm\.yml/)
-  assert.match(readme, /workflow_dispatch/)
-  assert.match(readme, /NPM_TOKEN/)
-  assert.match(readme, /sha256sum -c SHA256SUMS\.txt/)
-  assert.match(readme, /\.\/dist\/\$\{TGZ\}/)
+test('developer guide documents the standalone npm workflow, artifact verification, and manual recovery trigger', () => {
+  const developer = read('CODE_OF_CONDUCT.md')
+  assert.match(developer, /\.github\/workflows\/publish-npm\.yml/)
+  assert.match(developer, /workflow_dispatch/)
+  assert.match(developer, /NPM_TOKEN/)
+  assert.match(developer, /sha256sum -c SHA256SUMS\.txt/)
+  assert.match(developer, /\.\/dist\/\$\{TGZ\}/)
+  assert.match(developer, /180 seconds/)
 })

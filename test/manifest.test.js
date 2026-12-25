@@ -82,8 +82,8 @@ test('project is MIT licensed with the standard unmodified permission and warran
     '',
   ].join('\n'))
   const readme = read('README.md')
-  assert.match(readme, /## 许可证/)
-  assert.match(readme, /\[MIT License\]\(LICENSE\)/)
+  assert.match(readme, /## License/)
+  assert.match(readme, /\[MIT\]\(LICENSE\)/)
 })
 
 test('bundle patch inserts exactly the named plugin row', () => {
@@ -125,40 +125,79 @@ test('icon is a small self-contained original SVG sized for plugin rows', () => 
   assert.match(svg, /stroke-linecap="round"/)
 })
 
-test('README states the actual slot location and the saved-provider boundary', () => {
+test('user READMEs describe panel placement, saved-provider boundary, and costs without developer content', () => {
   const readme = read('README.md')
-  assert.match(readme, /settings\.models\.footer/)
-  assert.match(readme, /不在“获取可用模型”按钮旁边/)
-  assert.match(readme, /已保存且当前可路由/)
-  assert.match(readme, /30 秒/)
-  assert.match(readme, /16 token/)
-  assert.match(readme, /npm test/)
+  const zh = read('README-zh-CN.md')
+  const developer = read('CODE_OF_CONDUCT.md')
+  assert.match(readme, /## Usage/)
+  assert.match(readme, /Settings → Models/)
+  assert.match(readme, /not placed beside \*\*Get available models\*\*/)
+  assert.match(readme, /saved, currently routable provider/)
+  assert.match(readme, /30 seconds/)
+  assert.match(readme, /16 tokens/)
+  assert.match(readme, /may incur charges/)
+  assert.match(readme, /never edits provider configuration/)
+  assert.match(zh, /## 使用方法/)
+  assert.match(zh, /设置 → 模型/)
+  assert.match(zh, /不在 \*\*获取可用模型\*\* 按钮旁边/)
+  assert.match(zh, /已保存且当前可路由/)
+  assert.match(zh, /30 秒/)
+  assert.match(zh, /16 token/)
+  assert.match(zh, /可能计费/)
+  assert.match(zh, /不会修改提供商配置/)
+  for (const [name, content] of [['README.md', readme], ['README-zh-CN.md', zh]]) {
+    assert.equal(content.includes('CODE_OF_CONDUCT'), false, `${name} must not link developer policy because GitHub surfaces it automatically`)
+    assert.equal(content.includes('.github/workflows'), false, `${name} must stay user-facing`)
+    assert.equal(/npm test|npm run|npm ci|TypeScript|esbuild|NPM_TOKEN|workflow_dispatch/.test(content), false, `${name} must not contain developer workflow details`)
+    assert.match(content, /SHA256SUMS\.txt/, `${name} keeps the user-facing checksum instruction`)
+  }
+  assert.match(developer, /# Code of Conduct and Developer Guide/)
+  for (const topic of [/## Code of Conduct/, /## Runtime and Tooling/, /## Local Development/, /## Continuous Integration/, /## Release Process/, /npm test/, /npm ci --ignore-scripts/, /strict/]) {
+    assert.match(developer, topic)
+  }
 })
 
-test('README badges sit on the line directly below the title and reflect live project facts', () => {
+test('README badges sit directly below the language switcher and reflect live project facts', () => {
   const readme = read('README.md').replace(/\r\n/g, '\n')
+  const zh = read('README-zh-CN.md').replace(/\r\n/g, '\n')
   const lines = readme.split('\n')
-  assert.equal(lines[0], '# dsh-model-rollcall · 模型点名')
+  assert.equal(lines[0], '# dsh-model-rollcall')
   assert.equal(lines[1], '')
-  const badges = lines[2]
+  assert.equal(lines[2], 'English | [Simplified Chinese](README-zh-CN.md)')
+  assert.equal(lines[3], '')
+  const badges = lines[4]
   const expected = [
     '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)',
+    '[![npm](https://img.shields.io/npm/v/dsh-model-rollcall?color=4D6BFE&label=npm&style=flat-square)](https://www.npmjs.com/package/dsh-model-rollcall)',
     '[![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE&style=flat-square)](https://github.com/ljxme/dsh-model-rollcall/releases)',
     '[![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E&style=flat-square)](LICENSE)',
-    '[![Release workflow](https://img.shields.io/github/actions/workflow/status/ljxme/dsh-model-rollcall/release.yml?label=release%20workflow&style=flat-square)](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml)',
     '[![DSH 0.4.0-alpha.1 to 0.5.0](https://img.shields.io/badge/DSH-0.4.0--alpha.1%20to%200.5.0-4D6BFE?style=flat-square)](package.json)',
   ]
   assert.equal(badges, expected.join(' '))
+  assert.equal(zh.split('\n')[4], badges, 'both languages share the same factual badge row')
   const badgeImages = [...badges.matchAll(/!\[[^\]]*\]\((https:\/\/img\.shields\.io\/[^)]+)\)/g)].map(match => match[1])
   assert.equal(badgeImages.length, 5)
   for (const url of badgeImages) {
-    assert.match(url, /[?&]style=flat-square(?:&|$)/, `badge must match the DSH flat-square style: ${url}`)
+    assert.match(url, /[?&]style=flat-square(?:&|$)/, `badge must match the flat-square style: ${url}`)
   }
-  assert.equal(badges.includes('github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml/badge.svg'), false, 'native gradient Actions badge would not match the flat-square row')
-  assert.equal(lines[3], '')
+  assert.equal(readme.includes('github.com/ljxme/dsh-model-rollcall/actions/workflows'), false, 'workflow status belongs to developer documentation, not the user README')
+  assert.equal(lines[5], '')
   assert.equal(readme.trimEnd().endsWith(')](https://github.com/deepseek-ai/deepseek-harness)'), false, 'the attribution badge must not be repeated at the bottom')
   assert.equal((readme.match(/powered_by-dsh/g) ?? []).length, 1)
   assert.equal(manifest.license, 'MIT', 'license badge must stay aligned with package metadata')
   assert.equal(manifest.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0', 'DSH badge must stay aligned with engines.dsh')
-  assert.match(readme, /> 兼容声明：DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`（含 `0\.5\.0`，不含 `0\.5\.1` 及之后）/)
+  assert.match(readme, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`\. The plugin is developed and verified on `0\.4\.0-alpha\.1`/)
+  assert.match(zh, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`。插件在 `0\.4\.0-alpha\.1` 上开发并验证/)
+})
+
+test('English README stays English while Chinese README is localized and cross-links both ways', () => {
+  const readme = read('README.md').replace(/\r\n/g, '\n')
+  const zh = read('README-zh-CN.md').replace(/\r\n/g, '\n')
+  assert.equal(/[\u3400-\u9fff]/.test(readme), false, 'the primary README must contain no Chinese text')
+  assert.match(zh, /^# dsh-model-rollcall（模型点名）\n\n\[English\]\(README\.md\) \| 简体中文/m)
+  assert.match(zh, /模型点名是 DeepSeek Harness/)
+  assert.match(zh, /## 安装/)
+  assert.match(zh, /## 配置/)
+  assert.match(zh, /## 许可证/)
+  assert.equal(/[\u4e00-\u9fff]/.test(readme), false)
 })
