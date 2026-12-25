@@ -118,5 +118,25 @@ test('README states the actual slot location and the saved-provider boundary', (
   assert.match(readme, /30 秒/)
   assert.match(readme, /16 token/)
   assert.match(readme, /npm test/)
-  assert.ok(readme.trimEnd().endsWith('[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)'))
+})
+
+test('README badges sit on the line directly below the title and reflect live project facts', () => {
+  const readme = read('README.md').replace(/\r\n/g, '\n')
+  const lines = readme.split('\n')
+  assert.equal(lines[0], '# dsh-model-rollcall · 模型点名')
+  assert.equal(lines[1], '')
+  const badges = lines[2]
+  const expected = [
+    '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)',
+    '[![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE)](https://github.com/ljxme/dsh-model-rollcall/releases)',
+    '[![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E)](LICENSE)',
+    '[![Release workflow](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml/badge.svg)](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml)',
+    '[![DSH 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.4.0--alpha.1-4D6BFE)](package.json)',
+  ]
+  assert.equal(badges, expected.join(' '))
+  assert.equal(lines[3], '')
+  assert.equal(readme.trimEnd().endsWith(')](https://github.com/deepseek-ai/deepseek-harness)'), false, 'the attribution badge must not be repeated at the bottom')
+  assert.equal((readme.match(/powered_by-dsh/g) ?? []).length, 1)
+  assert.equal(manifest.license, 'MIT', 'license badge must stay aligned with package metadata')
+  assert.equal(manifest.engines.dsh, '^0.4.0-alpha.1', 'DSH badge must stay aligned with engines.dsh')
 })

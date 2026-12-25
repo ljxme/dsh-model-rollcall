@@ -1,5 +1,7 @@
 # dsh-model-rollcall · 模型点名
 
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE)](https://github.com/ljxme/dsh-model-rollcall/releases) [![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E)](LICENSE) [![Release workflow](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml/badge.svg)](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml) [![DSH 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.4.0--alpha.1-4D6BFE)](package.json)
+
 给 DeepSeek Harness（DSH）的“设置 → 模型”页面加一个模型可用性检测面板：对已保存提供商下勾选的模型逐个发送一条最小的真实生成请求，看看哪些模型真的能应答。
 
 > 当前针对运行中的 DSH `0.4.0-alpha.1` 编写。
@@ -76,5 +78,3 @@ npm run check   # node --check 语法检查
 | `locale/*.json`、`icon.svg` | 插件管理器显示元数据与原创图标 |
 
 本机路由默认为 DSH `webServer` 的受认证路由，只接受 `GET /dsh-model-rollcall/catalog` 与 `POST /dsh-model-rollcall/probe`。请求体最大 16 KiB，仅接受 `application/json`；`provider` 必须是当前已注册路由，`model` 需为 1–256 字符。响应不缓存，错误消息仅在诊断字段中返回，并做常见密钥模式脱敏与长度截断。
-
-[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
