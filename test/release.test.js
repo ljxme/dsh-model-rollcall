@@ -16,8 +16,9 @@ test('release workflow is tag-only, least-privilege, bounded, and serialized per
   assert.equal(workflow.includes('workflow_dispatch'), false)
   assert.match(workflow, /^permissions:\n  contents: read\n/m)
   assert.equal((workflow.match(/^[ \t]+permissions:/gm) ?? []).length, 1, 'only the release job overrides top-level permissions')
-  assert.match(workflow, /^    permissions:\n      contents: write\n/m)
+  assert.match(workflow, /^    permissions:\n      contents: write\n      id-token: write\n/m)
   assert.equal((workflow.match(/contents: write/g) ?? []).length, 1)
+  assert.equal((workflow.match(/id-token: write/g) ?? []).length, 1)
   assert.equal(workflow.includes('write-all'), false)
   assert.match(workflow, /^concurrency:\n  group: release-\$\{\{ github\.ref \}\}\n  cancel-in-progress: false\n/m)
   assert.match(workflow, /^    runs-on: ubuntu-latest$/m)
@@ -42,10 +43,12 @@ test('workflow uses hardened checkout, fixed Node tooling, and scoped credential
   assert.match(workflow, /node-version: '22\.18\.0'/)
   assert.match(pkg.engines.node, />=22\.18\.0/)
   assert.match(workflow, /package-manager-cache: false/)
+  assert.match(workflow, /registry-url: 'https:\/\/registry\.npmjs\.org'/)
   assert.equal(/^[ \t]+cache:/m.test(workflow), false, 'no lockfile-based cache is configured')
   assert.equal((workflow.match(/GH_TOKEN:/g) ?? []).length, 1)
   assert.match(workflow, /GH_TOKEN: \$\{\{ github\.token \}\}/)
-  assert.equal(/secrets\./.test(workflow), false, 'no long-lived repository or personal secrets are referenced')
+  assert.match(workflow, /npm install --global npm@11\.16\.0 --no-audit --no-fund/)
+  assert.equal(/NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./.test(workflow), false, 'neither npm tokens nor long-lived repository secrets are referenced')
   assert.equal(/pull_request_target/.test(workflow), false)
 })
 
@@ -54,6 +57,8 @@ test('pipeline orders validation before packing and publishing and emits DSH-com
     'Verify tag, version, and release notes',
     'Check syntax and run tests',
     'Pack versioned tarball and checksums',
+    'Install pinned npm CLI for trusted publishing',
+    'Publish to npm',
     'Publish GitHub Release',
   ]
   let previous = -1
@@ -75,20 +80,25 @@ test('pipeline orders validation before packing and publishing and emits DSH-com
   assert.match(workflow, /--notes-file "\$NOTES_FILE"/)
   assert.match(workflow, /--prerelease/)
   assert.match(workflow, /--latest/)
-  assert.equal(/\bnpm publish\b/.test(workflow), false, 'release workflow publishes GitHub assets, not the npm registry')
-  assert.equal(/softprops|create-release|action-gh-release/.test(workflow), false, 'publishing uses the runner-provided gh CLI, not a third-party release Action')
+  assert.match(workflow, /id-token: write/)
+  assert.match(workflow, /flags=\(--access public\)/)
+  assert.match(workflow, /flags\+=\(--tag next\)/)
+  assert.match(workflow, /npm publish "dist\/\$\{TGZ\}" --registry "\$REGISTRY" "\$\{flags\[@\]\}"/)
+  assert.match(workflow, /already published; verifying registry metadata instead of republishing/)
+  assert.match(workflow, /npm view "\$\{PACKAGE_NAME\}@\$\{VERSION\}" version dist\.tarball dist\.integrity --registry "\$REGISTRY" --json/)
+  assert.equal(/softprops|create-release|action-gh-release/.test(workflow), false, 'publishing uses the runner-provided gh and npm CLIs, not third-party release Actions')
   assert.equal(workflow.includes('set -euo pipefail'), true)
 })
 
 test('tag guard requires v-prefixed SemVer matching package.json and an existing notes file', () => {
-  assert.equal(pkg.version, '0.1.2')
+  assert.equal(pkg.version, '0.1.3')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0')
   assert.match(pkg.version, /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/)
   assert.match(workflow, /\[\[ "\$TAG" != "v\$\{VERSION\}" \]\]/)
   assert.match(workflow, /NOTES_FILE="docs\/releases\/\$\{VERSION\}\.md"/)
   assert.match(workflow, /\[\[ ! -s "\$NOTES_FILE" \]\]/)
-  for (const version of ['0.1.0', '0.1.1']) {
+  for (const version of ['0.1.0', '0.1.1', '0.1.2']) {
     assert.equal(existsSync(path.join(root, `docs/releases/${version}.md`)), true, `${version} release notes remain available`)
   }
   const notes = read(`docs/releases/${pkg.version}.md`)
@@ -98,19 +108,27 @@ test('tag guard requires v-prefixed SemVer matching package.json and an existing
   assert.match(notes, /SHA256SUMS\.txt/)
   assert.match(notes, />=0\.4\.0-alpha\.1 <=0\.5\.0/)
   assert.match(notes, /0\.5\.1/)
+  assert.match(notes, /dsh-model-rollcall@0\.1\.3/)
+  assert.match(notes, /Trusted Publishing/)
+  assert.match(notes, /npm publish --dry-run --access public/)
   assert.ok(notes.trimEnd().endsWith('[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)'))
 })
 
 test('README documents the tag contract and local build outputs are ignored', () => {
   const readme = read('README.md')
+  assert.match(readme, /## 从 npm 安装/)
   assert.match(readme, /## 从 GitHub Release 安装/)
   assert.match(readme, /## 发布/)
   assert.match(readme, /v<version>/)
   assert.match(readme, /SHA256SUMS\.txt/)
   assert.match(readme, /完整提交 SHA/)
+  assert.match(readme, /dsh plugin --profile desktop add dsh-model-rollcall@0\.1\.3/)
+  assert.match(readme, /dsh plugin --profile web add dsh-model-rollcall@0\.1\.3/)
   assert.match(readme, /dsh plugin --profile desktop add \$url/)
   assert.match(readme, /dsh plugin --profile web add \$url/)
   assert.match(readme, /两个 profile 互相独立/)
+  assert.match(readme, /Trusted publishing/)
+  assert.match(readme, /npm@11\.16\.0/)
   assert.equal(existsSync(path.join(root, '.github/workflows/release.yml')), true)
   const ignore = read('.gitignore').split(/\r?\n/)
   for (const entry of ['node_modules/', 'dist/', '*.tgz']) assert.ok(ignore.includes(entry), entry)

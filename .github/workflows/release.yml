@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
     steps:
       - name: Check out tagged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,6 +30,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.18.0'
+          registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
 
       - name: Verify tag, version, and release notes
@@ -123,6 +125,33 @@ jobs:
             cat dist/SHA256SUMS.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install pinned npm CLI for trusted publishing
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.16.0 --no-audit --no-fund
+          npm --version
+
+      - name: Publish to npm
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          PACKAGE_NAME: ${{ steps.meta.outputs.package_name }}
+          TGZ: ${{ steps.pack.outputs.tgz }}
+        run: |
+          set -euo pipefail
+          REGISTRY="https://registry.npmjs.org/"
+          flags=(--access public)
+          if [[ "$VERSION" == *-* ]]; then
+            flags+=(--tag next)
+          fi
+          published="$(npm view "${PACKAGE_NAME}@${VERSION}" version --registry "$REGISTRY" 2>/dev/null || true)"
+          if [[ -n "$published" ]]; then
+            echo "${PACKAGE_NAME}@${VERSION} is already published; verifying registry metadata instead of republishing."
+          else
+            npm publish "dist/${TGZ}" --registry "$REGISTRY" "${flags[@]}"
+          fi
+          npm view "${PACKAGE_NAME}@${VERSION}" version dist.tarball dist.integrity --registry "$REGISTRY" --json
 
       - name: Publish GitHub Release
         shell: bash

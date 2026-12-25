@@ -37,36 +37,46 @@
 3. 按需勾选模型（“全选 / 清空”作用于该提供商全部模型，筛选框只影响显示）。点击 **检测可用模型**。
 4. 查看逐模型状态、耗时与结果汇总；检测中可点击 **取消检测**。
 
-## 从 GitHub Release 安装
+## 从 npm 安装
 
-[Releases](https://github.com/ljxme/dsh-model-rollcall/releases) 中的稳定版本提供带版本号的 `dsh-model-rollcall-<version>.tgz` 和 `SHA256SUMS.txt`。下载后先核对 tarball 的 SHA-256，再通过 DSH 的官方插件安装通道添加；带预发布后缀的版本会被工作流标记为 prerelease，不属于稳定版。
-
-`--profile` 决定安装到哪个运行入口对应的 profile，两个 profile 互相独立：只用 DSH Desktop 就装 `desktop`，只用 `dsh web` 就装 `web`；两边都用则分别安装。以下以当前最新稳定版为例：
+`0.1.3` 起插件同时发布到 npm registry，可以直接按包名和精确版本安装：
 
 ```powershell
-$version = "0.1.2"
-$url = "https://github.com/ljxme/dsh-model-rollcall/releases/download/v$version/dsh-model-rollcall-$version.tgz"
-
 # DSH Desktop
-dsh plugin --profile desktop add $url
+dsh plugin --profile desktop add dsh-model-rollcall@0.1.3
 
 # dsh web（浏览器访问的 Web 入口）
-dsh plugin --profile web add $url
+dsh plugin --profile web add dsh-model-rollcall@0.1.3
 ```
 
-安装后重新打开对应入口；如果在运行中的 Web 页面没有立即出现，重启 `dsh web` 或刷新页面。
+`--profile` 决定安装到哪个运行入口对应的 profile，两个 profile 互相独立：只用 DSH Desktop 就装 `desktop`，只用 `dsh web` 就装 `web`；两边都用则分别安装。版本号固定到 `0.1.3`，避免不同时间安装到不同内容。安装后重新打开对应入口；如果在运行中的 Web 页面没有立即出现，重启 `dsh web` 或刷新页面。
+
+## 从 GitHub Release 安装
+
+[Releases](https://github.com/ljxme/dsh-model-rollcall/releases) 中的稳定版本同时提供带版本号的 `dsh-model-rollcall-<version>.tgz` 和 `SHA256SUMS.txt`，适合离线安装或核对构建来源。下载后先核对 tarball 的 SHA-256，再通过 DSH 的官方插件安装通道添加；带预发布后缀的版本会被工作流标记为 prerelease，不属于稳定版。
+
+```powershell
+$version = "0.1.3"
+$url = "https://github.com/ljxme/dsh-model-rollcall/releases/download/v$version/dsh-model-rollcall-$version.tgz"
+
+dsh plugin --profile desktop add $url   # DSH Desktop
+dsh plugin --profile web add $url       # dsh web
+```
 
 ## 发布
 
-版本标签必须是与 [package.json](package.json) 的 `version` 完全对应的 `v<version>`（例如 `v0.1.0`）。发布说明保存在 `docs/releases/<version>.md`，工作流也会检查该文件存在。
+版本标签必须是与 [package.json](package.json) 的 `version` 完全对应的 `v<version>`（例如 `v0.1.3`）。发布说明保存在 `docs/releases/<version>.md`，工作流也会检查该文件存在。
 
 推送标签后，[.github/workflows/release.yml](.github/workflows/release.yml) 会依次：
 
 1. 校验标签与包版本一致、运行语法检查和全部测试。
 2. 用 `npm pack` 生成唯一一个带版本号的 `.tgz`，核对包身份与运行时文件清单，排除测试、工作流和文档。
-3. 生成 `SHA256SUMS.txt` 并发布 GitHub Release，附带该 `.tgz` 与校验文件；稳定版标记为 latest，带 `-` 后缀的预发布版本标记为 prerelease。
+3. 将同一份 `.tgz` 发布到 npm registry：稳定版走默认 `latest` 标签，带 `-` 后缀的预发布版走 `next`；若该精确版本已存在则核验注册表元数据并跳过重复发布。
+4. 生成 `SHA256SUMS.txt` 并发布 GitHub Release，附带该 `.tgz` 与校验文件；稳定版标记为 latest，带 `-` 后缀的预发布版本标记为 prerelease。
 
-工作流只响应 `v*` 标签推送，顶层权限仅为 `contents: read`，发布 job 才申请 `contents: write`；使用的官方 Action 固定到完整提交 SHA，`gh` 使用 job 作用域的短期 `GITHUB_TOKEN`，不依赖或保存个人令牌。
+npm 发布使用 GitHub Actions OIDC Trusted Publishing，不保存 `NPM_TOKEN` 或长期 npm 凭据。工作流只响应 `v*` 标签推送，顶层权限仅为 `contents: read`，发布 job 才申请 `contents: write` 与 `id-token: write`；使用的官方 Action 固定到完整提交 SHA，并显式固定支持 OIDC 的 `npm@11.16.0`。`gh` 使用 job 作用域的短期 `GITHUB_TOKEN`。
+
+首次创建 npm 包时，维护者需要先在本机用有发布权限的 npm 账号手动发布一次，然后在 npmjs.com 的该包 **Settings → Trusted publishing** 添加 GitHub Actions 发布者：Organization or user 填 `ljxme`，Repository 填 `dsh-model-rollcall`，Workflow filename 填 `release.yml`，并在 Allowed actions 中允许 `npm publish`。配置完成后，后续版本标签由工作流自动同步到 npm，并生成 provenance。
 
 ## 许可证
 
