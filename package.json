@@ -1,7 +1,8 @@
 {
   "name": "dsh-model-rollcall",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
+  "license": "MIT",
   "description": "模型点名：在设置 → 模型页面检测已保存提供商下哪些模型真的能应答。",
   "type": "module",
   "main": "./index.js",
@@ -19,6 +20,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
+    "LICENSE",
     "README.md"
   ],
   "scripts": {

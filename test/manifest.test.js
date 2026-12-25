@@ -10,8 +10,9 @@ const manifest = JSON.parse(read('package.json'))
 
 test('manifest declares a private, dependency-free DSH bundle compatible with the running runtime', () => {
   assert.equal(manifest.name, 'dsh-model-rollcall')
-  assert.equal(manifest.version, '0.1.0')
+  assert.equal(manifest.version, '0.1.1')
   assert.equal(manifest.private, true)
+  assert.equal(manifest.license, 'MIT')
   assert.equal(manifest.type, 'module')
   assert.equal(manifest.engines.dsh, '^0.4.0-alpha.1')
   assert.equal(manifest.dependencies, undefined)
@@ -29,12 +30,45 @@ test('every exported runtime path exists and package files include the complete 
     assert.equal(existsSync(path.join(root, target)), true, `${relative} -> ${target}`)
   }
   assert.equal(manifest.exports['./locale/*.json'], './locale/*.json')
-  for (const required of ['index.js', 'client.js', 'lib', 'cordis.patch.yml', 'locale/*.json', 'icon.svg', 'README.md']) {
+  for (const required of ['index.js', 'client.js', 'lib', 'cordis.patch.yml', 'locale/*.json', 'icon.svg', 'LICENSE', 'README.md']) {
     assert.ok(manifest.files.includes(required), required)
   }
-  for (const relative of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'README.md', 'lib/host.js', 'lib/probe.js', 'lib/catalog.js', 'lib/http.js', 'lib/routes.js', 'locale/zh.json', 'locale/en.json']) {
+  for (const relative of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'lib/host.js', 'lib/probe.js', 'lib/catalog.js', 'lib/http.js', 'lib/routes.js', 'locale/zh.json', 'locale/en.json']) {
     assert.equal(existsSync(path.join(root, relative)), true, relative)
   }
+})
+
+test('project is MIT licensed with the standard unmodified permission and warranty text', () => {
+  assert.equal(manifest.license, 'MIT')
+  assert.ok(manifest.files.includes('LICENSE'))
+  const license = read('LICENSE').replace(/\r\n/g, '\n')
+  assert.equal(license, [
+    'MIT License',
+    '',
+    'Copyright (c) 2026 ljxme',
+    '',
+    'Permission is hereby granted, free of charge, to any person obtaining a copy',
+    'of this software and associated documentation files (the "Software"), to deal',
+    'in the Software without restriction, including without limitation the rights',
+    'to use, copy, modify, merge, publish, distribute, sublicense, and/or sell',
+    'copies of the Software, and to permit persons to whom the Software is',
+    'furnished to do so, subject to the following conditions:',
+    '',
+    'The above copyright notice and this permission notice shall be included in all',
+    'copies or substantial portions of the Software.',
+    '',
+    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR',
+    'IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,',
+    'FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE',
+    'AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER',
+    'LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,',
+    'OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE',
+    'SOFTWARE.',
+    '',
+  ].join('\n'))
+  const readme = read('README.md')
+  assert.match(readme, /## 许可证/)
+  assert.match(readme, /\[MIT License\]\(LICENSE\)/)
 })
 
 test('bundle patch inserts exactly the named plugin row', () => {

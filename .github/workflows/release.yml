@@ -93,6 +93,7 @@ jobs:
           }
           const files = packed.files.map(entry => entry.path)
           const required = [
+            'LICENSE',
             'README.md',
             'client.js',
             'cordis.patch.yml',

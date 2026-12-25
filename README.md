@@ -51,6 +51,10 @@
 
 工作流只响应 `v*` 标签推送，顶层权限仅为 `contents: read`，发布 job 才申请 `contents: write`；使用的官方 Action 固定到完整提交 SHA，`gh` 使用 job 作用域的短期 `GITHUB_TOKEN`，不依赖或保存个人令牌。
 
+## 许可证
+
+本项目采用 [MIT License](LICENSE)，版权声明为 `Copyright (c) 2026 ljxme`。发布的版本化 tarball 随包携带同一份 `LICENSE`，`package.json` 声明 `"license": "MIT"`。
+
 ## 开发与验证
 
 无运行时 npm 依赖，不需要构建，直接发布源码形式的 ESM Host 入口和浏览器 Client 文件。
