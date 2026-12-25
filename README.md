@@ -41,6 +41,21 @@
 
 [Releases](https://github.com/ljxme/dsh-model-rollcall/releases) 中的稳定版本提供带版本号的 `dsh-model-rollcall-<version>.tgz` 和 `SHA256SUMS.txt`。下载后先核对 tarball 的 SHA-256，再通过 DSH 的官方插件安装通道添加；带预发布后缀的版本会被工作流标记为 prerelease，不属于稳定版。
 
+`--profile` 决定安装到哪个运行入口对应的 profile，两个 profile 互相独立：只用 DSH Desktop 就装 `desktop`，只用 `dsh web` 就装 `web`；两边都用则分别安装。以下以当前最新稳定版为例：
+
+```powershell
+$version = "0.1.2"
+$url = "https://github.com/ljxme/dsh-model-rollcall/releases/download/v$version/dsh-model-rollcall-$version.tgz"
+
+# DSH Desktop
+dsh plugin --profile desktop add $url
+
+# dsh web（浏览器访问的 Web 入口）
+dsh plugin --profile web add $url
+```
+
+安装后重新打开对应入口；如果在运行中的 Web 页面没有立即出现，重启 `dsh web` 或刷新页面。
+
 ## 发布
 
 版本标签必须是与 [package.json](package.json) 的 `version` 完全对应的 `v<version>`（例如 `v0.1.0`）。发布说明保存在 `docs/releases/<version>.md`，工作流也会检查该文件存在。
