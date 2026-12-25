@@ -92,14 +92,14 @@ test('release job validates, packs, and creates GitHub Release before calling th
 })
 
 test('tag guard requires v-prefixed SemVer matching package.json and an existing notes file', () => {
-  assert.equal(pkg.version, '0.1.3')
+  assert.equal(pkg.version, '0.1.4')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0')
   assert.match(pkg.version, /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/)
   assert.match(workflow, /\[\[ "\$TAG" != "v\$\{VERSION\}" \]\]/)
   assert.match(workflow, /NOTES_FILE="docs\/releases\/\$\{VERSION\}\.md"/)
   assert.match(workflow, /\[\[ ! -s "\$NOTES_FILE" \]\]/)
-  for (const version of ['0.1.0', '0.1.1', '0.1.2']) {
+  for (const version of ['0.1.0', '0.1.1', '0.1.2', '0.1.3']) {
     assert.equal(existsSync(path.join(root, `docs/releases/${version}.md`)), true, `${version} release notes remain available`)
   }
   const notes = read(`docs/releases/${pkg.version}.md`)
@@ -109,7 +109,8 @@ test('tag guard requires v-prefixed SemVer matching package.json and an existing
   assert.match(notes, /SHA256SUMS\.txt/)
   assert.match(notes, />=0\.4\.0-alpha\.1 <=0\.5\.0/)
   assert.match(notes, /0\.5\.1/)
-  assert.match(notes, /dsh-model-rollcall@0\.1\.3/)
+  assert.match(notes, /dsh-model-rollcall@0\.1\.4/)
+  assert.match(notes, /91 项测试/)
   assert.match(notes, /Trusted Publishing/)
   assert.match(notes, /npm publish --dry-run --access public/)
   assert.ok(notes.trimEnd().endsWith('[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)'))
@@ -127,8 +128,9 @@ test('user READMEs document installation while the developer guide owns release 
   assert.match(zh, /### 通过 GitHub Release/)
   for (const content of [readme, zh]) {
     assert.match(content, /SHA256SUMS\.txt/)
-    assert.match(content, /dsh plugin --profile desktop add dsh-model-rollcall@0\.1\.3/)
-    assert.match(content, /dsh plugin --profile web add dsh-model-rollcall@0\.1\.3/)
+    assert.match(content, /dsh plugin --profile desktop add dsh-model-rollcall@0\.1\.4/)
+    assert.match(content, /dsh plugin --profile web add dsh-model-rollcall@0\.1\.4/)
+    assert.match(content, /\$version = "0\.1\.4"/)
     assert.match(content, /dsh plugin --profile desktop add \$url/)
     assert.match(content, /dsh plugin --profile web add \$url/)
     assert.equal(content.includes('CODE_OF_CONDUCT'), false)
