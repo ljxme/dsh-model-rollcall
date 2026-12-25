@@ -63,8 +63,8 @@ test('pipeline gates publishing on the reusable CI job and emits DSH-compatible 
     'Verify tag, version, and release notes',
     'Pack versioned tarball and checksums',
     'Install pinned npm CLI for trusted publishing',
-    'Publish to npm',
     'Publish GitHub Release',
+    'Publish to npm',
   ]
   let previous = -1
   for (const step of steps) {
@@ -78,7 +78,10 @@ test('pipeline gates publishing on the reusable CI job and emits DSH-compatible 
   assert.match(workflow, /TGZ="\$\{PACKAGE_NAME\}-\$\{VERSION\}\.tgz"/)
   assert.match(workflow, /sha256sum "\$\{TGZ\}" > SHA256SUMS\.txt/)
   assert.match(workflow, /gh release create "\$TAG"/)
+  assert.match(workflow, /gh release view "\$TAG" --repo "\$GITHUB_REPOSITORY" --json assets --jq '\.assets\[\]\.name'/)
+  assert.match(workflow, /already exists with the expected assets; verifying instead of recreating/)
   assert.match(workflow, /"dist\/\$\{TGZ\}" \\\n\s+"dist\/SHA256SUMS\.txt"/)
+  assert.ok(workflow.indexOf('- name: Publish GitHub Release') < workflow.indexOf('- name: Publish to npm'), 'npm publish runs only after GitHub Release creation/verification')
   assert.match(workflow, /--repo "\$GITHUB_REPOSITORY"/)
   assert.match(workflow, /--verify-tag/)
   assert.match(workflow, /--notes-file "\$NOTES_FILE"/)

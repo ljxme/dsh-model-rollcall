@@ -83,8 +83,8 @@ dsh plugin --profile web add $url       # dsh web
 
 1. 先运行只读的 `verify` job，调用上面的复用 CI，在标签对应提交上完成依赖安装、类型检查、构建、测试与生成物一致性检查。
 2. 发布 job 通过 `needs: verify` 等待其成功后才启动；随后安装锁定依赖，校验标签与包版本、发布说明一致，并用 `npm pack` 生成唯一一个带版本号的 `.tgz`，核对包身份与运行时文件清单，排除测试、工作流和文档。
-3. 将同一份 `.tgz` 发布到 npm registry：稳定版走默认 `latest` 标签，带 `-` 后缀的预发布版走 `next`；若该精确版本已存在则核验注册表元数据并跳过重复发布。
-4. 生成 `SHA256SUMS.txt` 并发布 GitHub Release，附带该 `.tgz` 与校验文件；稳定版标记为 latest，带 `-` 后缀的预发布版本标记为 prerelease。
+3. **先发布 GitHub Release**：生成 `SHA256SUMS.txt`，把该 `.tgz` 与校验文件附带到 GitHub Release；稳定版标记为 latest，带 `-` 后缀的预发布版本标记为 prerelease。若同标签 Release 已存在且两个预期资产都在，则只核验、不重建，便于安全重跑。
+4. **GitHub Release 成功后才发布 npm**：将同一份 `.tgz` 发布到 npm registry，稳定版走默认 `latest` 标签，带 `-` 后缀的预发布版走 `next`；若该精确版本已存在则核验注册表元数据并跳过重复发布。GitHub Release 步骤失败时不会执行 npm 发布。
 
 npm 发布使用 GitHub Actions OIDC Trusted Publishing，不保存 `NPM_TOKEN` 或长期 npm 凭据。发布工作流只响应 `v*` 标签推送，顶层权限仅为 `contents: read`，发布 job 才申请 `contents: write` 与 `id-token: write`；使用的官方 Action 固定到完整提交 SHA，并显式固定支持 OIDC 的 `npm@11.16.0`。`gh` 使用 job 作用域的短期 `GITHUB_TOKEN`。
 

@@ -139,6 +139,37 @@ jobs:
           npm install --global npm@11.16.0 --no-audit --no-fund
           npm --version
 
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TGZ: ${{ steps.pack.outputs.tgz }}
+          NOTES_FILE: ${{ steps.meta.outputs.notes_file }}
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then
+            flags+=(--prerelease)
+          else
+            flags+=(--latest)
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > dist/release-assets.txt 2>/dev/null; then
+            grep -Fxq "${TGZ}" dist/release-assets.txt
+            grep -Fxq "SHA256SUMS.txt" dist/release-assets.txt
+            echo "GitHub Release ${TAG} already exists with the expected assets; verifying instead of recreating."
+          else
+            gh release create "$TAG" \
+              "dist/${TGZ}" \
+              "dist/SHA256SUMS.txt" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "$TAG" \
+              --notes-file "$NOTES_FILE" \
+              "${flags[@]}"
+          fi
+
       - name: Publish to npm
         shell: bash
         env:
@@ -159,28 +190,3 @@ jobs:
             npm publish "dist/${TGZ}" --registry "$REGISTRY" "${flags[@]}"
           fi
           npm view "${PACKAGE_NAME}@${VERSION}" version dist.tarball dist.integrity --registry "$REGISTRY" --json
-
-      - name: Publish GitHub Release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-          VERSION: ${{ steps.meta.outputs.version }}
-          TGZ: ${{ steps.pack.outputs.tgz }}
-          NOTES_FILE: ${{ steps.meta.outputs.notes_file }}
-        run: |
-          set -euo pipefail
-          flags=()
-          if [[ "$VERSION" == *-* ]]; then
-            flags+=(--prerelease)
-          else
-            flags+=(--latest)
-          fi
-          gh release create "$TAG" \
-            "dist/${TGZ}" \
-            "dist/SHA256SUMS.txt" \
-            --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
-            --title "$TAG" \
-            --notes-file "$NOTES_FILE" \
-            "${flags[@]}"
