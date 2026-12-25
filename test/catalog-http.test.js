@@ -274,11 +274,56 @@ test('sendJson is a no-op once a response is already ended or destroyed', () => 
   assert.equal(touched, false)
 })
 
-test('Host entry registers both exact routes on webServer and disposes them in reverse order', () => {
+test('save route persists checked models through Settings with revision and returns safe errors', async () => {
+  const base = fakeLlm()
+  const directory = [{ provider: 'demo', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'demo'] }]
+  const revision = 12
+  const mutations = []
+  const settings = {
+    describe(options) {
+      assert.deepEqual(options, { redactSecrets: true })
+      return [{ ns: 'llm-pi-ai', revision, value: { providers: { demo: { apiKeyEnv: '[redacted]', models: [] } } } }]
+    },
+    async mutate(ns, operations, expectedRevision) {
+      mutations.push({ ns, operations, expectedRevision })
+      if (mutations.length === 2) throw Object.assign(new Error('stale'), { code: 'SETTINGS_CONFLICT' })
+    },
+  }
+  const llm = { ...base, listConfigurableProviders: () => directory }
+  const routes = createRouteHandlers({ llm, settings: () => settings })
+  await withServer(async (req, res) => {
+    const path = new URL(req.url, 'http://localhost').pathname
+    return path === ROUTES.probe ? routes.probe(req, res) : routes.save(req, res)
+  }, async (origin) => {
+    await withServer(routes.catalog, async (catalogOrigin) => {
+      const catalog = await (await fetch(`${catalogOrigin}/catalog`)).json()
+      assert.equal(catalog.providers[0].savable, true)
+    })
+    assert.equal((await fetch(`${origin}/save`)).status, 405)
+    assert.equal((await postJson(`${origin}/save`, { provider: 'demo', models: ['good', 'not-in-catalog'] })).status, 400)
+    assert.equal((await postJson(`${origin}/save`, { provider: 'demo', models: [] })).status, 400)
+    const saved = await postJson(`${origin}/save`, { provider: 'demo', models: ['good', 'good'] })
+    assert.equal(saved.status, 200)
+    assert.equal(saved.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await saved.json(), { ok: true, provider: 'demo', namespace: 'llm-pi-ai', models: ['good'], count: 1 })
+    assert.deepEqual(mutations, [{ ns: 'llm-pi-ai', expectedRevision: 12, operations: [{ op: 'set', path: ['providers', 'demo', 'models'], value: [{ id: 'good' }] }] }])
+    const conflict = await postJson(`${origin}/save`, { provider: 'demo', models: ['good'] })
+    assert.equal(conflict.status, 409)
+    assert.equal((await conflict.json()).error.code, 'SETTINGS_CONFLICT')
+    const unsupported = createRouteHandlers({ llm: base, settings: () => settings })
+    await withServer(unsupported.catalog, async (catalogOrigin) => {
+      const catalog = await (await fetch(`${catalogOrigin}/catalog`)).json()
+      assert.equal('savable' in catalog.providers[0], false)
+    })
+  })
+})
+
+test('Host entry registers catalog, probe, and save routes on webServer and disposes them in reverse order', () => {
   assert.equal(name, 'dsh-model-rollcall')
   assert.deepEqual(inject, ['llm'])
   assert.equal(ROUTES.catalog, '/dsh-model-rollcall/catalog')
   assert.equal(ROUTES.probe, '/dsh-model-rollcall/probe')
+  assert.equal(ROUTES.save, '/dsh-model-rollcall/save')
 
   const registrations = []
   let disposeEffect
@@ -300,10 +345,31 @@ test('Host entry registers both exact routes on webServer and disposes them in r
     },
   }
   apply(ctx)
-  assert.deepEqual(registrations.map(route => [route.kind, route.path]), [['exact', ROUTES.catalog], ['exact', ROUTES.probe]])
-  assert.equal(typeof registrations[0].handler, 'function')
-  assert.equal(typeof registrations[1].handler, 'function')
+  assert.deepEqual(registrations.map(route => [route.kind, route.path]), [['exact', ROUTES.catalog], ['exact', ROUTES.probe], ['exact', ROUTES.save]])
+  assert.equal(registrations.every(route => typeof route.handler === 'function'), true)
   assert.equal(typeof disposeEffect, 'function')
   disposeEffect()
   assert.equal(registrations.every(route => route.disposed === true), true)
+})
+
+test('Host entry resolves optional settings at request time and reports saves unavailable without it', async () => {
+  const llm = fakeLlm()
+  let registrations
+  const ctx = {
+    llm,
+    get(name) {
+      assert.equal(name, 'settings')
+      return undefined
+    },
+    inject(_names, callback) {
+      callback({ webServer: { register(route) { (registrations ??= new Map()).set(route.path, route); return () => {} } }, effect(factory) { factory() } })
+    },
+  }
+  apply(ctx)
+  const save = registrations.get(ROUTES.save)
+  await withServer(save.handler, async (origin) => {
+    const response = await postJson(`${origin}${ROUTES.save}`, { provider: 'demo', models: ['good'] })
+    assert.equal(response.status, 503)
+    assert.equal((await response.json()).error.code, 'SETTINGS_UNAVAILABLE')
+  })
 })

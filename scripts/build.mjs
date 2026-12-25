@@ -17,6 +17,7 @@ await build({
     catalog: path.join(src, 'catalog.ts'),
     http: path.join(src, 'http.ts'),
     routes: path.join(src, 'routes.ts'),
+    save: path.join(src, 'save.ts'),
     host: path.join(src, 'host.ts'),
   },
   outdir: lib,

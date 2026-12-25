@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Model Rollcall",
-    "description": "Adds a Model rollcall panel at the bottom of Settings → Models. It sends one tiny real generation request to each selected model of a saved, routable provider and reports available, unavailable, or inconclusive with latency. A model is available only when its visible reply matches the fixed ROLLCALL_OK token; successful probes report first-token and total latency. Models are selected manually and likely non-chat models start unchecked. Every check makes real requests that may incur usage charges. The plugin never edits provider configuration or model lists."
+    "description": "Adds a Model rollcall panel at the bottom of Settings → Models. It sends one tiny real generation request to each selected model of a saved, routable provider and reports available, unavailable, or inconclusive with latency. A model is available only when its visible reply matches the fixed ROLLCALL_OK token; successful probes report first-token and total latency. Models are selected manually and likely non-chat models start unchecked. Only Save to provider updates the selected provider's model list. Every check makes real requests that may incur usage charges."
   }
 }

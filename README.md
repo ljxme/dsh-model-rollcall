@@ -49,6 +49,11 @@ Prerelease versions are marked as prereleases on GitHub and are not stable relea
 2. Select a saved, currently routable provider. The panel reads saved provider and model catalogs only; save a new provider draft first.
 3. Filter by model ID, name, or description. **Select all** and **Clear** apply to the whole provider catalog, while the filter only changes which rows are visible. Models whose IDs or names look non-chat, such as embeddings or image generation, are deselected by default.
 4. Click **Check available models**. You can cancel while requests are pending. Each finished row shows its status and summary; successful probes include first-token latency, total latency, attempts, and reported token usage when available.
+5. After a complete check, the selection is updated automatically: only **Available** models remain checked; **Unavailable**, **Inconclusive**, skipped, and untested models are unchecked while their result badges remain visible. Click **Save to provider** to make the checked models that provider's saved model list. Saving replaces the list, so unchecked models are removed. At least one available model must be checked. A cancelled or provider-interrupted check cannot be saved.
+
+### Saving to a provider
+
+**Save to provider** writes only through the provider's DSH-editable `models` configuration. The button is disabled until a complete check finishes and stays unavailable for providers whose model list is managed elsewhere by DSH, such as an account-supplied catalog. The UI states how many checked models will replace the list before you save. After a successful save, the panel shows the saved count and refreshes its local catalog to the retained models. A settings conflict is reported instead of overwriting a concurrent change.
 
 ### Result statuses
 
@@ -67,7 +72,7 @@ Prerelease versions are marked as prereleases on GitHub and are not stable relea
 - Each attempt times out after 30 seconds by default. Rate limits, timeouts, upstream 5xx responses, interrupted streams, and other transient or ambiguous failures are retried at most once after 750 ms. Definitive authentication, quota, missing-model, refusal, and wrong-content results are not retried. Reasoning models may need a higher `maxTokens` value before they emit visible text.
 - Authentication and quota failures stop the batch and mark queued models as not checked. A model-specific permission failure such as HTTP 403 is reported as unavailable without stopping the batch.
 - Checks make real calls and may incur charges, including failed or retried calls. The UI discloses the required reply token, per-model request behavior, and output cap before sending.
-- The plugin never edits provider configuration, credentials, or model lists. It does not receive, display, or record API keys. Results live only in the current page session and are not written to disk.
+- Checks are read-only. Only clicking **Save to provider** updates that provider's editable model list through DSH settings; other providers, unrelated settings, and credentials are not changed. Retained entries keep their configured fields such as custom names and capacities. The plugin does not receive, display, or record API keys. Probe results live only in the current page session and are not written to disk.
 - Availability here means returning the required visible text for one minimal prompt. It does not certify tool calling, vision, structured output, or general answer quality. The latency figures are per-probe observations, not comparative or SLA benchmarks.
 - Non-chat exclusion is a name-based heuristic and may produce false positives or negatives. A provider or proxy that wraps errors as ordinary text will not pass unless its visible reply actually matches the required token.
 

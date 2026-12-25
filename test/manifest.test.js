@@ -48,7 +48,7 @@ test('every exported runtime path exists and package files include the complete 
   for (const required of ['index.js', 'client.js', 'lib', 'cordis.patch.yml', 'locale/*.json', 'icon.svg', 'LICENSE', 'README.md']) {
     assert.ok(manifest.files.includes(required), required)
   }
-  for (const relative of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'lib/host.js', 'lib/probe.js', 'lib/catalog.js', 'lib/http.js', 'lib/routes.js', 'locale/zh.json', 'locale/en.json']) {
+  for (const relative of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'lib/host.js', 'lib/probe.js', 'lib/catalog.js', 'lib/http.js', 'lib/routes.js', 'lib/save.js', 'locale/zh.json', 'locale/en.json']) {
     assert.equal(existsSync(path.join(root, relative)), true, relative)
   }
 })
@@ -106,10 +106,10 @@ test('display metadata is localized, plain text, and includes usage, cost, and p
     assert.equal(/[<>]/.test(meta.description), false, locale)
   }
   assert.match(zh.meta.description, /设置 → 模型/)
-  assert.match(zh.meta.description, /不会修改/)
+  assert.match(zh.meta.description, /仅点击“保存到提供商”才会更新其模型列表/)
   assert.match(zh.meta.description, /计费|费用/)
   assert.match(en.meta.description, /Settings → Models/)
-  assert.match(en.meta.description, /never edits/)
+  assert.match(en.meta.description, /Only Save to provider updates the selected provider's model list/)
   assert.match(en.meta.description, /charges/)
   assert.match(zh.meta.description, /ROLLCALL_OK.*首字延迟.*总耗时/)
   assert.match(en.meta.description, /ROLLCALL_OK.*first-token and total latency/)
@@ -154,7 +154,14 @@ test('user READMEs describe panel placement, saved-provider boundary, and costs 
   assert.match(readme, /30 seconds/)
   assert.match(readme, /16 tokens/)
   assert.match(readme, /may incur charges/)
-  assert.match(readme, /never edits provider configuration/)
+  assert.match(readme, /Checks are read-only\. Only clicking \*\*Save to provider\*\* updates/)
+  assert.match(readme, /### Saving to a provider/)
+  assert.match(readme, /only \*\*Available\*\* models remain checked/)
+  assert.match(readme, /At least one available model must be checked/)
+  assert.match(zh, /检测本身只读。只有点击 \*\*保存到提供商\*\* 才会/)
+  assert.match(zh, /### 保存到提供商/)
+  assert.match(zh, /只有 \*\*可用\*\* 模型保持勾选/)
+  assert.match(zh, /至少需要保留一个可用模型/)
   assert.match(readme, /ROLLCALL_OK/)
   assert.match(readme, /First-token latency/)
   assert.match(readme, /Total latency/)
@@ -170,7 +177,6 @@ test('user READMEs describe panel placement, saved-provider boundary, and costs 
   assert.match(zh, /30 秒/)
   assert.match(zh, /16 token/)
   assert.match(zh, /可能计费/)
-  assert.match(zh, /不会修改提供商配置/)
   for (const [name, content] of [['README.md', readme], ['README-zh-CN.md', zh]]) {
     assert.equal(content.includes('CODE_OF_CONDUCT'), false, `${name} must not link developer policy because GitHub surfaces it automatically`)
     assert.equal(content.includes('.github/workflows'), false, `${name} must stay user-facing`)

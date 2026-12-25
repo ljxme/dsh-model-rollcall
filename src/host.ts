@@ -1,5 +1,6 @@
 import { Config, DEFAULT_CONFIG } from './config.js'
 import { createRouteHandlers, type RouteHandlers, type RouteLlmService } from './routes.js'
+import type { SettingsService } from './save.js'
 
 export { Config } from './config.js'
 export type { Config as RollcallConfig } from './config.js'
@@ -10,12 +11,13 @@ export const inject = ['llm']
 export const ROUTES = Object.freeze({
   catalog: '/dsh-model-rollcall/catalog',
   probe: '/dsh-model-rollcall/probe',
+  save: '/dsh-model-rollcall/save',
 })
 
 interface WebRoute {
   kind: 'exact'
   path: string
-  handler: RouteHandlers['catalog'] | RouteHandlers['probe']
+  handler: RouteHandlers[keyof RouteHandlers]
 }
 
 interface WebServerService {
@@ -29,17 +31,27 @@ interface WebContext {
 
 export interface HostContext {
   llm: RouteLlmService
+  get?(name: string): unknown
   inject(services: readonly string[], callback: (ctx: WebContext) => void): void
 }
 
 export function apply(ctx: HostContext, config: Readonly<Config> = DEFAULT_CONFIG): void {
-  const handlers = createRouteHandlers({ llm: ctx.llm, config })
+  const getSettings = (): SettingsService | undefined => {
+    try {
+      const service = typeof ctx.get === 'function' ? ctx.get('settings') : undefined
+      return service !== null && typeof service === 'object' ? service as SettingsService : undefined
+    } catch {
+      return undefined
+    }
+  }
+  const handlers = createRouteHandlers({ llm: ctx.llm, config, settings: getSettings })
   ctx.inject(['webServer'], (web) => {
     web.effect(() => {
       const disposers: (() => void)[] = []
       try {
         disposers.push(web.webServer.register({ kind: 'exact', path: ROUTES.catalog, handler: handlers.catalog }))
         disposers.push(web.webServer.register({ kind: 'exact', path: ROUTES.probe, handler: handlers.probe }))
+        disposers.push(web.webServer.register({ kind: 'exact', path: ROUTES.save, handler: handlers.save }))
       } catch (error: unknown) {
         for (const dispose of disposers.reverse()) dispose()
         throw error

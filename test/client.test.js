@@ -24,7 +24,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, reasonForCode, describeResult, dictionaries, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, completedAvailableSelection, reasonForCode, describeResult, dictionaries, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -55,6 +55,8 @@ test('zh and en dictionaries have identical, non-empty keys', () => {
     assert.deepEqual(zhParams, enParams, `placeholder mismatch in ${key}`)
   }
   assert.equal(dictionaries.zh.start, '检测可用模型')
+  assert.match(dictionaries.zh.scopeNote, /只有点击“保存到提供商”才会更新/)
+  assert.match(dictionaries.en.scopeNote, /Only Save to provider updates/)
 })
 
 test('apply registers locale dictionaries and the models footer slot through official services', () => {
@@ -134,6 +136,35 @@ test('normalizeProviders drops malformed or duplicate rows and models without in
   assert.deepEqual(providers[1].models, [])
   assert.equal(providers[1].error, 'could not list')
   assert.deepEqual(normalizeProviders('not an array'), [])
+  const [savable, notSavable] = normalizeProviders([{ id: 's', name: 'S', models: [], savable: true }, { id: 't', name: 'T', models: [], savable: 'yes' }])
+  assert.equal(savable.savable, true)
+  assert.equal('savable' in notSavable, false)
+})
+
+test('completed probe results check only available models and uncheck every other verdict', () => {
+  const results = new Map([
+    ['a', { status: 'available' }],
+    ['b', { status: 'unavailable' }],
+    ['c', { status: 'inconclusive' }],
+    ['d', { status: 'available' }],
+    ['e', { status: 'skipped' }],
+  ])
+  assert.deepEqual([...availableModelIds(results)], ['a', 'd'])
+  assert.deepEqual([...availableModelIds(new Map())], [])
+  assert.deepEqual([...completedAvailableSelection(results, null)], ['a', 'd'])
+  assert.equal(completedAvailableSelection(results, 'user'), null, 'cancelled batches do not rewrite selection for saving')
+  assert.equal(completedAvailableSelection(results, 'provider'), null, 'provider-aborted batches do not enable saving')
+})
+
+test('save UI copy is localized and warns that saving replaces the provider list', () => {
+  assert.equal(dictionaries.zh.save, '保存到提供商')
+  assert.equal(dictionaries.en.save, 'Save to provider')
+  assert.match(dictionaries.zh.saveSuccess, /已保存 \{count\} 个模型/)
+  assert.match(dictionaries.zh.saveSummary, /未勾选的模型会从此列表移除/)
+  assert.match(dictionaries.zh.saveUnavailable, /无法在此保存/)
+  assert.match(dictionaries.en.saveSummary, /unchecked models will be removed/)
+  assert.match(dictionaries.zh.reasonUnexpectedContent, /ROLLCALL_OK/)
+  assert.match(dictionaries.en.reasonUnexpectedContent, /ROLLCALL_OK/)
 })
 
 test('normalizeProbePayload accepts only the three Host verdicts and bounds all fields', () => {

@@ -28,6 +28,7 @@ Maintainers may edit or remove content that violates these expectations and may 
 | `src/probe.ts` | Minimal fixed-reply probe (`ROLLCALL_OK`), visible-text verification, first-token/total latency, failure classification, single retry, timeout/cancellation, diagnostic sanitization. |
 | `src/catalog.ts` | Read-only provider/model catalog projection and non-chat heuristic. |
 | `src/http.ts`, `src/routes.ts` | Local route validation, JSON body/size/media-type checks, bounded errors, non-cached responses. |
+| `src/save.ts` | Revision-checked provider model-list updates through DSH `settings.describe({ redactSecrets: true })` and `settings.mutate`; preserves retained rows, folds pi-ai overrides, rejects forged IDs and empty lists. |
 | `src/client/index.ts` → `client.js` | React panel, en/zh dictionaries, concurrency scheduler, progress, and results. |
 | `scripts/build.mjs`, `tsconfig.json` | Reproducible build and strict type checking. |
 | `lib/*.js` | Generated Host modules; never hand edit. |
@@ -49,9 +50,11 @@ Changes to runtime behavior require tests that demonstrate both the new outcome 
 
 ### Runtime boundaries
 
-The plugin exposes only the authenticated DSH `webServer` routes `GET /dsh-model-rollcall/catalog` and `POST /dsh-model-rollcall/probe`. Request bodies are limited to 16 KiB and must use `application/json`. `provider` must resolve to a currently registered route and `model` must be a trimmed 1-256 character identifier. Responses are never cached. Diagnostic detail is bounded and redacts common secret patterns; credentials and raw headers must never be logged or returned.
+The plugin exposes only the authenticated DSH `webServer` routes `GET /dsh-model-rollcall/catalog`, `POST /dsh-model-rollcall/probe`, and `POST /dsh-model-rollcall/save`. Request bodies are limited to 16 KiB and must use `application/json`. `provider` must resolve to a currently registered route and `model` must be a trimmed 1-256 character identifier. Responses are never cached. Diagnostic detail is bounded and redacts common secret patterns; credentials and raw headers must never be logged or returned.
 
-The client reads deployment limits from `/catalog` (`concurrency`, `maxTokens`, `timeoutMs`) and must not invent or override operator configuration. Probe state is page-session only.
+The save route accepts at most 512 unique, currently catalog-listed model IDs and at least one selection. It is offered only for configurable providers with a DSH-editable `models` array. It never rewrites profile files directly: it reads descriptors with `redactSecrets: true`, sends a path-scoped `set` for the selected provider's model list, and passes the observed revision to `settings.mutate`. Existing retained rows are cloned intact; missing catalog entries use minimal `{ id }` rows (or inherit fields from kept pi-ai `modelOverrides`, which are folded and removed). Empty saves are rejected because pi-ai treats an empty list as the inherited built-in catalog. Conflicts and refusals are returned as bounded errors and never reported as success.
+
+The client reads deployment limits from `/catalog` (`concurrency`, `maxTokens`, `timeoutMs`) and must not invent or override operator configuration. Probe results are page-session only. Only a fully completed check may auto-select available models and enable saving; cancellation or a provider-wide stop forbids saving that partial run.
 
 ## Continuous Integration
 

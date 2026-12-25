@@ -47,6 +47,13 @@ interface ProviderInfo {
   name: string
   models: ModelInfo[]
   error?: string
+  savable?: boolean
+}
+
+interface SaveState {
+  status: 'idle' | 'saving' | 'saved' | 'error'
+  count?: number
+  message?: string
 }
 
 interface CatalogState {
@@ -100,8 +107,8 @@ interface ClientContext {
 
 const ZH = {
   title: '模型点名',
-  intro: '给已保存提供商的模型逐个发一条最小真实对话，只有返回指定口令才算可用，并记录延迟。',
-  scopeNote: '检测范围是已保存且当前可路由的提供商；新增提供商的草稿请先保存。插件不会改动你的配置或模型列表。',
+  intro: '逐个检测已保存提供商的模型，并可将通过检测的可用模型保存为该提供商的模型列表。',
+  scopeNote: '检测范围是已保存且当前可路由的提供商；新增草稿请先保存。检测本身只读；只有点击“保存到提供商”才会更新所选提供商的模型列表，不会改动其他设置。',
   refresh: '刷新列表',
   loading: '正在读取模型列表…',
   loadFailed: '无法读取模型列表：{message}',
@@ -122,6 +129,15 @@ const ZH = {
   restart: '重新检测',
   running: '检测中…',
   cancel: '取消检测',
+  save: '保存到提供商',
+  saving: '正在保存…',
+  saveSuccess: '已保存 {count} 个模型到该提供商。',
+  saveFailed: '保存失败：{message}',
+  saveHint: '完成整轮检测后，可将自动勾选的可用模型保存为该提供商的模型列表。',
+  saveSummary: '将把已勾选的 {count} 个模型保存到该提供商；未勾选的模型会从此列表移除。',
+  saveNeedOne: '没有可用模型被勾选；至少保留一个可用模型才能保存。',
+  saveNeedsComplete: '整轮检测已中断，本次结果不能保存；请重新检测并等待全部完成。',
+  saveUnavailable: '该提供商的模型列表由 DSH 管理或当前不可编辑，无法在此保存。',
   noSelection: '请至少勾选一个模型。',
   progressLabel: '模型检测进度',
   progressText: '已完成 {done} / {total}',
@@ -166,8 +182,8 @@ const ZH = {
 
 const EN = {
   title: 'Model rollcall',
-  intro: 'Send a minimal real conversation to each model of a saved provider. A model is available only when it returns the expected token; latency is reported for successful probes.',
-  scopeNote: 'Only saved providers that are currently routable are checked. Save a new provider draft first. The plugin never edits your configuration or model lists.',
+  intro: 'Check saved provider models and save the available ones as that provider\'s model list.',
+  scopeNote: 'Only saved providers that are currently routable are checked; save new drafts first. Checks are read-only. Only Save to provider updates the selected provider\'s model list; other settings are left unchanged.',
   refresh: 'Refresh',
   loading: 'Loading models…',
   loadFailed: 'Could not load models: {message}',
@@ -188,6 +204,15 @@ const EN = {
   restart: 'Check again',
   running: 'Checking…',
   cancel: 'Cancel',
+  save: 'Save to provider',
+  saving: 'Saving…',
+  saveSuccess: 'Saved {count} models to this provider.',
+  saveFailed: 'Could not save: {message}',
+  saveHint: 'After a complete check, save the automatically checked available models as this provider\'s model list.',
+  saveSummary: '{count} checked models will replace this provider\'s model list; unchecked models will be removed from it.',
+  saveNeedOne: 'No available model is checked. At least one available model is required to save.',
+  saveNeedsComplete: 'The check was interrupted, so these results cannot be saved. Run a complete check and wait for it to finish.',
+  saveUnavailable: 'This provider\'s model list is managed by DSH or is not editable here, so it cannot be saved.',
   noSelection: 'Select at least one model.',
   progressLabel: 'Model check progress',
   progressText: '{done} / {total} finished',
@@ -321,6 +346,7 @@ function normalizeProviders(value: unknown): ProviderInfo[] {
       name: typeof raw.name === 'string' && raw.name.length > 0 ? raw.name : raw.id,
       models,
       ...(typeof raw.error === 'string' && raw.error.length > 0 ? { error: safeDetail(raw.error) } : {}),
+      ...(raw.savable === true ? { savable: true } : {}),
     })
   }
   return providers
@@ -353,6 +379,18 @@ function countResults(results: ReadonlyMap<string, ProbeResult>): ResultCounts {
     if (result.status !== 'queued' && result.status !== 'running') counts.done += 1
   }
   return counts
+}
+
+function availableModelIds(results: ReadonlyMap<string, Pick<ProbeResult, 'status'>>): Set<string> {
+  const available = new Set<string>()
+  for (const [id, result] of results) {
+    if (result.status === 'available') available.add(id)
+  }
+  return available
+}
+
+function completedAvailableSelection(results: ReadonlyMap<string, Pick<ProbeResult, 'status'>>, stopKind: StopKind): Set<string> | null {
+  return stopKind === null ? availableModelIds(results) : null
 }
 
 function createProbeBatch({ providerId, models, fetchImpl, concurrency = DEFAULT_CONCURRENCY, onUpdate }: ProbeBatchOptions): BatchHandle {
@@ -505,6 +543,8 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   const [phase, setPhase] = useState<'idle' | 'running' | 'done'>('idle')
   const [results, setResults] = useState<Map<string, ProbeResult>>(() => new Map())
   const [notice, setNotice] = useState<ProbeNotice | null>(null)
+  const [saveReady, setSaveReady] = useState(false)
+  const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' })
   const [loadTick, setLoadTick] = useState<number>(0)
   const [limits, setLimits] = useState({ concurrency: DEFAULT_CONCURRENCY, maxTokens: DEFAULT_MAX_TOKENS })
   const currentProviderRef = useRef<string | null>(null)
@@ -548,6 +588,8 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
         setQuery('')
         setResults(new Map())
         setNotice(null)
+        setSaveReady(false)
+        setSaveState({ status: 'idle' })
         setPhase('idle')
       })
       .catch((error: unknown) => {
@@ -575,26 +617,31 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   const selectedTargets = models.filter(model => selectedIds.has(model.id))
   const summary = countResults(results)
   const checking = phase === 'running'
+  const saving = saveState.status === 'saving'
+  const busy = checking || saving
   const loading = catalogState.status === 'loading'
+  const savable = provider?.savable === true
 
   const clearOutcome = useCallback(() => {
     setResults(new Map())
     setNotice(null)
+    setSaveReady(false)
+    setSaveState({ status: 'idle' })
     setPhase('idle')
   }, [])
 
   const chooseProvider = useCallback((id: string) => {
-    if (checking) return
+    if (busy) return
     const next = providers.find(item => item.id === id) ?? null
     currentProviderRef.current = next?.id ?? null
     setProviderId(next?.id ?? null)
     setSelectedIds(defaultSelection(next?.models ?? []))
     setQuery('')
     clearOutcome()
-  }, [checking, clearOutcome, providers])
+  }, [busy, clearOutcome, providers])
 
   const toggleModel = useCallback((id: string) => {
-    if (checking) return
+    if (busy) return
     setSelectedIds((current) => {
       const next = new Set(current)
       if (next.has(id)) next.delete(id)
@@ -602,28 +649,30 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
       return next
     })
     clearOutcome()
-  }, [checking, clearOutcome])
+  }, [busy, clearOutcome])
 
   const selectAll = useCallback(() => {
-    if (checking) return
+    if (busy) return
     setSelectedIds(new Set(models.map(model => model.id)))
     clearOutcome()
-  }, [checking, clearOutcome, models])
+  }, [busy, clearOutcome, models])
 
   const clearAll = useCallback(() => {
-    if (checking) return
+    if (busy) return
     setSelectedIds(new Set())
     clearOutcome()
-  }, [checking, clearOutcome])
+  }, [busy, clearOutcome])
 
   const startBatch = useCallback(() => {
-    if (checking || provider === null || selectedTargets.length === 0) return
+    if (busy || provider === null || selectedTargets.length === 0) return
     const token = runTokenRef.current + 1
     runTokenRef.current = token
     const targets = selectedTargets.map(model => ({ id: model.id }))
     setResults(new Map<string, ProbeResult>(targets.map(model => [model.id, { status: 'queued' }])))
     setPhase('running')
     setNotice(null)
+    setSaveReady(false)
+    setSaveState({ status: 'idle' })
     const batch = createProbeBatch({
       providerId: provider.id,
       models: targets,
@@ -644,10 +693,65 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
     batch.promise.then((finalResults) => {
       if (runTokenRef.current !== token) return
       setResults(finalResults)
+      const availableSelection = completedAvailableSelection(finalResults, batch.stopKind)
+      if (availableSelection !== null) {
+        setSelectedIds(availableSelection)
+        setSaveReady(true)
+      } else {
+        setSaveReady(false)
+      }
       setPhase('done')
       if (batchRef.current === batch) batchRef.current = null
     })
-  }, [checking, limits.concurrency, provider, selectedTargets])
+  }, [busy, limits.concurrency, provider, selectedTargets])
+
+  const saveModels = useCallback(() => {
+    if (busy || provider === null || !savable || phase !== 'done' || !saveReady || selectedTargets.length === 0) return
+    const providerKey = provider.id
+    const ids = selectedTargets.map(model => model.id)
+    setSaveState({ status: 'saving' })
+    void (async () => {
+      try {
+        let response: Response
+        try {
+          response = await fetch(`${API_ROOT}/save`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ provider: providerKey, models: ids }),
+          })
+        } catch (error: unknown) {
+          const message = safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || t('reasonUnknown', { code: 'NETWORK' })
+          throw new Error(message)
+        }
+        let payload: any
+        try {
+          payload = await response.json()
+        } catch {
+          throw new Error(`HTTP ${response.status}`)
+        }
+        if (!response.ok || payload?.ok !== true) {
+          throw new Error(typeof payload?.error?.message === 'string' && payload.error.message.length > 0 ? safeDetail(payload.error.message) : `HTTP ${response.status}`)
+        }
+        const savedIds = Array.isArray(payload.models) ? payload.models.filter((id: unknown): id is string => typeof id === 'string') : ids
+        const savedSet = new Set(savedIds)
+        const count = typeof payload.count === 'number' && Number.isInteger(payload.count) && payload.count >= 0 ? payload.count : savedIds.length
+        setCatalogState(previous => ({
+          ...previous,
+          providers: previous.providers.map(item => item.id === providerKey ? { ...item, models: item.models.filter(model => savedSet.has(model.id)) } : item),
+        }))
+        setSelectedIds(new Set(savedIds))
+        setResults(new Map())
+        setNotice(null)
+        setQuery('')
+        setPhase('idle')
+        setSaveReady(false)
+        setSaveState({ status: 'saved', count })
+      } catch (error: unknown) {
+        const message = safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || 'Unknown error'
+        setSaveState({ status: 'error', message })
+      }
+    })()
+  }, [busy, phase, provider, saveReady, savable, selectedTargets, t])
 
   const cancelBatch = useCallback(() => {
     batchRef.current?.cancel()
@@ -656,6 +760,17 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   const titleId = 'dmr-title'
   const noticeText = notice?.kind === 'stopped' ? t('stoppedNotice', { reason: reasonForCode(notice, t) }) : ''
   const showEmptyProviders = catalogState.status === 'ready' && providers.length === 0
+  const canSave = savable && phase === 'done' && saveReady && !busy && selectedTargets.length > 0
+  const saveMessageText = saveState.status === 'saved'
+    ? t('saveSuccess', { count: saveState.count ?? 0 })
+    : saveState.status === 'error' ? t('saveFailed', { message: saveState.message ?? '' }) : ''
+  const saveGuidance = saveState.status === 'saved'
+    ? ''
+    : !savable ? t('saveUnavailable')
+      : phase !== 'done' ? t('saveHint')
+        : !saveReady ? t('saveNeedsComplete')
+          : selectedTargets.length === 0 ? t('saveNeedOne')
+            : t('saveSummary', { count: selectedTargets.length })
 
   return h(React.Fragment, null,
     h('style', null, CSS),
@@ -668,7 +783,7 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
         h('button', {
           type: 'button',
           className: 'dmr-btn',
-          disabled: loading || checking,
+          disabled: loading || busy,
           onClick: () => { setLoadTick(value => value + 1) },
         }, t('refresh')),
       ),
@@ -679,7 +794,7 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
           h('select', {
             className: 'dmr-select',
             value: provider?.id ?? '',
-            disabled: checking || loading,
+            disabled: busy || loading,
             'aria-label': t('providerLabel'),
             onChange: (event: React.ChangeEvent<HTMLSelectElement>) => { chooseProvider(event.target.value) },
           }, providers.map(item => h('option', { key: item.id, value: item.id }, item.models.length > 0 ? `${item.name} (${item.models.length})` : item.name))),
@@ -701,11 +816,11 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
                   value: query,
                   placeholder: t('filterPlaceholder'),
                   'aria-label': t('filterAria'),
-                  disabled: checking,
+                  disabled: busy,
                   onChange: (event: React.ChangeEvent<HTMLInputElement>) => { setQuery(event.target.value) },
                 }),
-                h('button', { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: checking, onClick: selectAll }, t('selectAll')),
-                h('button', { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: checking, onClick: clearAll }, t('clearAll')),
+                h('button', { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: busy, onClick: selectAll }, t('selectAll')),
+                h('button', { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: busy, onClick: clearAll }, t('clearAll')),
                 h('span', { className: 'dmr-count' }, t('selectedCount', { selected: selectedCount, total: models.length })),
               ),
               h('ul', { className: 'dmr-modelList', 'aria-label': t('title') },
@@ -713,7 +828,8 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
                   ? h('li', { className: 'dmr-noMatches', role: 'status' }, t('noMatches'))
                   : visibleModels.map((model) => {
                     const checked = selectedIds.has(model.id)
-                    const outcome: ProbeResult | null = phase === 'idle' ? null : checked ? (results.get(model.id) ?? { status: 'queued' }) : { status: 'unselected' }
+                    const tested = results.get(model.id)
+                    const outcome: ProbeResult | null = phase === 'idle' ? null : tested ?? { status: 'unselected' }
                     const detail = outcome === null ? '' : describeResult(outcome, t)
                     const tooltip = outcome?.detail ? `${outcome.code ?? ''}: ${outcome.detail}`.trim() : outcome?.code
                     return h('li', { key: model.id, className: 'dmr-modelRow' },
@@ -722,7 +838,7 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
                           className: 'dmr-check',
                           type: 'checkbox',
                           checked,
-                          disabled: checking,
+                          disabled: busy,
                           onChange: () => { toggleModel(model.id) },
                         }),
                         h('span', { className: 'dmr-modelText' },
@@ -743,9 +859,15 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
                 h('button', {
                   type: 'button',
                   className: 'dmr-btn dmr-btn--primary',
-                  disabled: checking || loading || selectedTargets.length === 0,
+                  disabled: busy || loading || selectedTargets.length === 0,
                   onClick: startBatch,
                 }, checking ? t('running') : t(phase === 'done' ? 'restart' : 'start')),
+                h('button', {
+                  type: 'button',
+                  className: 'dmr-btn',
+                  disabled: !canSave,
+                  onClick: saveModels,
+                }, saving ? t('saving') : t('save')),
                 checking ? h('button', { type: 'button', className: 'dmr-btn', onClick: cancelBatch }, t('cancel')) : null,
                 checking ? h('div', { className: 'dmr-progressWrap' },
                   h('progress', {
@@ -758,7 +880,13 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
                   h('span', { className: 'dmr-progressText', 'aria-live': 'polite' }, t('progressText', { done: summary.done, total: summary.total })),
                 ) : null,
               ),
-              !checking && selectedTargets.length === 0 ? h('p', { className: 'dmr-inlineHint' }, t('noSelection')) : null,
+              saveMessageText.length > 0 ? h('p', {
+                className: `dmr-message ${saveState.status === 'error' ? 'dmr-message--error' : 'dmr-message--success'}`,
+                role: saveState.status === 'error' ? 'alert' : 'status',
+                'aria-live': 'polite',
+              }, saveMessageText) : null,
+              saveGuidance.length > 0 ? h('p', { className: 'dmr-saveHint' }, saveGuidance) : null,
+              !busy && selectedTargets.length === 0 && !(phase === 'done' && saveReady) ? h('p', { className: 'dmr-inlineHint' }, t('noSelection')) : null,
               phase === 'done' ? h('div', { className: 'dmr-summary', role: 'status', 'aria-live': 'polite' },
                 h('span', { className: 'dmr-summaryTitle' }, t('summaryTitle')),
                 SUMMARY_ITEMS.map(([status, key]) => h('span', { key: status, className: `dmr-summaryItem dmr-tone--${status}` }, t(key, { count: summary[status] }))),
@@ -807,6 +935,8 @@ const CSS = `
 .dmr-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }
 .dmr-message { margin: 0; padding: 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }
 .dmr-message--error { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); }
+.dmr-message--success { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent); }
+.dmr-saveHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 .dmr-modelToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dmr-count { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }
 .dmr-modelList { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }
@@ -872,6 +1002,8 @@ export const __testing = {
   defaultSelection,
   filterModels,
   countResults,
+  availableModelIds,
+  completedAvailableSelection,
   reasonForCode,
   describeResult,
   dictionaries: { zh: ZH, en: EN },

@@ -1,7 +1,8 @@
 import { readCatalog, type CatalogLlmService } from './catalog.js'
 import { DEFAULT_CONFIG, type Config } from './config.js'
-import { HttpError, readJsonBody, sendJson, validateProbeRequest, type JsonResponse, type RequestWithHeaders } from './http.js'
+import { HttpError, readJsonBody, sendJson, validateProbeRequest, validateSaveRequest, type JsonResponse, type RequestWithHeaders } from './http.js'
 import { probeModel, type LlmProbeService, type ProbeOptions } from './probe.js'
+import { editableProviderIds, saveProviderModels, type ModelSaveFailure, type ModelSaveLlmService, type SettingsService } from './save.js'
 
 export interface RouteRequest extends RequestWithHeaders {
   method?: string
@@ -12,7 +13,7 @@ export interface RouteResponse extends JsonResponse {
   off?(event: string, listener: (...args: unknown[]) => void): unknown
 }
 
-export interface RouteLlmService extends CatalogLlmService, LlmProbeService {}
+export interface RouteLlmService extends CatalogLlmService, LlmProbeService, ModelSaveLlmService {}
 
 export type ProbeOverrides = Partial<Pick<ProbeOptions, 'timeoutMs' | 'retryDelayMs' | 'maxTokens' | 'sleep' | 'now'>>
 
@@ -20,18 +21,38 @@ export interface RouteHandlerOptions {
   llm: RouteLlmService
   config?: Readonly<Config>
   probeOptions?: ProbeOverrides
+  settings?: () => SettingsService | undefined
 }
 
 export interface RouteHandlers {
   catalog(req: RouteRequest, res: RouteResponse): Promise<void>
   probe(req: RouteRequest, res: RouteResponse): Promise<void>
+  save(req: RouteRequest, res: RouteResponse): Promise<void>
+}
+
+const SAVE_ERROR_STATUS: Record<ModelSaveFailure['code'], number> = {
+  SETTINGS_UNAVAILABLE: 503,
+  MODEL_LIST_UNSUPPORTED: 409,
+  CATALOG_UNAVAILABLE: 502,
+  MODEL_NOT_AVAILABLE: 400,
+  EMPTY_SELECTION: 400,
+  SETTINGS_CONFLICT: 409,
+  SAVE_REJECTED: 422,
 }
 
 function errorPayload(code: string, message: string): { ok: false; error: { code: string; message: string } } {
   return { ok: false, error: { code, message } }
 }
 
-export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions = {} }: RouteHandlerOptions): RouteHandlers {
+export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions = {}, settings }: RouteHandlerOptions): RouteHandlers {
+  const getSettings = (): SettingsService | undefined => {
+    if (settings === undefined) return undefined
+    try {
+      return settings()
+    } catch {
+      return undefined
+    }
+  }
   return {
     async catalog(req, res) {
       if (req.method !== 'GET') {
@@ -40,9 +61,10 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
       }
       try {
         const providers = await readCatalog(llm)
+        const editable = editableProviderIds(llm, getSettings())
         sendJson(res, 200, {
           ok: true,
-          providers,
+          providers: providers.map(provider => editable.has(provider.id) ? { ...provider, savable: true } : provider),
           limits: { concurrency: config.concurrency, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs },
         })
       } catch {
@@ -100,6 +122,44 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
         }
       } finally {
         res.off?.('close', onClose)
+      }
+    },
+
+    async save(req, res) {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, errorPayload('METHOD_NOT_ALLOWED', 'Use POST to save a provider model list.'), { allow: 'POST' })
+        return
+      }
+      try {
+        let body: Record<string, unknown>
+        try {
+          body = await readJsonBody(req)
+        } catch (error: unknown) {
+          if (error instanceof HttpError) {
+            sendJson(res, error.status, errorPayload(error.code, error.message), error.status === 413 ? { connection: 'close' } : {})
+            return
+          }
+          throw error
+        }
+        const validated = validateSaveRequest(body)
+        if (!validated.ok) {
+          sendJson(res, 400, errorPayload('BAD_REQUEST', validated.message))
+          return
+        }
+        const result = await saveProviderModels({
+          llm,
+          settings: getSettings(),
+          providerId: validated.provider,
+          modelIds: validated.models,
+        })
+        if (result.ok) sendJson(res, 200, result)
+        else sendJson(res, SAVE_ERROR_STATUS[result.code], errorPayload(result.code, result.message))
+      } catch {
+        try {
+          sendJson(res, 500, errorPayload('SAVE_FAILED', 'The model list could not be saved.'))
+        } catch {
+          // The peer may already have closed the connection.
+        }
       }
     },
   }

@@ -87,3 +87,36 @@ export function validateProbeRequest(body: unknown): ProbeValidation {
   }
   return { ok: true, provider: normalizedProvider, model: normalizedModel }
 }
+
+export type SaveValidation =
+  | { ok: true; provider: string; models: string[] }
+  | { ok: false; message: string }
+
+export function validateSaveRequest(body: unknown): SaveValidation {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, message: 'Request body must be a JSON object.' }
+  }
+  const { provider, models } = body as { provider?: unknown; models?: unknown }
+  if (typeof provider !== 'string' || !Array.isArray(models)) {
+    return { ok: false, message: 'provider must be a string and models must be an array of strings.' }
+  }
+  if (/[\u0000-\u001f\u007f]/.test(provider)) return { ok: false, message: 'provider must not contain control characters.' }
+  const normalizedProvider = provider.trim()
+  if (normalizedProvider.length === 0 || normalizedProvider.length > 128) {
+    return { ok: false, message: 'provider must contain between 1 and 128 characters.' }
+  }
+  if (models.length > 512) return { ok: false, message: 'models must contain at most 512 entries.' }
+  const selected: string[] = []
+  const seen = new Set<string>()
+  for (const model of models) {
+    if (typeof model !== 'string') return { ok: false, message: 'Every selected model must be a string.' }
+    if (/[\u0000-\u001f\u007f]/.test(model)) return { ok: false, message: 'Model IDs must not contain control characters.' }
+    const normalized = model.trim()
+    if (normalized.length === 0 || normalized.length > 256) return { ok: false, message: 'Each model ID must contain between 1 and 256 characters.' }
+    if (!seen.has(normalized)) {
+      seen.add(normalized)
+      selected.push(normalized)
+    }
+  }
+  return { ok: true, provider: normalizedProvider, models: selected }
+}

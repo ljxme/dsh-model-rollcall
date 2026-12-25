@@ -75,6 +75,7 @@ test('release job validates, packs, and creates GitHub Release before calling th
   assert.match(workflow, /npm pack --pack-destination dist --json/)
   assert.match(workflow, /^[ \t]+'LICENSE',$/m)
   assert.match(workflow, /^[ \t]+'lib\/config\.js',$/m)
+  assert.match(workflow, /^[ \t]+'lib\/save\.js',$/m)
   assert.match(workflow, /TGZ="\$\{PACKAGE_NAME\}-\$\{VERSION\}\.tgz"/)
   assert.match(workflow, /sha256sum "\$\{TGZ\}" > SHA256SUMS\.txt/)
   assert.match(workflow, /gh release create "\$TAG"/)

@@ -111,6 +111,7 @@ jobs:
             'lib/http.js',
             'lib/probe.js',
             'lib/routes.js',
+            'lib/save.js',
             'locale/en.json',
             'locale/zh.json',
             'package.json',
