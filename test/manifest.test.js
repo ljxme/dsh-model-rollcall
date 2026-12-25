@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = relative => readFileSync(path.join(root, relative), 'utf8')
 const manifest = JSON.parse(read('package.json'))
 
-test('manifest declares a public npm-publishable, dependency-free DSH bundle compatible with the running runtime', () => {
+test('manifest declares a public npm-publishable DSH bundle with locked build tooling and official schema runtime', () => {
   assert.equal(manifest.name, 'dsh-model-rollcall')
   assert.equal(manifest.version, '0.1.3')
   assert.equal(Object.hasOwn(manifest, 'private'), false, 'private: true would block npm publish')
@@ -20,7 +20,17 @@ test('manifest declares a public npm-publishable, dependency-free DSH bundle com
   assert.deepEqual(manifest.repository, { type: 'git', url: 'git+https://github.com/ljxme/dsh-model-rollcall.git' })
   assert.deepEqual(manifest.publishConfig, { access: 'public', registry: 'https://registry.npmjs.org/' })
   assert.equal(manifest.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0')
-  assert.equal(manifest.dependencies, undefined)
+  assert.deepEqual(manifest.dependencies, { '@deepseek-ai/schemastery': '~3.20.1' })
+  for (const tool of ['typescript', 'esbuild', '@types/node', '@types/react']) {
+    assert.equal(typeof manifest.devDependencies[tool], 'string', tool)
+  }
+  for (const script of ['build', 'typecheck', 'check', 'pretest', 'test', 'prepack']) {
+    assert.equal(typeof manifest.scripts[script], 'string', script)
+  }
+  assert.match(manifest.scripts.check, /npm run typecheck && npm run build/)
+  assert.equal(existsSync(path.join(root, 'package-lock.json')), true, 'lockfile makes CI installs reproducible')
+  assert.equal(existsSync(path.join(root, 'tsconfig.json')), true)
+  assert.equal(existsSync(path.join(root, 'scripts/build.mjs')), true)
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(manifest.dsh.client.platform, 'web')
   assert.equal(manifest.dsh.client.immediately, true)

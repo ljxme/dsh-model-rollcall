@@ -1,1 +1,1 @@
-export { apply, inject, name, ROUTES } from './lib/host.js'
+export { apply, Config, inject, name, ROUTES } from './lib/host.js'

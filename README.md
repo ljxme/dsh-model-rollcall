@@ -67,14 +67,26 @@ dsh plugin --profile web add $url       # dsh web
 
 版本标签必须是与 [package.json](package.json) 的 `version` 完全对应的 `v<version>`（例如 `v0.1.3`）。发布说明保存在 `docs/releases/<version>.md`，工作流也会检查该文件存在。
 
+### 提交与合并前检测
+
+[.github/workflows/ci.yml](.github/workflows/ci.yml) 在推送到 `main`、面向 `main` 的 Pull Request、手动 `workflow_dispatch` 以及发布工作流调用时运行。它只有 `contents: read` 权限，不配置 npm 凭据，也不包含任何发布命令，具体执行：
+
+1. `npm ci --ignore-scripts --no-audit --no-fund`，按 lockfile 安装锁定的开发依赖。
+2. `npm run check` 与 `npm test`，执行严格类型检查、esbuild 构建、生成物语法检查和全部测试。
+3. `git diff --exit-code -- client.js lib index.js`，若源码改动后没有重新生成并提交构建产物，检查直接失败。
+
+同一套 CI 也被发布工作流当作可复用检查调用。若要在合并到 `main` 前强制阻止红灯 PR 进入，还需要维护者在 GitHub 仓库的 Rules/Branch protection 中把该 CI job 设为 required check；仓库内的工作流文件本身不能修改远端保护规则。
+
+### 标签发布
+
 推送标签后，[.github/workflows/release.yml](.github/workflows/release.yml) 会依次：
 
-1. 校验标签与包版本一致、运行语法检查和全部测试。
-2. 用 `npm pack` 生成唯一一个带版本号的 `.tgz`，核对包身份与运行时文件清单，排除测试、工作流和文档。
+1. 先运行只读的 `verify` job，调用上面的复用 CI，在标签对应提交上完成依赖安装、类型检查、构建、测试与生成物一致性检查。
+2. 发布 job 通过 `needs: verify` 等待其成功后才启动；随后安装锁定依赖，校验标签与包版本、发布说明一致，并用 `npm pack` 生成唯一一个带版本号的 `.tgz`，核对包身份与运行时文件清单，排除测试、工作流和文档。
 3. 将同一份 `.tgz` 发布到 npm registry：稳定版走默认 `latest` 标签，带 `-` 后缀的预发布版走 `next`；若该精确版本已存在则核验注册表元数据并跳过重复发布。
 4. 生成 `SHA256SUMS.txt` 并发布 GitHub Release，附带该 `.tgz` 与校验文件；稳定版标记为 latest，带 `-` 后缀的预发布版本标记为 prerelease。
 
-npm 发布使用 GitHub Actions OIDC Trusted Publishing，不保存 `NPM_TOKEN` 或长期 npm 凭据。工作流只响应 `v*` 标签推送，顶层权限仅为 `contents: read`，发布 job 才申请 `contents: write` 与 `id-token: write`；使用的官方 Action 固定到完整提交 SHA，并显式固定支持 OIDC 的 `npm@11.16.0`。`gh` 使用 job 作用域的短期 `GITHUB_TOKEN`。
+npm 发布使用 GitHub Actions OIDC Trusted Publishing，不保存 `NPM_TOKEN` 或长期 npm 凭据。发布工作流只响应 `v*` 标签推送，顶层权限仅为 `contents: read`，发布 job 才申请 `contents: write` 与 `id-token: write`；使用的官方 Action 固定到完整提交 SHA，并显式固定支持 OIDC 的 `npm@11.16.0`。`gh` 使用 job 作用域的短期 `GITHUB_TOKEN`。
 
 首次创建 npm 包时，维护者需要先在本机用有发布权限的 npm 账号手动发布一次，然后在 npmjs.com 的该包 **Settings → Trusted publishing** 添加 GitHub Actions 发布者：Organization or user 填 `ljxme`，Repository 填 `dsh-model-rollcall`，Workflow filename 填 `release.yml`，并在 Allowed actions 中允许 `npm publish`。配置完成后，后续版本标签由工作流自动同步到 npm，并生成 provenance。
 
@@ -82,24 +94,45 @@ npm 发布使用 GitHub Actions OIDC Trusted Publishing，不保存 `NPM_TOKEN` 
 
 本项目采用 [MIT License](LICENSE)，版权声明为 `Copyright (c) 2026 ljxme`。发布的版本化 tarball 随包携带同一份 `LICENSE`，`package.json` 声明 `"license": "MIT"`。
 
+## 配置
+
+插件按 DSH 的插件配置规范导出 Schemastery `Config` schema；Cordis 会在加载时校验并填充默认值，非法配置会使插件加载失败并指出字段。可在 profile 的插件行 `config` 中覆盖：
+
+| 字段 | 默认值 | 允许范围 | 作用 |
+| --- | --- | --- | --- |
+| `timeoutMs` | `30000` | 整数 `1000–600000` | 单次探测尝试的最长毫秒数 |
+| `retryDelayMs` | `750` | 整数 `0–60000` | 可重试的不确定错误在唯一一次重试前的等待毫秒数 |
+| `maxTokens` | `16` | 整数 `1–4096` | 每条最小生成请求的输出 token 上限，并显示在界面费用提示中 |
+| `concurrency` | `3` | 整数 `1–16` | 浏览器端同时进行的模型探测数 |
+
+默认值保持与早期版本一致。Host 通过只读 `/catalog` 响应的 `limits` 把 `concurrency`、`maxTokens`、`timeoutMs` 告知客户端，界面不会自行臆造部署配置。
+
 ## 开发与验证
 
-无运行时 npm 依赖，不需要构建，直接发布源码形式的 ESM Host 入口和浏览器 Client 文件。
+源码位于 `src/`，使用 TypeScript 严格模式（含 `noUncheckedIndexedAccess`、`noImplicitOverride`）；esbuild 将 Host 转译为独立 ESM 文件，并将浏览器端打包为 DSH 模块加载器要求的 Client 封装。`lib/*.js` 与 `client.js` 是随仓库提交的生成产物，不应手改；只有 `locale/`、`icon.svg`、根入口 `index.js`、配置与文档是直接维护的静态资源。
+
+运行时仅依赖 DSH 生态的 `@deepseek-ai/schemastery` 用于配置校验；TypeScript、esbuild 与类型声明都是开发依赖，版本由 `package-lock.json` 锁定。
 
 ```powershell
-npm test    # node --test，覆盖分类、重试、超时、取消、路由与客户端批处理
-npm run check   # node --check 语法检查
+npm ci --ignore-scripts       # 按 lockfile 安装开发工具，不执行依赖安装脚本
+npm run typecheck             # tsc --noEmit，严格类型检查
+npm run build                 # 重新生成 lib/*.js 与 client.js
+npm test                      # pretest 自动构建，再运行 node:test
+npm run check                 # typecheck + build + 生成物语法检查
 ```
 
 主要文件：
 
 | 路径 | 作用 |
 | --- | --- |
-| `index.js`、`lib/host.js` | Cordis Host 入口，注册两条本地路由并随插件卸载释放 |
-| `lib/probe.js` | 最小真实请求、错误分类、单次重试、超时/取消、诊断脱敏 |
-| `lib/catalog.js` | 只读模型目录投影与非对话类启发式标记 |
-| `lib/http.js`、`lib/routes.js` | 本机 POST/GET 路由、媒体类型/JSON/长度校验、JSON 错误与 HTTP 响应 |
-| `client.js` | 浏览器端 React 面板、双语字典、并发调度、进度和结果展示 |
+| `src/host.ts`、`src/config.ts` | Cordis Host 入口、Schemastery `Config` 与结构化依赖边界 |
+| `src/probe.ts` | 最小真实请求、错误分类、单次重试、超时/取消、诊断脱敏 |
+| `src/catalog.ts` | 只读模型目录投影与非对话类启发式标记 |
+| `src/http.ts`、`src/routes.ts` | 本机路由、边界校验、JSON 错误与响应 |
+| `src/client/index.ts` → `client.js` | 浏览器端 React 面板、双语字典、并发调度、进度和结果展示 |
+| `scripts/build.mjs`、`tsconfig.json` | 可复现构建与严格类型检查配置 |
+| `lib/*.js`、`index.js` | 构建后的 Host 模块与包根入口 |
+| `test/*.test.js` | 配置、探测语义、路由、客户端调度与发布规则测试 |
 | `locale/*.json`、`icon.svg` | 插件管理器显示元数据与原创图标 |
 
 本机路由默认为 DSH `webServer` 的受认证路由，只接受 `GET /dsh-model-rollcall/catalog` 与 `POST /dsh-model-rollcall/probe`。请求体最大 16 KiB，仅接受 `application/json`；`provider` 必须是当前已注册路由，`model` 需为 1–256 字符。响应不缓存，错误消息仅在诊断字段中返回，并做常见密钥模式脱敏与长度截断。

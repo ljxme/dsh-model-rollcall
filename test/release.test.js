@@ -15,7 +15,8 @@ test('release workflow is tag-only, least-privilege, bounded, and serialized per
   assert.equal(workflow.includes('pull_request'), false)
   assert.equal(workflow.includes('workflow_dispatch'), false)
   assert.match(workflow, /^permissions:\n  contents: read\n/m)
-  assert.equal((workflow.match(/^[ \t]+permissions:/gm) ?? []).length, 1, 'only the release job overrides top-level permissions')
+  assert.equal((workflow.match(/^[ \t]+permissions:/gm) ?? []).length, 2, 'only the verify and release jobs override top-level permissions')
+  assert.match(workflow, /^  verify:\n    name: Verify tagged source\n    uses: \.\/\.github\/workflows\/ci\.yml\n    permissions:\n      contents: read\n/m)
   assert.match(workflow, /^    permissions:\n      contents: write\n      id-token: write\n/m)
   assert.equal((workflow.match(/contents: write/g) ?? []).length, 1)
   assert.equal((workflow.match(/id-token: write/g) ?? []).length, 1)
@@ -27,15 +28,14 @@ test('release workflow is tag-only, least-privilege, bounded, and serialized per
 
 test('every third-party Action is an official GitHub Action pinned to a full verified commit SHA', () => {
   const uses = [...workflow.matchAll(/^\s*uses:\s*([^\s#]+)\s*(?:#\s*(.+))?$/gm)].map(match => ({ ref: match[1], comment: (match[2] ?? '').trim() }))
-  assert.deepEqual(uses, [
-    { ref: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', comment: 'v7.0.1' },
-    { ref: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', comment: 'v7.2.0' },
-  ])
-  for (const { ref, comment } of uses) {
+  assert.deepEqual(uses.find(use => use.ref.startsWith('actions/')), { ref: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', comment: 'v7.0.1' })
+  assert.deepEqual(uses.filter(use => use.ref.startsWith('actions/'))[1], { ref: 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', comment: 'v7.2.0' })
+  for (const { ref, comment } of uses.filter(use => use.ref.startsWith('actions/'))) {
     assert.match(ref, /^actions\/(?:checkout|setup-node)@[0-9a-f]{40}$/)
     assert.match(comment, /^v\d+\.\d+\.\d+$/)
   }
-  assert.equal(/\buses:\s*[^\s#]+@(?![0-9a-f]{40}\b)/.test(workflow), false, 'mutable or short Action refs are forbidden')
+  assert.equal(uses.filter(use => !use.ref.startsWith('actions/')).every(use => use.ref === './.github/workflows/ci.yml' && use.comment === ''), true, 'only the trusted local reusable workflow may be referenced without a SHA')
+  assert.equal(/\buses:\s*actions\/[^\s#]+@(?![0-9a-f]{40}\b)/.test(workflow), false, 'mutable or short Action refs are forbidden')
 })
 
 test('workflow uses hardened checkout, fixed Node tooling, and scoped credentials', () => {
@@ -47,15 +47,20 @@ test('workflow uses hardened checkout, fixed Node tooling, and scoped credential
   assert.equal(/^[ \t]+cache:/m.test(workflow), false, 'no lockfile-based cache is configured')
   assert.equal((workflow.match(/GH_TOKEN:/g) ?? []).length, 1)
   assert.match(workflow, /GH_TOKEN: \$\{\{ github\.token \}\}/)
+  assert.match(workflow, /npm ci --ignore-scripts --no-audit --no-fund/)
   assert.match(workflow, /npm install --global npm@11\.16\.0 --no-audit --no-fund/)
   assert.equal(/NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./.test(workflow), false, 'neither npm tokens nor long-lived repository secrets are referenced')
   assert.equal(/pull_request_target/.test(workflow), false)
 })
 
-test('pipeline orders validation before packing and publishing and emits DSH-compatible release assets', () => {
+test('pipeline gates publishing on the reusable CI job and emits DSH-compatible release assets', () => {
+  assert.match(workflow, /^  release:\n    name: Validate and publish release\n    needs: verify\n/m)
+  assert.equal(/\bnpm run check\b/.test(workflow), false, 'validation is owned by the reusable CI workflow, not duplicated in the publishing job')
+  assert.equal(/\bnpm test\b/.test(workflow), false, 'tests are owned by the reusable CI workflow, not duplicated in the publishing job')
+  assert.equal(workflow.includes('npm publish') && workflow.includes('gh release create'), true)
   const steps = [
+    'Install locked dependencies',
     'Verify tag, version, and release notes',
-    'Check syntax and run tests',
     'Pack versioned tarball and checksums',
     'Install pinned npm CLI for trusted publishing',
     'Publish to npm',
@@ -67,10 +72,9 @@ test('pipeline orders validation before packing and publishing and emits DSH-com
     assert.ok(index > previous, `${step} should exist after the previous step`)
     previous = index
   }
-  assert.match(workflow, /\bnpm run check\b/)
-  assert.match(workflow, /\bnpm test\b/)
   assert.match(workflow, /npm pack --pack-destination dist --json/)
   assert.match(workflow, /^[ \t]+'LICENSE',$/m)
+  assert.match(workflow, /^[ \t]+'lib\/config\.js',$/m)
   assert.match(workflow, /TGZ="\$\{PACKAGE_NAME\}-\$\{VERSION\}\.tgz"/)
   assert.match(workflow, /sha256sum "\$\{TGZ\}" > SHA256SUMS\.txt/)
   assert.match(workflow, /gh release create "\$TAG"/)

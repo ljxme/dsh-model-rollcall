@@ -5,7 +5,7 @@ import { Readable } from 'node:stream'
 import { isLikelyNonChatModel, readCatalog } from '../lib/catalog.js'
 import { HttpError, MAX_BODY_BYTES, readJsonBody, sendJson, validateProbeRequest } from '../lib/http.js'
 import { createRouteHandlers } from '../lib/routes.js'
-import { ROUTES, apply, inject, name } from '../index.js'
+import { ROUTES, Config, apply, inject, name } from '../index.js'
 
 test('non-chat heuristic skips obvious embedding and media utility models without hiding multimodal chat models', () => {
   for (const id of ['text-embedding-3-small', 'qwen3-embedding', 'bge-reranker-v2-m3', 'rerank-v1', 'whisper-1', 'tts-1', 'gpt-4o-mini-tts', 'dall-e-3', 'omni-moderation-latest', 'gemini-2.5-flash-veo']) {
@@ -186,6 +186,23 @@ test('probe route returns an available verdict with latency, usage, and no secre
     assert.equal(llm.calls.length, 1)
     assert.equal(llm.calls[0].maxTokens, 7)
     assert.equal(JSON.stringify(payload).includes('apiKey'), false)
+  })
+})
+
+test('validated deployment Config drives catalog limits and Host probe parameters', async () => {
+  const llm = fakeLlm()
+  const config = Config({ maxTokens: 9, concurrency: 5, timeoutMs: 5_000 })
+  const routes = createRouteHandlers({ llm, config })
+  await withServer(async (req, res) => {
+    if (req.url === '/catalog') return routes.catalog(req, res)
+    return routes.probe(req, res)
+  }, async (origin) => {
+    const catalog = await (await fetch(`${origin}/catalog`)).json()
+    assert.deepEqual(catalog.limits, { concurrency: 5, maxTokens: 9, timeoutMs: 5_000 })
+    const probe = await (await postJson(`${origin}/probe`, { provider: 'demo', model: 'good' })).json()
+    assert.equal(probe.status, 'available')
+    assert.equal(llm.calls.length, 1)
+    assert.equal(llm.calls[0].maxTokens, 9)
   })
 })
 

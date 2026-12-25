@@ -13,8 +13,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Verify tagged source
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   release:
     name: Validate and publish release
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -32,6 +39,11 @@ jobs:
           node-version: '22.18.0'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Verify tag, version, and release notes
         id: meta
@@ -61,12 +73,6 @@ jobs:
             echo "notes_file=${NOTES_FILE}"
           } >> "$GITHUB_OUTPUT"
           echo "Preparing ${PACKAGE_NAME}@${VERSION} from tag ${TAG}"
-
-      - name: Check syntax and run tests
-        run: |
-          set -euo pipefail
-          npm run check
-          npm test
 
       - name: Pack versioned tarball and checksums
         id: pack
@@ -102,6 +108,7 @@ jobs:
             'icon.svg',
             'index.js',
             'lib/catalog.js',
+            'lib/config.js',
             'lib/host.js',
             'lib/http.js',
             'lib/probe.js',
