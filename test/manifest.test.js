@@ -128,12 +128,18 @@ test('README badges sit on the line directly below the title and reflect live pr
   const badges = lines[2]
   const expected = [
     '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)',
-    '[![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE)](https://github.com/ljxme/dsh-model-rollcall/releases)',
-    '[![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E)](LICENSE)',
-    '[![Release workflow](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml/badge.svg)](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml)',
-    '[![DSH 0.4.0-alpha.1 to 0.5.0](https://img.shields.io/badge/DSH-0.4.0--alpha.1%20to%200.5.0-4D6BFE)](package.json)',
+    '[![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE&style=flat-square)](https://github.com/ljxme/dsh-model-rollcall/releases)',
+    '[![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E&style=flat-square)](LICENSE)',
+    '[![Release workflow](https://img.shields.io/github/actions/workflow/status/ljxme/dsh-model-rollcall/release.yml?label=release%20workflow&style=flat-square)](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml)',
+    '[![DSH 0.4.0-alpha.1 to 0.5.0](https://img.shields.io/badge/DSH-0.4.0--alpha.1%20to%200.5.0-4D6BFE?style=flat-square)](package.json)',
   ]
   assert.equal(badges, expected.join(' '))
+  const badgeImages = [...badges.matchAll(/!\[[^\]]*\]\((https:\/\/img\.shields\.io\/[^)]+)\)/g)].map(match => match[1])
+  assert.equal(badgeImages.length, 5)
+  for (const url of badgeImages) {
+    assert.match(url, /[?&]style=flat-square(?:&|$)/, `badge must match the DSH flat-square style: ${url}`)
+  }
+  assert.equal(badges.includes('github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml/badge.svg'), false, 'native gradient Actions badge would not match the flat-square row')
   assert.equal(lines[3], '')
   assert.equal(readme.trimEnd().endsWith(')](https://github.com/deepseek-ai/deepseek-harness)'), false, 'the attribution badge must not be repeated at the bottom')
   assert.equal((readme.match(/powered_by-dsh/g) ?? []).length, 1)
