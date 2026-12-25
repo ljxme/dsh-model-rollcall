@@ -1,4 +1,4 @@
-# dsh-model-rollcall
+# dsh-model-rollcall <img src="icon.svg" alt="" width="36" height="36">
 
 English | [Simplified Chinese](README-zh-CN.md)
 

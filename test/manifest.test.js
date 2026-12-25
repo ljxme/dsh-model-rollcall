@@ -177,7 +177,7 @@ test('README badges sit directly below the language switcher and reflect live pr
   const readme = read('README.md').replace(/\r\n/g, '\n')
   const zh = read('README-zh-CN.md').replace(/\r\n/g, '\n')
   const lines = readme.split('\n')
-  assert.equal(lines[0], '# dsh-model-rollcall')
+  assert.equal(lines[0], '# dsh-model-rollcall <img src="icon.svg" alt="" width="36" height="36">', 'the decorative icon sits inline to the right of the plugin name at its native size')
   assert.equal(lines[1], '')
   assert.equal(lines[2], 'English | [Simplified Chinese](README-zh-CN.md)')
   assert.equal(lines[3], '')
