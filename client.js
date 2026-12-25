@@ -1,0 +1,776 @@
+window.__ModuleLoader__.load({
+  id: 'dsh-model-rollcall',
+  factory(require) {
+    const React = require('react')
+    const { useCallback, useEffect, useRef, useState } = React
+    const h = React.createElement
+
+    const NS = 'dsh-model-rollcall'
+    const API_ROOT = '/dsh-model-rollcall'
+    const CONCURRENCY = 3
+    const MAX_OUTPUT_TOKENS = 16
+
+    const ZH = {
+      title: '模型点名',
+      intro: '给已保存提供商的模型逐个发一条最小真实请求，看看谁真的应答。',
+      scopeNote: '检测范围是已保存且当前可路由的提供商；新增提供商的草稿请先保存。插件不会改动你的配置或模型列表。',
+      refresh: '刷新列表',
+      loading: '正在读取模型列表…',
+      loadFailed: '无法读取模型列表：{message}',
+      invalidCatalog: '模型目录响应格式不正确。',
+      empty: '还没有已保存且可用的提供商。先在“设置 → 模型”添加并保存一个提供商，再回来点名。',
+      providerLabel: '提供商',
+      providerLoadError: '模型目录读取失败：{message}',
+      providerEmpty: '这个提供商没有列出可检测的模型。',
+      filterPlaceholder: '筛选模型…',
+      filterAria: '按模型 ID 或名称筛选',
+      selectAll: '全选',
+      clearAll: '清空',
+      selectedCount: '{selected} / {total} 已选择',
+      nonChatBadge: '非对话类',
+      nonChatHint: '按名称推测不是对话模型，默认不勾选。',
+      noMatches: '没有匹配的模型。',
+      start: '检测可用模型',
+      restart: '重新检测',
+      running: '检测中…',
+      cancel: '取消检测',
+      noSelection: '请至少勾选一个模型。',
+      progressLabel: '模型检测进度',
+      progressText: '已完成 {done} / {total}',
+      costNote: '每个模型会发送一条真实生成请求（输出上限 {tokens} token；限流、超时或上游异常最多重试一次），可能产生少量费用。',
+      statusQueued: '等待中',
+      statusRunning: '检测中',
+      statusAvailable: '可用',
+      statusUnavailable: '不可用',
+      statusInconclusive: '无法确认',
+      statusSkipped: '未检测',
+      statusUnselected: '未选择',
+      summaryTitle: '本次结果',
+      summaryAvailable: '可用 {count}',
+      summaryUnavailable: '不可用 {count}',
+      summaryInconclusive: '无法确认 {count}',
+      summarySkipped: '未检测 {count}',
+      skippedCancelled: '已取消检测。',
+      skippedStopped: '受提供商级错误影响，未继续检测。',
+      stoppedNotice: '检测已中止：{reason} 其余模型未继续检测。',
+      latencyMs: '耗时 {ms} ms',
+      attemptsUsed: '经过 {attempts} 次尝试',
+      tokensUsed: '{tokens} tokens',
+      reasonAuth: '认证失败，请检查该提供商的 API Key 或登录状态。',
+      reasonForbidden: '当前账号或密钥没有访问这个模型的权限。',
+      reasonQuota: '额度不足或账户配额受限。',
+      reasonRateLimit: '触发了限流，暂时无法确认。',
+      reasonTimeout: '响应超时，未能在限定时间内完成。',
+      reasonServer: '上游服务返回了异常状态。',
+      reasonTransport: '无法连接到上游服务。',
+      reasonStreamClosed: '响应流提前中断，没有收到完成状态。',
+      reasonMalformed: '模型返回了空响应或格式异常的响应。',
+      reasonModelMissing: '模型不存在、已下线或当前账号不可用。',
+      reasonContentRefused: '模型有响应，但拒绝了测试提示。',
+      reasonRejected: '上游拒绝了探测请求（{code}）。',
+      reasonRejectedDetail: '上游拒绝了探测请求：{detail}',
+      reasonRequestFailed: '插件接口请求失败：{detail}',
+      reasonCancelled: '请求已取消。',
+      reasonUnknown: '未能判定（{code}）。',
+    }
+
+    const EN = {
+      title: 'Model rollcall',
+      intro: 'Send one tiny real request to each model of a saved provider and see who actually answers.',
+      scopeNote: 'Only saved providers that are currently routable are checked. Save a new provider draft first. The plugin never edits your configuration or model lists.',
+      refresh: 'Refresh',
+      loading: 'Loading models…',
+      loadFailed: 'Could not load models: {message}',
+      invalidCatalog: 'The model catalog response was not valid.',
+      empty: 'There are no saved, available providers yet. Add and save a provider under Settings → Models, then come back.',
+      providerLabel: 'Provider',
+      providerLoadError: 'Could not read this model catalog: {message}',
+      providerEmpty: 'This provider lists no models to check.',
+      filterPlaceholder: 'Filter models…',
+      filterAria: 'Filter models by ID or name',
+      selectAll: 'Select all',
+      clearAll: 'Clear',
+      selectedCount: '{selected} / {total} selected',
+      nonChatBadge: 'Non-chat',
+      nonChatHint: 'The name suggests a non-chat model; it starts unchecked.',
+      noMatches: 'No models match this filter.',
+      start: 'Check available models',
+      restart: 'Check again',
+      running: 'Checking…',
+      cancel: 'Cancel',
+      noSelection: 'Select at least one model.',
+      progressLabel: 'Model check progress',
+      progressText: '{done} / {total} finished',
+      costNote: 'Each model receives one real generation request (output cap {tokens} tokens; rate limits, timeouts, or upstream errors are retried at most once). Small usage charges may apply.',
+      statusQueued: 'Queued',
+      statusRunning: 'Checking',
+      statusAvailable: 'Available',
+      statusUnavailable: 'Unavailable',
+      statusInconclusive: 'Inconclusive',
+      statusSkipped: 'Not checked',
+      statusUnselected: 'Not selected',
+      summaryTitle: 'Results',
+      summaryAvailable: 'Available {count}',
+      summaryUnavailable: 'Unavailable {count}',
+      summaryInconclusive: 'Inconclusive {count}',
+      summarySkipped: 'Not checked {count}',
+      skippedCancelled: 'Check cancelled.',
+      skippedStopped: 'Not checked because of a provider-wide error.',
+      stoppedNotice: 'Check stopped: {reason} The remaining models were not checked.',
+      latencyMs: '{ms} ms',
+      attemptsUsed: '{attempts} attempts',
+      tokensUsed: '{tokens} tokens',
+      reasonAuth: 'Authentication failed. Check the API key or sign-in state for this provider.',
+      reasonForbidden: 'This account or key is not allowed to access this model.',
+      reasonQuota: 'Insufficient balance or account quota.',
+      reasonRateLimit: 'Rate limited; availability could not be confirmed.',
+      reasonTimeout: 'The response timed out before a terminal status arrived.',
+      reasonServer: 'The upstream service returned an error status.',
+      reasonTransport: 'Could not connect to the upstream service.',
+      reasonStreamClosed: 'The response stream ended before a terminal status arrived.',
+      reasonMalformed: 'The model returned an empty or malformed response.',
+      reasonModelMissing: 'The model is missing, retired, or unavailable to this account.',
+      reasonContentRefused: 'The model answered but refused the probe prompt.',
+      reasonRejected: 'The upstream rejected the probe request ({code}).',
+      reasonRejectedDetail: 'The upstream rejected the probe request: {detail}',
+      reasonRequestFailed: 'The plugin request failed: {detail}',
+      reasonCancelled: 'The request was cancelled.',
+      reasonUnknown: 'Inconclusive ({code}).',
+    }
+
+    const STATUS_VALUES = new Set(['available', 'unavailable', 'inconclusive'])
+    const AUTH_CODES = new Set(['AUTH', 'INVALID_CREDENTIAL', 'MISSING_CREDENTIAL', 'NO_CREDENTIAL_STORE', 'ACCOUNT_TOKEN_INVALID', 'ACCOUNT_SIGN_IN_REQUIRED', 'HTTP_401'])
+    const QUOTA_CODES = new Set(['QUOTA', 'ACCOUNT_QUOTA', 'HTTP_402'])
+    const RATE_CODES = new Set(['RATE_LIMIT', 'HTTP_429', 'HTTP_425'])
+    const MISSING_MODEL_CODES = new Set(['UNKNOWN_MODEL', 'MODEL_UNSUPPORTED', 'INVALID_MODEL_INFO', 'INVALID_MODEL_CONTEXT', 'INVALID_MODEL_MAX_TOKENS', 'INVALID_MODEL_REASONING', 'HTTP_404', 'HTTP_410'])
+    const REJECTED_CODES = new Set(['INVALID_REQUEST', 'UNSUPPORTED_CONTENT', 'UNSUPPORTED_OPTION', 'UNSUPPORTED_REASONING_EFFORT', 'HTTP_400', 'HTTP_405', 'HTTP_406', 'HTTP_409', 'HTTP_412', 'HTTP_413', 'HTTP_415', 'HTTP_422'])
+    const SUMMARY_ITEMS = [
+      ['available', 'summaryAvailable'],
+      ['unavailable', 'summaryUnavailable'],
+      ['inconclusive', 'summaryInconclusive'],
+      ['skipped', 'summarySkipped'],
+    ]
+    const STATUS_LABEL_KEYS = {
+      queued: 'statusQueued',
+      running: 'statusRunning',
+      available: 'statusAvailable',
+      unavailable: 'statusUnavailable',
+      inconclusive: 'statusInconclusive',
+      skipped: 'statusSkipped',
+      unselected: 'statusUnselected',
+    }
+
+    function safeDetail(value, max = 400) {
+      if (typeof value !== 'string') return ''
+      const text = value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
+      return text.length > max ? `${text.slice(0, max - 1)}…` : text
+    }
+
+    function normalizeUsage(value) {
+      if (value === null || typeof value !== 'object') return undefined
+      const usage = {}
+      for (const field of ['inputTokens', 'outputTokens', 'totalTokens', 'cacheReadTokens', 'cacheWriteTokens', 'reasoningTokens']) {
+        const number = value[field]
+        if (typeof number === 'number' && Number.isFinite(number) && number >= 0) usage[field] = Math.round(number)
+      }
+      return Object.keys(usage).length === 0 ? undefined : usage
+    }
+
+    function normalizeProbePayload(payload) {
+      if (payload === null || typeof payload !== 'object' || !STATUS_VALUES.has(payload.status)) {
+        return {
+          status: 'inconclusive',
+          code: 'INVALID_RESPONSE',
+          detail: 'The probe endpoint returned an unexpected result.',
+          providerWide: false,
+          attempts: 1,
+          latencyMs: 0,
+        }
+      }
+      const detail = safeDetail(payload.detail)
+      const usage = normalizeUsage(payload.usage)
+      return {
+        status: payload.status,
+        code: typeof payload.code === 'string' && payload.code.length > 0 ? payload.code.slice(0, 80) : 'UNKNOWN',
+        providerWide: payload.status === 'unavailable' && payload.providerWide === true,
+        attempts: Number.isInteger(payload.attempts) && payload.attempts > 0 ? payload.attempts : 1,
+        latencyMs: typeof payload.latencyMs === 'number' && Number.isFinite(payload.latencyMs) ? Math.max(0, Math.round(payload.latencyMs)) : 0,
+        ...(detail.length === 0 ? {} : { detail }),
+        ...(usage === undefined ? {} : { usage }),
+      }
+    }
+
+    function normalizeProviders(value) {
+      if (!Array.isArray(value)) return []
+      const seen = new Set()
+      const providers = []
+      for (const raw of value) {
+        if (raw === null || typeof raw !== 'object' || typeof raw.id !== 'string' || raw.id.length === 0 || seen.has(raw.id)) continue
+        seen.add(raw.id)
+        const models = []
+        const modelIds = new Set()
+        if (Array.isArray(raw.models)) {
+          for (const model of raw.models) {
+            if (model === null || typeof model !== 'object' || typeof model.id !== 'string' || model.id.length === 0 || modelIds.has(model.id)) continue
+            modelIds.add(model.id)
+            models.push({
+              id: model.id,
+              name: typeof model.name === 'string' && model.name.length > 0 ? model.name : model.id,
+              ...(typeof model.description === 'string' && model.description.length > 0 ? { description: safeDetail(model.description, 240) } : {}),
+              nonChat: model.nonChat === true,
+            })
+          }
+        }
+        providers.push({
+          id: raw.id,
+          name: typeof raw.name === 'string' && raw.name.length > 0 ? raw.name : raw.id,
+          models,
+          ...(typeof raw.error === 'string' && raw.error.length > 0 ? { error: safeDetail(raw.error) } : {}),
+        })
+      }
+      return providers
+    }
+
+    function defaultSelection(models) {
+      const selected = new Set()
+      for (const model of Array.isArray(models) ? models : []) {
+        if (model && typeof model.id === 'string' && model.nonChat !== true && model.chat !== false) selected.add(model.id)
+      }
+      return selected
+    }
+
+    function filterModels(models, query) {
+      const needle = typeof query === 'string' ? query.trim().toLowerCase() : ''
+      if (needle.length === 0) return models
+      return models.filter((model) => {
+        const haystack = `${model.id}\n${model.name}\n${model.description ?? ''}`.toLowerCase()
+        return haystack.includes(needle)
+      })
+    }
+
+    function countResults(results) {
+      const counts = { total: 0, done: 0, available: 0, unavailable: 0, inconclusive: 0, skipped: 0 }
+      for (const result of results.values()) {
+        counts.total += 1
+        if (result.status === 'available' || result.status === 'unavailable' || result.status === 'inconclusive' || result.status === 'skipped') {
+          counts[result.status] += 1
+        }
+        if (result.status !== 'queued' && result.status !== 'running') counts.done += 1
+      }
+      return counts
+    }
+
+    function createProbeBatch({ providerId, models, fetchImpl, concurrency = CONCURRENCY, onUpdate }) {
+      const request = fetchImpl ?? globalThis.fetch
+      const controller = new AbortController()
+      const queue = models.map(model => model.id)
+      const results = new Map(models.map(model => [model.id, { status: 'queued' }]))
+      let stopKind = null
+
+      function update(id, next) {
+        const value = { ...results.get(id), ...next }
+        results.set(id, value)
+        onUpdate?.(id, value)
+      }
+
+      async function runOne(id) {
+        update(id, { status: 'running' })
+        try {
+          const response = await request(`${API_ROOT}/probe`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ provider: providerId, model: id }),
+            signal: controller.signal,
+          })
+          let payload
+          try {
+            payload = await response.json()
+          } catch {
+            throw Object.assign(new Error(`The plugin endpoint returned HTTP ${response.status}.`), { code: `HTTP_${response.status}` })
+          }
+          if (!response.ok || payload?.ok !== true) {
+            const code = typeof payload?.error?.code === 'string' ? payload.error.code : `HTTP_${response.status}`
+            const message = typeof payload?.error?.message === 'string' ? payload.error.message : `The plugin endpoint returned HTTP ${response.status}.`
+            throw Object.assign(new Error(message), { code })
+          }
+          const next = normalizeProbePayload(payload)
+          update(id, next)
+          if (next.providerWide && stopKind === null) {
+            stopKind = 'provider'
+            controller.abort()
+          }
+        } catch (error) {
+          if (error?.name === 'AbortError' || controller.signal.aborted) {
+            update(id, { status: 'skipped', reason: stopKind === 'provider' ? 'stopped' : 'cancelled' })
+          } else {
+            update(id, {
+              status: 'inconclusive',
+              code: typeof error?.code === 'string' ? error.code : 'REQUEST_FAILED',
+              detail: safeDetail(error?.message ?? String(error)),
+              providerWide: false,
+              attempts: 1,
+              latencyMs: 0,
+            })
+          }
+        }
+      }
+
+      async function worker() {
+        for (;;) {
+          if (controller.signal.aborted || stopKind !== null) return
+          const id = queue.shift()
+          if (id === undefined) return
+          await runOne(id)
+        }
+      }
+
+      const workerCount = Math.max(1, Math.min(Number.isInteger(concurrency) && concurrency > 0 ? concurrency : CONCURRENCY, Math.max(1, models.length)))
+      const promise = (async () => {
+        await Promise.all(Array.from({ length: workerCount }, () => worker()))
+        for (const [id, result] of [...results]) {
+          if (result.status === 'queued' || result.status === 'running') {
+            update(id, { status: 'skipped', reason: stopKind === 'provider' ? 'stopped' : 'cancelled' })
+          }
+        }
+        return new Map(results)
+      })()
+
+      return {
+        promise,
+        cancel() {
+          if (stopKind !== null) return
+          stopKind = 'user'
+          controller.abort()
+        },
+        get stopKind() {
+          return stopKind
+        },
+      }
+    }
+
+    function reasonForCode(result, t) {
+      const code = typeof result.code === 'string' && result.code.length > 0 ? result.code.toUpperCase() : 'UNKNOWN'
+      const detail = typeof result.detail === 'string' ? result.detail : ''
+      if (code === 'CONTENT_REFUSED') return t('reasonContentRefused')
+      if (code === 'HTTP_403' || (code === 'AUTH' && result.providerWide === false)) return t('reasonForbidden')
+      if (AUTH_CODES.has(code)) return t('reasonAuth')
+      if (QUOTA_CODES.has(code)) return t('reasonQuota')
+      if (RATE_CODES.has(code)) return t('reasonRateLimit')
+      if (code === 'TIMEOUT' || code === 'HTTP_408') return t('reasonTimeout')
+      if (code === 'SERVER' || /^HTTP_5\d\d$/.test(code)) return t('reasonServer')
+      if (code === 'TRANSPORT') return t('reasonTransport')
+      if (code === 'STREAM_CLOSED') return t('reasonStreamClosed')
+      if (code === 'EMPTY_RESPONSE' || code === 'MALFORMED_RESPONSE' || code === 'INVALID_RESPONSE') return t('reasonMalformed')
+      if (MISSING_MODEL_CODES.has(code)) return t('reasonModelMissing')
+      if (REJECTED_CODES.has(code)) return detail.length > 0 ? t('reasonRejectedDetail', { detail }) : t('reasonRejected', { code })
+      if (code === 'REQUEST_FAILED') return t('reasonRequestFailed', { detail: detail || code })
+      if (code === 'ABORTED') return t('reasonCancelled')
+      if (detail.length > 0) return detail
+      if (result.status === 'unavailable' && result.providerWide !== true) return t('reasonModelMissing')
+      return t('reasonUnknown', { code })
+    }
+
+    function describeResult(result, t) {
+      if (result.status === 'available') {
+        const parts = [t('latencyMs', { ms: result.latencyMs ?? 0 })]
+        if ((result.attempts ?? 1) > 1) parts.push(t('attemptsUsed', { attempts: result.attempts }))
+        const usage = result.usage
+        if (usage !== undefined) {
+          let tokens = usage.totalTokens
+          if (tokens === undefined && (usage.inputTokens !== undefined || usage.outputTokens !== undefined)) {
+            tokens = (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)
+          }
+          if (tokens !== undefined && tokens > 0) parts.push(t('tokensUsed', { tokens }))
+        }
+        if (result.code === 'CONTENT_REFUSED') parts.push(t('reasonContentRefused'))
+        return parts.join(' · ')
+      }
+      if (result.status === 'skipped') return t(result.reason === 'stopped' ? 'skippedStopped' : 'skippedCancelled')
+      if (result.status === 'unavailable' || result.status === 'inconclusive') return reasonForCode(result, t)
+      return ''
+    }
+
+    function StatusBadge({ status, t }) {
+      return h('span', { className: `dmr-badge dmr-tone--${status}` },
+        h('span', { className: 'dmr-dot', 'aria-hidden': true }),
+        t(STATUS_LABEL_KEYS[status] ?? 'statusQueued'),
+      )
+    }
+
+    function RollcallPanel({ ctx, t }) {
+      const [, bumpLocale] = useState(0)
+      const [catalogState, setCatalogState] = useState({ status: 'loading', providers: [], error: null })
+      const [providerId, setProviderId] = useState(null)
+      const [selectedIds, setSelectedIds] = useState(() => new Set())
+      const [query, setQuery] = useState('')
+      const [phase, setPhase] = useState('idle')
+      const [results, setResults] = useState(() => new Map())
+      const [notice, setNotice] = useState(null)
+      const [loadTick, setLoadTick] = useState(0)
+      const currentProviderRef = useRef(null)
+      const runTokenRef = useRef(0)
+      const batchRef = useRef(null)
+
+      useEffect(() => ctx.locale.subscribe(() => { bumpLocale(value => value + 1) }), [ctx])
+
+      useEffect(() => {
+        const controller = new AbortController()
+        let alive = true
+        setCatalogState(previous => ({ ...previous, status: 'loading', error: null }))
+        fetch(`${API_ROOT}/catalog`, { signal: controller.signal })
+          .then(async (response) => {
+            let payload
+            try {
+              payload = await response.json()
+            } catch {
+              throw new Error(`HTTP ${response.status}`)
+            }
+            if (!response.ok || payload?.ok !== true || !Array.isArray(payload.providers)) {
+              throw new Error(typeof payload?.error?.message === 'string' ? payload.error.message : `HTTP ${response.status}`)
+            }
+            return payload
+          })
+          .then((payload) => {
+            if (!alive) return
+            const providers = normalizeProviders(payload.providers)
+            const current = currentProviderRef.current
+            const chosen = providers.find(provider => provider.id === current)
+              ?? providers.find(provider => provider.models.length > 0)
+              ?? providers[0]
+              ?? null
+            currentProviderRef.current = chosen?.id ?? null
+            setCatalogState({ status: 'ready', providers, error: null })
+            setProviderId(chosen?.id ?? null)
+            setSelectedIds(defaultSelection(chosen?.models ?? []))
+            setQuery('')
+            setResults(new Map())
+            setNotice(null)
+            setPhase('idle')
+          })
+          .catch((error) => {
+            if (!alive || error?.name === 'AbortError') return
+            setCatalogState({ status: 'error', providers: [], error: safeDetail(error?.message ?? String(error)) || 'Unknown error' })
+          })
+        return () => {
+          alive = false
+          controller.abort()
+        }
+      }, [loadTick])
+
+      useEffect(() => () => {
+        runTokenRef.current += 1
+        batchRef.current?.cancel()
+        batchRef.current = null
+      }, [])
+
+      const providers = catalogState.providers
+      const provider = providers.find(item => item.id === providerId) ?? null
+      const models = provider?.models ?? []
+      const visibleModels = filterModels(models, query)
+      const selectedCount = models.filter(model => selectedIds.has(model.id)).length
+      const selectedTargets = models.filter(model => selectedIds.has(model.id))
+      const summary = countResults(results)
+      const checking = phase === 'running'
+      const loading = catalogState.status === 'loading'
+
+      const clearOutcome = useCallback(() => {
+        setResults(new Map())
+        setNotice(null)
+        setPhase('idle')
+      }, [])
+
+      const chooseProvider = useCallback((id) => {
+        if (checking) return
+        const next = providers.find(item => item.id === id) ?? null
+        currentProviderRef.current = next?.id ?? null
+        setProviderId(next?.id ?? null)
+        setSelectedIds(defaultSelection(next?.models ?? []))
+        setQuery('')
+        clearOutcome()
+      }, [checking, clearOutcome, providers])
+
+      const toggleModel = useCallback((id) => {
+        if (checking) return
+        setSelectedIds((current) => {
+          const next = new Set(current)
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          return next
+        })
+        clearOutcome()
+      }, [checking, clearOutcome])
+
+      const selectAll = useCallback(() => {
+        if (checking) return
+        setSelectedIds(new Set(models.map(model => model.id)))
+        clearOutcome()
+      }, [checking, clearOutcome, models])
+
+      const clearAll = useCallback(() => {
+        if (checking) return
+        setSelectedIds(new Set())
+        clearOutcome()
+      }, [checking, clearOutcome])
+
+      const startBatch = useCallback(() => {
+        if (checking || provider === null || selectedTargets.length === 0) return
+        const token = runTokenRef.current + 1
+        runTokenRef.current = token
+        const targets = selectedTargets.map(model => ({ id: model.id }))
+        setResults(new Map(targets.map(model => [model.id, { status: 'queued' }])))
+        setPhase('running')
+        setNotice(null)
+        const batch = createProbeBatch({
+          providerId: provider.id,
+          models: targets,
+          onUpdate(id, result) {
+            if (runTokenRef.current !== token) return
+            setResults((current) => {
+              const next = new Map(current)
+              next.set(id, result)
+              return next
+            })
+            if (result.providerWide && result.status === 'unavailable') {
+              setNotice(current => current ?? { kind: 'stopped', code: result.code, detail: result.detail ?? '', providerWide: true })
+            }
+          },
+        })
+        batchRef.current = batch
+        batch.promise.then((finalResults) => {
+          if (runTokenRef.current !== token) return
+          setResults(finalResults)
+          setPhase('done')
+          if (batchRef.current === batch) batchRef.current = null
+        })
+      }, [checking, provider, selectedTargets])
+
+      const cancelBatch = useCallback(() => {
+        batchRef.current?.cancel()
+      }, [])
+
+      const titleId = 'dmr-title'
+      const noticeText = notice?.kind === 'stopped' ? t('stoppedNotice', { reason: reasonForCode(notice, t) }) : ''
+      const showEmptyProviders = catalogState.status === 'ready' && providers.length === 0
+
+      return h(React.Fragment, null,
+        h('style', null, CSS),
+        h('section', { className: 'dmr-card', 'aria-labelledby': titleId },
+          h('header', { className: 'dmr-header' },
+            h('div', { className: 'dmr-heading' },
+              h('h2', { id: titleId, className: 'dmr-title' }, t('title')),
+              h('p', { className: 'dmr-intro' }, t('intro')),
+            ),
+            h('button', {
+              type: 'button',
+              className: 'dmr-btn',
+              disabled: loading || checking,
+              onClick: () => { setLoadTick(value => value + 1) },
+            }, t('refresh')),
+          ),
+          h('p', { className: 'dmr-scope' }, t('scopeNote')),
+          providers.length > 0 ? h('div', { className: 'dmr-providerRow' },
+            h('label', { className: 'dmr-field' },
+              h('span', { className: 'dmr-fieldLabel' }, t('providerLabel')),
+              h('select', {
+                className: 'dmr-select',
+                value: provider?.id ?? '',
+                disabled: checking || loading,
+                'aria-label': t('providerLabel'),
+                onChange: (event) => { chooseProvider(event.target.value) },
+              }, providers.map(item => h('option', { key: item.id, value: item.id }, item.models.length > 0 ? `${item.name} (${item.models.length})` : item.name))),
+            ),
+          ) : null,
+          loading && providers.length === 0 ? h('p', { className: 'dmr-message', role: 'status' }, t('loading')) : null,
+          catalogState.status === 'error' ? h('p', { className: 'dmr-message dmr-message--error', role: 'alert' }, t('loadFailed', { message: catalogState.error || t('invalidCatalog') })) : null,
+          showEmptyProviders ? h('p', { className: 'dmr-message' }, t('empty')) : null,
+          provider !== null && !loading ? (
+            provider.error !== undefined
+              ? h('p', { className: 'dmr-message dmr-message--error', role: 'alert' }, t('providerLoadError', { message: provider.error }))
+              : models.length === 0
+                ? h('p', { className: 'dmr-message' }, t('providerEmpty'))
+                : h(React.Fragment, null,
+                  h('div', { className: 'dmr-modelToolbar' },
+                    h('input', {
+                      className: 'dmr-input',
+                      type: 'search',
+                      value: query,
+                      placeholder: t('filterPlaceholder'),
+                      'aria-label': t('filterAria'),
+                      disabled: checking,
+                      onChange: (event) => { setQuery(event.target.value) },
+                    }),
+                    h('button', { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: checking, onClick: selectAll }, t('selectAll')),
+                    h('button', { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: checking, onClick: clearAll }, t('clearAll')),
+                    h('span', { className: 'dmr-count' }, t('selectedCount', { selected: selectedCount, total: models.length })),
+                  ),
+                  h('ul', { className: 'dmr-modelList', 'aria-label': t('title') },
+                    visibleModels.length === 0
+                      ? h('li', { className: 'dmr-noMatches', role: 'status' }, t('noMatches'))
+                      : visibleModels.map((model) => {
+                        const checked = selectedIds.has(model.id)
+                        const outcome = phase === 'idle' ? null : checked ? (results.get(model.id) ?? { status: 'queued' }) : { status: 'unselected' }
+                        const detail = outcome === null ? '' : describeResult(outcome, t)
+                        const tooltip = outcome?.detail ? `${outcome.code ?? ''}: ${outcome.detail}`.trim() : outcome?.code
+                        return h('li', { key: model.id, className: 'dmr-modelRow' },
+                          h('label', { className: 'dmr-modelLabel', title: model.description ?? model.name },
+                            h('input', {
+                              className: 'dmr-check',
+                              type: 'checkbox',
+                              checked,
+                              disabled: checking,
+                              onChange: () => { toggleModel(model.id) },
+                            }),
+                            h('span', { className: 'dmr-modelText' },
+                              h('span', { className: 'dmr-modelIdentity' },
+                                h('span', { className: 'dmr-modelId' }, model.id),
+                                model.name !== model.id ? h('span', { className: 'dmr-modelName' }, model.name) : null,
+                                model.nonChat ? h('span', { className: 'dmr-tag', title: t('nonChatHint') }, t('nonChatBadge')) : null,
+                              ),
+                              detail.length > 0 ? h('span', { className: 'dmr-resultDetail', title: tooltip }, detail) : null,
+                            ),
+                          ),
+                          outcome === null ? null : h('span', { className: 'dmr-rowStatus' }, h(StatusBadge, { status: outcome.status, t })),
+                        )
+                      }),
+                  ),
+                  noticeText.length > 0 ? h('p', { className: 'dmr-notice', role: 'alert' }, noticeText) : null,
+                  h('div', { className: 'dmr-actions' },
+                    h('button', {
+                      type: 'button',
+                      className: 'dmr-btn dmr-btn--primary',
+                      disabled: checking || loading || selectedTargets.length === 0,
+                      onClick: startBatch,
+                    }, checking ? t('running') : t(phase === 'done' ? 'restart' : 'start')),
+                    checking ? h('button', { type: 'button', className: 'dmr-btn', onClick: cancelBatch }, t('cancel')) : null,
+                    checking ? h('div', { className: 'dmr-progressWrap' },
+                      h('progress', {
+                        className: 'dmr-progress',
+                        max: Math.max(1, summary.total),
+                        value: summary.done,
+                        'aria-label': t('progressLabel'),
+                        'aria-valuetext': t('progressText', { done: summary.done, total: summary.total }),
+                      }),
+                      h('span', { className: 'dmr-progressText', 'aria-live': 'polite' }, t('progressText', { done: summary.done, total: summary.total })),
+                    ) : null,
+                  ),
+                  !checking && selectedTargets.length === 0 ? h('p', { className: 'dmr-inlineHint' }, t('noSelection')) : null,
+                  phase === 'done' ? h('div', { className: 'dmr-summary', role: 'status', 'aria-live': 'polite' },
+                    h('span', { className: 'dmr-summaryTitle' }, t('summaryTitle')),
+                    SUMMARY_ITEMS.map(([status, key]) => h('span', { key: status, className: `dmr-summaryItem dmr-tone--${status}` }, t(key, { count: summary[status] }))),
+                  ) : null,
+                )
+          ) : null,
+          h('p', { className: 'dmr-cost' }, t('costNote', { tokens: MAX_OUTPUT_TOKENS })),
+        ),
+      )
+    }
+
+    const CSS = `
+.dmr-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 20px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+}
+.dmr-card *, .dmr-card *::before, .dmr-card *::after { box-sizing: border-box; }
+.dmr-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dmr-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dmr-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.dmr-intro { margin: 0; color: var(--dsw-alias-label-secondary); }
+.dmr-scope { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }
+.dmr-providerRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.dmr-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; min-width: 0; }
+.dmr-fieldLabel { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; font-weight: 500; }
+.dmr-select, .dmr-input { width: 100%; height: 34px; padding: 0 10px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; accent-color: var(--dsw-alias-brand-primary); }
+.dmr-input { flex: 1 1 180px; min-width: 120px; }
+.dmr-select:focus-visible, .dmr-input:focus-visible, .dmr-btn:focus-visible, .dmr-check:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.dmr-select:disabled, .dmr-input:disabled { opacity: 0.55; cursor: default; }
+.dmr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 34px; padding: 0 13px; color: var(--dsw-alias-label-primary); background: transparent; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.dmr-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
+.dmr-btn:disabled { opacity: 0.5; cursor: default; }
+.dmr-btn--small { height: 30px; padding: 0 10px; font-size: 12px; }
+.dmr-btn--primary { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
+.dmr-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }
+.dmr-message { margin: 0; padding: 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }
+.dmr-message--error { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); }
+.dmr-modelToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dmr-count { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }
+.dmr-modelList { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }
+.dmr-modelRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }
+.dmr-modelRow:first-child { border-top: none; }
+.dmr-modelLabel { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto; cursor: pointer; }
+.dmr-check { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }
+.dmr-check:disabled { cursor: default; }
+.dmr-modelText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dmr-modelIdentity { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.dmr-modelId { min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.dmr-modelName { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
+.dmr-tag { padding: 0 6px; color: var(--dsw-alias-label-secondary); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; font-size: 11px; line-height: 17px; white-space: nowrap; }
+.dmr-resultDetail { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.dmr-rowStatus { flex: none; padding-top: 1px; }
+.dmr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; color: var(--dsw-alias-label-secondary); border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }
+.dmr-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.dmr-tone--available { color: var(--dsw-alias-state-success-primary); }
+.dmr-tone--unavailable { color: var(--dsw-alias-state-error-primary); }
+.dmr-tone--inconclusive { color: var(--dsw-alias-state-warn-primary); }
+.dmr-tone--running { color: var(--dsw-alias-brand-primary); }
+.dmr-tone--running .dmr-dot { animation: dmr-pulse 1.1s ease-in-out infinite; }
+.dmr-tone--queued, .dmr-tone--skipped, .dmr-tone--unselected { color: var(--dsw-alias-label-secondary); }
+@keyframes dmr-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dmr-tone--running .dmr-dot { animation: none; } }
+.dmr-noMatches { padding: 14px 12px; color: var(--dsw-alias-label-secondary); text-align: center; }
+.dmr-notice { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }
+.dmr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dmr-progressWrap { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 140px; }
+.dmr-progress { flex: 1 1 auto; height: 6px; accent-color: var(--dsw-alias-brand-primary); }
+.dmr-progressText { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }
+.dmr-inlineHint { margin: -6px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.dmr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 2px; font-size: 12px; line-height: 18px; }
+.dmr-summaryTitle { color: var(--dsw-alias-label-secondary); font-weight: 500; }
+.dmr-summaryItem { font-weight: 500; }
+.dmr-cost { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+@media (max-width: 560px) {
+  .dmr-card { padding: 16px; }
+  .dmr-modelRow { flex-wrap: wrap; gap: 6px; }
+  .dmr-rowStatus { padding-left: 26px; }
+  .dmr-count { margin-left: 0; width: 100%; }
+}
+`
+
+    return {
+      inject: ['slots', 'locale'],
+      apply(ctx) {
+        ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-model-rollcall: dictionaries')
+        const t = ctx.locale.bind(NS)
+        const Slot = () => h(RollcallPanel, { ctx, t })
+        ctx.slots.inject('settings.models.footer', () => ctx.slots.register({
+          name: 'settings.models.footer',
+          id: 'dsh-model-rollcall',
+          order: 10,
+        }, Slot))
+      },
+      __testing: {
+        createProbeBatch,
+        normalizeProbePayload,
+        normalizeProviders,
+        defaultSelection,
+        filterModels,
+        countResults,
+        reasonForCode,
+        describeResult,
+        dictionaries: { zh: ZH, en: EN },
+        API_ROOT,
+        CONCURRENCY,
+      },
+    }
+  },
+})

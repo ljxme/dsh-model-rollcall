@@ -1,0 +1,354 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+function loadClientPlugin() {
+  let definition
+  const browserWindow = { __ModuleLoader__: { load(value) { definition = value } } }
+  const run = new Function('window', readFileSync(new URL('../client.js', import.meta.url), 'utf8'))
+  run(browserWindow)
+  const ReactLike = {
+    createElement: () => null,
+    Fragment: 'Fragment',
+    useState() {},
+    useEffect() {},
+    useRef() {},
+    useCallback() {},
+  }
+  const plugin = definition.factory((id) => {
+    assert.equal(id, 'react')
+    return ReactLike
+  })
+  return { definition, plugin }
+}
+
+const { definition, plugin } = loadClientPlugin()
+const testing = plugin.__testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, reasonForCode, describeResult, dictionaries, API_ROOT, CONCURRENCY } = testing
+
+const tick = () => new Promise(resolve => setTimeout(resolve, 0))
+
+function jsonResponse(payload, status = 200) {
+  return { ok: status >= 200 && status < 300, status, async json() { return payload } }
+}
+
+test('client loader registers the package id and pure plugin face', () => {
+  assert.equal(definition.id, 'dsh-model-rollcall')
+  assert.deepEqual(plugin.inject, ['slots', 'locale'])
+  assert.equal(typeof plugin.apply, 'function')
+  assert.equal(API_ROOT, '/dsh-model-rollcall')
+  assert.equal(CONCURRENCY, 3)
+})
+
+test('zh and en dictionaries have identical, non-empty keys', () => {
+  const zhKeys = Object.keys(dictionaries.zh).sort()
+  const enKeys = Object.keys(dictionaries.en).sort()
+  assert.deepEqual(zhKeys, enKeys)
+  assert.ok(zhKeys.length > 50)
+  for (const key of zhKeys) {
+    assert.equal(typeof dictionaries.zh[key], 'string', `zh.${key}`)
+    assert.equal(typeof dictionaries.en[key], 'string', `en.${key}`)
+    assert.ok(dictionaries.zh[key].length > 0, `zh.${key}`)
+    assert.ok(dictionaries.en[key].length > 0, `en.${key}`)
+    const zhParams = [...dictionaries.zh[key].matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort()
+    const enParams = [...dictionaries.en[key].matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort()
+    assert.deepEqual(zhParams, enParams, `placeholder mismatch in ${key}`)
+  }
+  assert.equal(dictionaries.zh.start, '检测可用模型')
+})
+
+test('apply registers locale dictionaries and the models footer slot through official services', () => {
+  const localeRegistrations = []
+  const slotRegistrations = []
+  const disposers = []
+  let unregisterLocale = false
+  const ctx = {
+    effect(factory) {
+      const dispose = factory()
+      disposers.push(() => { unregisterLocale = true; dispose() })
+    },
+    locale: {
+      register(ns, dicts) {
+        localeRegistrations.push([ns, dicts])
+        return () => {}
+      },
+      bind(ns) {
+        assert.equal(ns, 'dsh-model-rollcall')
+        return key => key
+      },
+    },
+    slots: {
+      inject(name, callback) {
+        assert.equal(name, 'settings.models.footer')
+        return callback()
+      },
+      register(options, component) {
+        slotRegistrations.push([options, component])
+        return () => {}
+      },
+    },
+  }
+  plugin.apply(ctx)
+  assert.equal(localeRegistrations.length, 1)
+  assert.equal(localeRegistrations[0][0], 'dsh-model-rollcall')
+  assert.equal(localeRegistrations[0][1].zh, dictionaries.zh)
+  assert.equal(localeRegistrations[0][1].en, dictionaries.en)
+  assert.equal(slotRegistrations.length, 1)
+  assert.deepEqual(slotRegistrations[0][0], { name: 'settings.models.footer', id: 'dsh-model-rollcall', order: 10 })
+  assert.equal(typeof slotRegistrations[0][1], 'function')
+  for (const dispose of disposers) dispose()
+  assert.equal(unregisterLocale, true)
+})
+
+test('defaultSelection checks chat-like models only and filterModels searches id, name, and description', () => {
+  const models = [
+    { id: 'a', name: 'Alpha Chat', nonChat: false },
+    { id: 'b', name: 'Text Embedding', nonChat: true },
+    { id: 'c', name: 'Gamma', nonChat: false, description: 'vision capable' },
+  ]
+  assert.deepEqual([...defaultSelection(models)], ['a', 'c'])
+  assert.deepEqual(defaultSelection(models.filter(model => model.nonChat)).size, 0)
+  assert.deepEqual(defaultSelection(null).size, 0)
+  assert.deepEqual(filterModels(models, '').map(model => model.id), ['a', 'b', 'c'])
+  assert.deepEqual(filterModels(models, '  ALPHA ').map(model => model.id), ['a'])
+  assert.deepEqual(filterModels(models, 'embedding').map(model => model.id), ['b'])
+  assert.deepEqual(filterModels(models, 'VISION').map(model => model.id), ['c'])
+  assert.deepEqual(filterModels(models, 'zzz'), [])
+})
+
+test('normalizeProviders drops malformed or duplicate rows and models without inventing capabilities', () => {
+  const providers = normalizeProviders([
+    null,
+    { id: '' },
+    { id: 'p', name: 'Provider P', models: [{ id: 'm1', name: 'M1' }, { id: 'm1', name: 'duplicate' }, { id: '' }, null, { id: 'embedding-1', name: 'Embed', description: 'vec', nonChat: true }] },
+    { id: 'p', name: 'duplicate provider' },
+    { id: 'broken', error: 'could not list' },
+  ])
+  assert.equal(providers.length, 2)
+  assert.equal(providers[0].id, 'p')
+  assert.deepEqual(providers[0].models, [
+    { id: 'm1', name: 'M1', nonChat: false },
+    { id: 'embedding-1', name: 'Embed', description: 'vec', nonChat: true },
+  ])
+  assert.equal(providers[1].name, 'broken')
+  assert.deepEqual(providers[1].models, [])
+  assert.equal(providers[1].error, 'could not list')
+  assert.deepEqual(normalizeProviders('not an array'), [])
+})
+
+test('normalizeProbePayload accepts only the three Host verdicts and bounds all fields', () => {
+  const available = normalizeProbePayload({
+    ok: true,
+    provider: 'p',
+    model: 'm',
+    status: 'available',
+    code: 'OK',
+    providerWide: true,
+    attempts: 2,
+    latencyMs: 832.6,
+    usage: { inputTokens: 5.4, outputTokens: 1, totalTokens: 6 },
+    detail: 123,
+  })
+  assert.deepEqual(available, {
+    status: 'available',
+    code: 'OK',
+    providerWide: false,
+    attempts: 2,
+    latencyMs: 833,
+    usage: { inputTokens: 5, outputTokens: 1, totalTokens: 6 },
+  })
+
+  const quota = normalizeProbePayload({ status: 'unavailable', code: 'QUOTA', providerWide: true, attempts: 1, latencyMs: 30, detail: '  no\u0000 credit  ', extra: 'ignored' })
+  assert.equal(quota.providerWide, true)
+  assert.equal(quota.detail, 'no credit')
+  assert.equal('extra' in quota, false)
+
+  const inconclusive = normalizeProbePayload({ status: 'inconclusive', code: 'TIMEOUT', providerWide: true, attempts: -3, latencyMs: Infinity })
+  assert.equal(inconclusive.providerWide, false)
+  assert.equal(inconclusive.attempts, 1)
+  assert.equal(inconclusive.latencyMs, 0)
+
+  for (const bad of [null, {}, { status: 'ok' }, { status: 'skipped' }, { status: 'error' }]) {
+    const normalized = normalizeProbePayload(bad)
+    assert.equal(normalized.status, 'inconclusive')
+    assert.equal(normalized.code, 'INVALID_RESPONSE')
+  }
+})
+
+test('countResults tracks progress and terminal buckets', () => {
+  const counts = countResults(new Map([
+    ['a', { status: 'queued' }],
+    ['b', { status: 'running' }],
+    ['c', { status: 'available' }],
+    ['d', { status: 'unavailable' }],
+    ['e', { status: 'inconclusive' }],
+    ['f', { status: 'skipped', reason: 'stopped' }],
+  ]))
+  assert.deepEqual(counts, { total: 6, done: 4, available: 1, unavailable: 1, inconclusive: 1, skipped: 1 })
+})
+
+test('createProbeBatch bounds concurrency, reports progress per model, and posts only provider and model', async () => {
+  const models = Array.from({ length: 7 }, (_, index) => ({ id: `m${index}` }))
+  const updates = []
+  const requests = []
+  let active = 0
+  let maxActive = 0
+  const fetchImpl = async (url, options) => {
+    active += 1
+    maxActive = Math.max(maxActive, active)
+    requests.push({ url, options })
+    await new Promise(resolve => setTimeout(resolve, 4))
+    active -= 1
+    const body = JSON.parse(options.body)
+    return jsonResponse({ ok: true, status: 'available', code: 'OK', providerWide: false, attempts: 1, latencyMs: 12, provider: body.provider, model: body.model })
+  }
+  const batch = createProbeBatch({ providerId: 'demo', models, fetchImpl, onUpdate: (id, result) => updates.push([id, result.status]) })
+  const final = await batch.promise
+  assert.equal(requests.length, 7)
+  assert.equal(maxActive, 3)
+  assert.equal(batch.stopKind, null)
+  assert.equal(final.size, 7)
+  assert.ok([...final.values()].every(result => result.status === 'available'))
+  assert.equal(updates.filter(([, status]) => status === 'running').length, 7)
+  assert.equal(updates.filter(([, status]) => status === 'available').length, 7)
+  for (const { url, options } of requests) {
+    assert.equal(url, '/dsh-model-rollcall/probe')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.signal instanceof AbortSignal, true)
+    assert.deepEqual(Object.keys(JSON.parse(options.body)).sort(), ['model', 'provider'])
+  }
+  assert.deepEqual(new Set(requests.map(request => JSON.parse(request.options.body).model)), new Set(models.map(model => model.id)))
+})
+
+test('a model-specific unavailability does not stop the rest of the batch', async () => {
+  const fetchImpl = async (url, options) => {
+    const { model } = JSON.parse(options.body)
+    if (model === 'missing') {
+      return jsonResponse({ ok: true, status: 'unavailable', code: 'UNKNOWN_MODEL', providerWide: false, attempts: 1, latencyMs: 20, detail: 'no such model' })
+    }
+    if (model === 'limited') {
+      return jsonResponse({ ok: true, status: 'inconclusive', code: 'RATE_LIMIT', providerWide: false, attempts: 2, latencyMs: 900, detail: 'slow down' })
+    }
+    return jsonResponse({ ok: true, status: 'available', code: 'OK', providerWide: false, attempts: 1, latencyMs: 30 })
+  }
+  const batch = createProbeBatch({ providerId: 'demo', models: [{ id: 'good' }, { id: 'missing' }, { id: 'limited' }, { id: 'good2' }], fetchImpl })
+  const final = await batch.promise
+  assert.equal(batch.stopKind, null)
+  assert.equal(final.get('good').status, 'available')
+  assert.equal(final.get('good2').status, 'available')
+  assert.equal(final.get('missing').status, 'unavailable')
+  assert.equal(final.get('missing').code, 'UNKNOWN_MODEL')
+  assert.equal(final.get('limited').status, 'inconclusive')
+  assert.equal(final.get('limited').attempts, 2)
+})
+
+test('a provider-wide failure aborts in-flight work and marks queued models as skipped', async () => {
+  const calls = []
+  const fetchImpl = (url, options) => {
+    const { model } = JSON.parse(options.body)
+    calls.push(model)
+    if (model === 'quota') {
+      return Promise.resolve(jsonResponse({ ok: true, status: 'unavailable', code: 'QUOTA', providerWide: true, attempts: 1, latencyMs: 25, detail: 'insufficient balance' }))
+    }
+    return new Promise((resolve, reject) => {
+      const abort = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+      if (options.signal.aborted) abort()
+      else options.signal.addEventListener('abort', abort, { once: true })
+    })
+  }
+  const updates = []
+  const batch = createProbeBatch({
+    providerId: 'demo',
+    models: ['quota', 'in-flight', 'queued-1', 'queued-2'].map(id => ({ id })),
+    fetchImpl,
+    concurrency: 2,
+    onUpdate: (id, result) => updates.push([id, result.status, result.reason]),
+  })
+  const final = await batch.promise
+  assert.equal(batch.stopKind, 'provider')
+  assert.deepEqual(calls, ['quota', 'in-flight'])
+  assert.equal(final.get('quota').status, 'unavailable')
+  assert.equal(final.get('quota').providerWide, true)
+  assert.equal(final.get('in-flight').status, 'skipped')
+  assert.equal(final.get('in-flight').reason, 'stopped')
+  assert.equal(final.get('queued-1').status, 'skipped')
+  assert.equal(final.get('queued-1').reason, 'stopped')
+  assert.equal(final.get('queued-2').reason, 'stopped')
+  assert.equal(updates.some(([id, status]) => id === 'queued-2' && status === 'running'), false)
+})
+
+test('user cancellation aborts active fetches and never reports them as available', async () => {
+  const calls = []
+  const fetchImpl = (url, options) => {
+    calls.push(JSON.parse(options.body).model)
+    return new Promise((resolve, reject) => {
+      const abort = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+      if (options.signal.aborted) abort()
+      else options.signal.addEventListener('abort', abort, { once: true })
+    })
+  }
+  const batch = createProbeBatch({ providerId: 'demo', models: ['a', 'b', 'c', 'd'].map(id => ({ id })), fetchImpl, concurrency: 2 })
+  await tick()
+  batch.cancel()
+  batch.cancel()
+  const final = await batch.promise
+  assert.equal(batch.stopKind, 'user')
+  assert.deepEqual(calls, ['a', 'b'])
+  for (const id of ['a', 'b', 'c', 'd']) {
+    assert.equal(final.get(id).status, 'skipped')
+    assert.equal(final.get(id).reason, 'cancelled')
+  }
+})
+
+test('HTTP and transport failures are inconclusive per model and do not poison other rows', async () => {
+  const fetchImpl = async (url, options) => {
+    const { model } = JSON.parse(options.body)
+    if (model === 'offline') throw new TypeError('Failed to fetch')
+    if (model === 'rejected') return jsonResponse({ ok: false, error: { code: 'PROVIDER_NOT_FOUND', message: 'Provider vanished.' } }, 404)
+    if (model === 'garbled') return { ok: true, status: 200, async json() { throw new SyntaxError('bad json') } }
+    if (model === 'weird') return jsonResponse({ ok: true, status: 'something-new' })
+    return jsonResponse({ ok: true, status: 'available', code: 'OK', attempts: 1, latencyMs: 15 })
+  }
+  const batch = createProbeBatch({ providerId: 'demo', models: ['offline', 'rejected', 'garbled', 'weird', 'healthy'].map(id => ({ id })), fetchImpl })
+  const final = await batch.promise
+  assert.equal(batch.stopKind, null)
+  assert.equal(final.get('healthy').status, 'available')
+  assert.deepEqual([final.get('offline').status, final.get('offline').code, final.get('offline').detail], ['inconclusive', 'REQUEST_FAILED', 'Failed to fetch'])
+  assert.deepEqual([final.get('rejected').status, final.get('rejected').code, final.get('rejected').detail], ['inconclusive', 'PROVIDER_NOT_FOUND', 'Provider vanished.'])
+  assert.deepEqual([final.get('garbled').status, final.get('garbled').code], ['inconclusive', 'HTTP_200'])
+  assert.deepEqual([final.get('weird').status, final.get('weird').code], ['inconclusive', 'INVALID_RESPONSE'])
+})
+
+test('reasonForCode explains common results without exposing the raw provider error for classified failures', () => {
+  const t = (key, params = {}) => dictionaries.zh[key].replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''))
+  assert.equal(reasonForCode({ code: 'AUTH', providerWide: true }, t), dictionaries.zh.reasonAuth)
+  assert.equal(reasonForCode({ code: 'AUTH', providerWide: false }, t), dictionaries.zh.reasonForbidden)
+  assert.equal(reasonForCode({ code: 'HTTP_403', providerWide: false }, t), dictionaries.zh.reasonForbidden)
+  assert.equal(reasonForCode({ code: 'QUOTA', providerWide: true }, t), dictionaries.zh.reasonQuota)
+  assert.equal(reasonForCode({ code: 'RATE_LIMIT' }, t), dictionaries.zh.reasonRateLimit)
+  assert.equal(reasonForCode({ code: 'TIMEOUT' }, t), dictionaries.zh.reasonTimeout)
+  assert.equal(reasonForCode({ code: 'HTTP_503' }, t), dictionaries.zh.reasonServer)
+  assert.equal(reasonForCode({ code: 'TRANSPORT' }, t), dictionaries.zh.reasonTransport)
+  assert.equal(reasonForCode({ code: 'EMPTY_RESPONSE' }, t), dictionaries.zh.reasonMalformed)
+  assert.equal(reasonForCode({ code: 'UNKNOWN_MODEL', detail: 'secret-ish raw' }, t), dictionaries.zh.reasonModelMissing)
+  assert.equal(reasonForCode({ code: 'HTTP_404' }, t), dictionaries.zh.reasonModelMissing)
+  assert.equal(reasonForCode({ code: 'INVALID_REQUEST', detail: 'bad max_tokens' }, t), '上游拒绝了探测请求：bad max_tokens')
+  assert.equal(reasonForCode({ code: 'REQUEST_FAILED', detail: 'Failed to fetch' }, t), '插件接口请求失败：Failed to fetch')
+  assert.equal(reasonForCode({ code: 'PI_AI_ERROR', detail: 'upstream reset' }, t), 'upstream reset')
+  assert.equal(reasonForCode({ code: 'MYSTERY' }, t), '未能判定（MYSTERY）。')
+  assert.equal(reasonForCode({ status: 'unavailable', code: 'UNKNOWN', providerWide: false }, t), dictionaries.zh.reasonModelMissing)
+})
+
+test('describeResult shows latency, retries, and token usage only when meaningful', () => {
+  const t = (key, params = {}) => dictionaries.zh[key].replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''))
+  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 842, attempts: 1 }, t), '耗时 842 ms')
+  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 1200, attempts: 2, usage: { inputTokens: 8, outputTokens: 1, totalTokens: 9 } }, t), '耗时 1200 ms · 经过 2 次尝试 · 9 tokens')
+  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 300, attempts: 1, usage: { inputTokens: 5, outputTokens: 1 } }, t), '耗时 300 ms · 6 tokens')
+  assert.match(describeResult({ status: 'available', code: 'CONTENT_REFUSED', latencyMs: 300, attempts: 1 }, t), /拒绝了测试提示/)
+  assert.equal(describeResult({ status: 'skipped', reason: 'stopped' }, t), dictionaries.zh.skippedStopped)
+  assert.equal(describeResult({ status: 'skipped', reason: 'cancelled' }, t), dictionaries.zh.skippedCancelled)
+  assert.equal(describeResult({ status: 'unavailable', code: 'UNKNOWN_MODEL', providerWide: false }, t), dictionaries.zh.reasonModelMissing)
+  assert.equal(describeResult({ status: 'queued' }, t), '')
+  assert.equal(describeResult({ status: 'running' }, t), '')
+  assert.equal(describeResult({ status: 'unselected' }, t), '')
+})
