@@ -68,7 +68,9 @@ test('npm workflow publishes the verified tarball with an explicit local path an
   assert.match(workflow, /flags=\(--access public\)/)
   assert.match(workflow, /flags\+=\(--tag next\)/)
   assert.match(workflow, /already published; verifying registry metadata instead of republishing/)
-  assert.match(workflow, /npm view "\$\{PACKAGE_NAME\}@\$\{VERSION\}" version dist\.tarball dist\.integrity --registry "\$REGISTRY" --json/)
+  assert.match(workflow, /for attempt in \$\(seq 1 36\); do\n\s+if npm view "\$\{PACKAGE_NAME\}@\$\{VERSION\}" version dist\.tarball dist\.integrity --registry "\$REGISTRY" --json; then\n\s+exit 0/)
+  assert.match(workflow, /sleep 5/)
+  assert.match(workflow, /did not become visible within 180 seconds/)
   assert.equal(workflow.includes('set -euo pipefail'), true)
 })
 

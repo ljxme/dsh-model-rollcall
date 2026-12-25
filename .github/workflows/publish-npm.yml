@@ -113,4 +113,12 @@ jobs:
           else
             npm publish "./dist/${TGZ}" --registry "$REGISTRY" "${flags[@]}"
           fi
-          npm view "${PACKAGE_NAME}@${VERSION}" version dist.tarball dist.integrity --registry "$REGISTRY" --json
+          for attempt in $(seq 1 36); do
+            if npm view "${PACKAGE_NAME}@${VERSION}" version dist.tarball dist.integrity --registry "$REGISTRY" --json; then
+              exit 0
+            fi
+            echo "Published ${PACKAGE_NAME}@${VERSION} is not visible yet; retrying registry verification (${attempt}/36)." >&2
+            sleep 5
+          done
+          echo "Published ${PACKAGE_NAME}@${VERSION} did not become visible within 180 seconds." >&2
+          exit 1
