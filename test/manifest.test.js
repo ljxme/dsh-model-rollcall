@@ -121,8 +121,24 @@ test('icon is a small self-contained original SVG sized for plugin rows', () => 
   for (const forbidden of ['<script', '<style', '<image', '<foreignObject', '<text', 'onload=', 'javascript:', 'href=']) {
     assert.equal(svg.includes(forbidden), false, forbidden)
   }
-  assert.match(svg, /<rect x="3\.5" y="5\.5" width="29" height="24\.5" rx="7"/)
-  assert.match(svg, /stroke-linecap="round"/)
+})
+
+test('icon uses a minimal pure black-and-white checkmark badge', () => {
+  const svg = read('icon.svg').trimEnd()
+  assert.equal(svg, [
+    '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">',
+    '  <rect x="1.75" y="1.75" width="32.5" height="32.5" rx="8.25" fill="#000000" stroke="#FFFFFF" stroke-width="1.5"/>',
+    '  <path d="M11 18.5 15.5 23 25.5 13" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    '</svg>',
+  ].join('\n'))
+  assert.deepEqual([...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(match => match[0].toUpperCase()), ['#000000', '#FFFFFF', '#FFFFFF'])
+  assert.equal(svg.includes('stroke="#FFFFFF"'), true, 'white keyline and check keep the black badge legible on dark surfaces')
+  for (const forbidden of ['<defs', '<linearGradient', '<radialGradient', '<filter', 'opacity=', 'fill="url', 'stroke="url', 'currentColor', 'rgb(', 'hsl(']) {
+    assert.equal(svg.includes(forbidden), false, forbidden)
+  }
+  assert.equal((svg.match(/<path /g) ?? []).length, 1)
+  assert.equal(svg.includes('stroke-linecap="round"'), true)
+  assert.equal(svg.includes('stroke-linejoin="round"'), true)
 })
 
 test('user READMEs describe panel placement, saved-provider boundary, and costs without developer content', () => {
