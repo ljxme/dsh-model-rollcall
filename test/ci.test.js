@@ -53,14 +53,14 @@ test('CI installs from the lockfile, runs strict checks and tests, and rejects s
   assert.equal(ci.includes('set -euo pipefail'), true)
 })
 
-test('release publishing requires successful reusable CI on the tagged commit', () => {
+test('release and npm jobs are gated on successful reusable CI and completed GitHub Release', () => {
   assert.match(release, /^  verify:\n    name: Verify tagged source\n    uses: \.\/\.github\/workflows\/ci\.yml\n    permissions:\n      contents: read\n/m)
   assert.match(release, /^  release:\n    name: Validate and publish release\n    needs: verify\n/m)
+  assert.match(release, /^  npm:\n    name: Publish npm package\n    needs:\n      - verify\n      - release\n    uses: \.\/\.github\/workflows\/publish-npm\.yml\n/m)
   const verifyIndex = release.indexOf('  verify:\n')
   const releaseIndex = release.indexOf('  release:\n')
-  const needsIndex = release.indexOf('    needs: verify\n')
-  const publishIndex = release.indexOf('- name: Publish to npm')
-  assert.ok(verifyIndex >= 0 && releaseIndex > verifyIndex && needsIndex > releaseIndex && publishIndex > needsIndex)
+  const npmIndex = release.indexOf('  npm:\n')
+  assert.ok(verifyIndex >= 0 && releaseIndex > verifyIndex && npmIndex > releaseIndex)
 })
 
 test('README explains that CI detects changes early and gates release packaging', () => {

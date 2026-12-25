@@ -84,11 +84,11 @@ dsh plugin --profile web add $url       # dsh web
 1. 先运行只读的 `verify` job，调用上面的复用 CI，在标签对应提交上完成依赖安装、类型检查、构建、测试与生成物一致性检查。
 2. 发布 job 通过 `needs: verify` 等待其成功后才启动；随后安装锁定依赖，校验标签与包版本、发布说明一致，并用 `npm pack` 生成唯一一个带版本号的 `.tgz`，核对包身份与运行时文件清单，排除测试、工作流和文档。
 3. **先发布 GitHub Release**：生成 `SHA256SUMS.txt`，把该 `.tgz` 与校验文件附带到 GitHub Release；稳定版标记为 latest，带 `-` 后缀的预发布版本标记为 prerelease。若同标签 Release 已存在且两个预期资产都在，则只核验、不重建，便于安全重跑。
-4. **GitHub Release 成功后才发布 npm**：将同一份 `.tgz` 发布到 npm registry，稳定版走默认 `latest` 标签，带 `-` 后缀的预发布版走 `next`；若该精确版本已存在则核验注册表元数据并跳过重复发布。GitHub Release 步骤失败时不会执行 npm 发布。
+4. `release` job 成功结束后，独立复用 workflow [.github/workflows/publish-npm.yml](.github/workflows/publish-npm.yml) 才会作为 `npm` job 运行。它仅申请 `contents: read` 权限，检出标签提交并核对包版本、标签指向的提交，然后从该 GitHub Release **下载已发布的同一份 `.tgz` 与 `SHA256SUMS.txt`**，执行 `sha256sum -c SHA256SUMS.txt` 校验后才发布。GitHub Release 步骤失败时不会执行 npm 发布。
 
-npm 发布使用 GitHub Actions OIDC Trusted Publishing，不保存 `NPM_TOKEN` 或长期 npm 凭据。发布工作流只响应 `v*` 标签推送，顶层权限仅为 `contents: read`，发布 job 才申请 `contents: write` 与 `id-token: write`；使用的官方 Action 固定到完整提交 SHA，并显式固定支持 OIDC 的 `npm@11.16.0`。`gh` 使用 job 作用域的短期 `GITHUB_TOKEN`。
+npm workflow 以 `./dist/${TGZ}` 明确指定本地 tarball，避免相对路径被 npm 误判为仓库简写。它固定使用 `npm@11.16.0`，稳定版以 `latest`、带 `-` 的预发布版以 `next` 发布到 npm registry；若精确版本已存在，则通过 `npm view` 核验 `version`、`dist.tarball` 与 `dist.integrity` 后跳过重复发布。`concurrency` 以标签分组且不取消进行中的任务，避免同版本并发发布。
 
-首次创建 npm 包时，维护者需要先在本机用有发布权限的 npm 账号手动发布一次，然后在 npmjs.com 的该包 **Settings → Trusted publishing** 添加 GitHub Actions 发布者：Organization or user 填 `ljxme`，Repository 填 `dsh-model-rollcall`，Workflow filename 填 `release.yml`，并在 Allowed actions 中允许 `npm publish`。配置完成后，后续版本标签由工作流自动同步到 npm，并生成 provenance。
+手动补发或重试 npm 阶段时，在 GitHub Actions 选择 **Publish npm → Run workflow**，输入完整标签（例如 `v0.1.3`）；工作流会再次校验该标签对应的 GitHub Release 资产与 SHA-256，再发布到 npm。仓库的 Actions Secret 需配置 `NPM_TOKEN`（仅存于 GitHub 加密 Secret，不写入仓库）；建议使用只允许目标包、具有发布权限且设置有效期的细粒度 npm token。当前首次引导使用该 Secret；在 npmjs.com 的包 **Settings → Trusted publishing** 配置 GitHub Actions 发布者后，可改为 OIDC Trusted Publishing 并撤销该 Secret：Organization or user 填 `ljxme`，Repository 填 `dsh-model-rollcall`，Workflow filename 填 `publish-npm.yml`，Allowed actions 允许 `npm publish`。官方 Action 固定到完整提交 SHA；`gh` 仅使用 job 作用域的短期 `GITHUB_TOKEN`。
 
 ## 许可证
 

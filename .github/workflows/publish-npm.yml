@@ -1,0 +1,116 @@
+name: Publish npm
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: GitHub Release tag whose verified tarball should be published
+        required: true
+        type: string
+    secrets:
+      NPM_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: GitHub Release tag whose verified tarball should be published
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Verify release assets and publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.18.0'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Verify release tag and package version
+        id: meta
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          PACKAGE_NAME="$(node -p "require('./package.json').name")"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "package.json version is not SemVer: $VERSION" >&2
+            exit 1
+          fi
+          if [[ "$TAG" != "v${VERSION}" ]]; then
+            echo "Tag ${TAG} does not match package version ${VERSION}; expected v${VERSION}." >&2
+            exit 1
+          fi
+          if [[ "$(git rev-parse HEAD)" != "$(git rev-parse "${TAG}^{commit}")" ]]; then
+            echo "Checked out commit does not match tag ${TAG}." >&2
+            exit 1
+          fi
+          {
+            echo "version=${VERSION}"
+            echo "package_name=${PACKAGE_NAME}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download and verify GitHub Release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          PACKAGE_NAME: ${{ steps.meta.outputs.package_name }}
+        run: |
+          set -euo pipefail
+          TGZ="${PACKAGE_NAME}-${VERSION}.tgz"
+          mkdir -p dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$TGZ" --pattern "SHA256SUMS.txt" --dir dist --clobber
+          test -s "dist/${TGZ}"
+          test -s "dist/SHA256SUMS.txt"
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+
+      - name: Install pinned npm CLI
+        run: |
+          set -euo pipefail
+          npm install --global npm@11.16.0 --no-audit --no-fund
+          npm --version
+
+      - name: Publish to npm
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          PACKAGE_NAME: ${{ steps.meta.outputs.package_name }}
+          TGZ: ${{ steps.meta.outputs.package_name }}-${{ steps.meta.outputs.version }}.tgz
+        run: |
+          set -euo pipefail
+          REGISTRY="https://registry.npmjs.org/"
+          flags=(--access public)
+          if [[ "$VERSION" == *-* ]]; then
+            flags+=(--tag next)
+          fi
+          published="$(npm view "${PACKAGE_NAME}@${VERSION}" version --registry "$REGISTRY" 2>/dev/null || true)"
+          if [[ -n "$published" ]]; then
+            echo "${PACKAGE_NAME}@${VERSION} is already published; verifying registry metadata instead of republishing."
+          else
+            npm publish "./dist/${TGZ}" --registry "$REGISTRY" "${flags[@]}"
+          fi
+          npm view "${PACKAGE_NAME}@${VERSION}" version dist.tarball dist.integrity --registry "$REGISTRY" --json
