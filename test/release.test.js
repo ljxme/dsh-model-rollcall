@@ -81,21 +81,23 @@ test('pipeline orders validation before packing and publishing and emits DSH-com
 })
 
 test('tag guard requires v-prefixed SemVer matching package.json and an existing notes file', () => {
-  assert.equal(pkg.version, '0.1.1')
+  assert.equal(pkg.version, '0.1.2')
   assert.equal(pkg.license, 'MIT')
+  assert.equal(pkg.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0')
   assert.match(pkg.version, /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/)
   assert.match(workflow, /\[\[ "\$TAG" != "v\$\{VERSION\}" \]\]/)
   assert.match(workflow, /NOTES_FILE="docs\/releases\/\$\{VERSION\}\.md"/)
   assert.match(workflow, /\[\[ ! -s "\$NOTES_FILE" \]\]/)
-  assert.equal(existsSync(path.join(root, 'docs/releases/0.1.0.md')), true, 'previous release notes remain available')
+  for (const version of ['0.1.0', '0.1.1']) {
+    assert.equal(existsSync(path.join(root, `docs/releases/${version}.md`)), true, `${version} release notes remain available`)
+  }
   const notes = read(`docs/releases/${pkg.version}.md`)
   assert.equal(notes.split('\n')[0], `# dsh-model-rollcall v${pkg.version}`)
   assert.match(notes, /2026-12-25/)
   assert.match(notes, new RegExp(`dsh-model-rollcall-${pkg.version.replaceAll('.', '\\.')}\\.tgz`))
   assert.match(notes, /SHA256SUMS\.txt/)
-  assert.match(notes, /MIT License/)
-  assert.match(notes, /"license": "MIT"/)
-  assert.match(notes, /`LICENSE`/)
+  assert.match(notes, />=0\.4\.0-alpha\.1 <=0\.5\.0/)
+  assert.match(notes, /0\.5\.1/)
   assert.ok(notes.trimEnd().endsWith('[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)'))
 })
 

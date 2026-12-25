@@ -1,10 +1,10 @@
 # dsh-model-rollcall · 模型点名
 
-[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE)](https://github.com/ljxme/dsh-model-rollcall/releases) [![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E)](LICENSE) [![Release workflow](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml/badge.svg)](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml) [![DSH 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.4.0--alpha.1-4D6BFE)](package.json)
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE)](https://github.com/ljxme/dsh-model-rollcall/releases) [![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E)](LICENSE) [![Release workflow](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml/badge.svg)](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml) [![DSH 0.4.0-alpha.1 to 0.5.0](https://img.shields.io/badge/DSH-0.4.0--alpha.1%20to%200.5.0-4D6BFE)](package.json)
 
 给 DeepSeek Harness（DSH）的“设置 → 模型”页面加一个模型可用性检测面板：对已保存提供商下勾选的模型逐个发送一条最小的真实生成请求，看看哪些模型真的能应答。
 
-> 当前针对运行中的 DSH `0.4.0-alpha.1` 编写。
+> 兼容声明：DSH `>=0.4.0-alpha.1 <=0.5.0`（含 `0.5.0`，不含 `0.5.1` 及之后）。功能基于运行中的 `0.4.0-alpha.1` 开发与验证；上界是声明的兼容范围，尚未对每个未来版本逐一实机验证。
 
 ## 界面位置
 

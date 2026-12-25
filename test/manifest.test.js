@@ -10,11 +10,11 @@ const manifest = JSON.parse(read('package.json'))
 
 test('manifest declares a private, dependency-free DSH bundle compatible with the running runtime', () => {
   assert.equal(manifest.name, 'dsh-model-rollcall')
-  assert.equal(manifest.version, '0.1.1')
+  assert.equal(manifest.version, '0.1.2')
   assert.equal(manifest.private, true)
   assert.equal(manifest.license, 'MIT')
   assert.equal(manifest.type, 'module')
-  assert.equal(manifest.engines.dsh, '^0.4.0-alpha.1')
+  assert.equal(manifest.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0')
   assert.equal(manifest.dependencies, undefined)
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(manifest.dsh.client.platform, 'web')
@@ -131,12 +131,13 @@ test('README badges sit on the line directly below the title and reflect live pr
     '[![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE)](https://github.com/ljxme/dsh-model-rollcall/releases)',
     '[![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E)](LICENSE)',
     '[![Release workflow](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml/badge.svg)](https://github.com/ljxme/dsh-model-rollcall/actions/workflows/release.yml)',
-    '[![DSH 0.4.0-alpha.1](https://img.shields.io/badge/DSH-0.4.0--alpha.1-4D6BFE)](package.json)',
+    '[![DSH 0.4.0-alpha.1 to 0.5.0](https://img.shields.io/badge/DSH-0.4.0--alpha.1%20to%200.5.0-4D6BFE)](package.json)',
   ]
   assert.equal(badges, expected.join(' '))
   assert.equal(lines[3], '')
   assert.equal(readme.trimEnd().endsWith(')](https://github.com/deepseek-ai/deepseek-harness)'), false, 'the attribution badge must not be repeated at the bottom')
   assert.equal((readme.match(/powered_by-dsh/g) ?? []).length, 1)
   assert.equal(manifest.license, 'MIT', 'license badge must stay aligned with package metadata')
-  assert.equal(manifest.engines.dsh, '^0.4.0-alpha.1', 'DSH badge must stay aligned with engines.dsh')
+  assert.equal(manifest.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0', 'DSH badge must stay aligned with engines.dsh')
+  assert.match(readme, /> 兼容声明：DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`（含 `0\.5\.0`，不含 `0\.5\.1` 及之后）/)
 })
