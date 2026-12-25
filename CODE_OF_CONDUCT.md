@@ -25,7 +25,7 @@ Maintainers may edit or remove content that violates these expectations and may 
 | Path | Scope |
 | --- | --- |
 | `index.js`, `src/host.ts`, `src/config.ts` | Cordis Host entry, Schemastery `Config`, route lifetime, dependency boundaries. |
-| `src/probe.ts` | Minimal generation probe, failure classification, single retry, timeout/cancellation, diagnostic sanitization. |
+| `src/probe.ts` | Minimal fixed-reply probe (`ROLLCALL_OK`), visible-text verification, first-token/total latency, failure classification, single retry, timeout/cancellation, diagnostic sanitization. |
 | `src/catalog.ts` | Read-only provider/model catalog projection and non-chat heuristic. |
 | `src/http.ts`, `src/routes.ts` | Local route validation, JSON body/size/media-type checks, bounded errors, non-cached responses. |
 | `src/client/index.ts` → `client.js` | React panel, en/zh dictionaries, concurrency scheduler, progress, and results. |

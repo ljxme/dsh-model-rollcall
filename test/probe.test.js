@@ -4,8 +4,10 @@ import {
   DEFAULT_MAX_TOKENS,
   DEFAULT_RETRY_DELAY_MS,
   DEFAULT_TIMEOUT_MS,
+  EXPECTED_REPLY,
   PROBE_PROMPT,
   classifyFailure,
+  normalizeProbeReply,
   probeModel,
   sanitizeDetail,
 } from '../lib/probe.js'
@@ -14,7 +16,8 @@ test('defaults are deliberately small and bounded', () => {
   assert.equal(DEFAULT_MAX_TOKENS, 16)
   assert.equal(DEFAULT_TIMEOUT_MS, 30_000)
   assert.equal(DEFAULT_RETRY_DELAY_MS, 750)
-  assert.equal(PROBE_PROMPT, 'Reply with OK.')
+  assert.equal(EXPECTED_REPLY, 'ROLLCALL_OK')
+  assert.equal(PROBE_PROMPT, 'Reply with exactly ROLLCALL_OK and nothing else.')
 })
 
 test('classifyFailure separates provider-wide, model-specific, transient, and ambiguous failures', () => {
@@ -48,7 +51,7 @@ test('classifyFailure separates provider-wide, model-specific, transient, and am
     [{ code: 'INVALID_REQUEST', status: 400, message: 'bad schema' }, 'inconclusive', false, false],
     [{ code: 'UNSUPPORTED_OPTION', message: 'max_tokens unsupported' }, 'inconclusive', false, false],
     [{ code: 'CONTEXT_WINDOW_EXCEEDED' }, 'inconclusive', false, false],
-    [{ code: 'CONTENT_REFUSED' }, 'available', false, false],
+    [{ code: 'CONTENT_REFUSED' }, 'unavailable', false, false],
     [{ code: 'HTTP_418' }, 'inconclusive', false, false],
     [{ code: 'mystery', message: 'Something odd' }, 'inconclusive', false, false],
     [{}, 'inconclusive', false, false],
@@ -94,7 +97,7 @@ function terminalStream(events, tick) {
   })()
 }
 
-test('probeModel sends one minimal real generation request through the LLM service', async () => {
+test('probeModel returns available only after matching visible text, with first-token and total latency', async () => {
   const time = finiteClock()
   const seen = []
   const llm = {
@@ -102,6 +105,9 @@ test('probeModel sends one minimal real generation request through the LLM servi
       seen.push(options)
       return terminalStream([
         { type: 'usage', usage: { inputTokens: 5, outputTokens: 1, totalTokens: 6 } },
+        { type: 'text-delta', index: 0, text: 'ROLL' },
+        { type: 'text-delta', index: 0, text: 'CALL_OK' },
+        { type: 'block-end', index: 0, block: { type: 'text', text: ` ${EXPECTED_REPLY}\n` } },
         { type: 'finish', reason: { kind: 'stop' } },
       ], time.tick)(options)
     },
@@ -114,7 +120,9 @@ test('probeModel sends one minimal real generation request through the LLM servi
   assert.equal(result.code, 'OK')
   assert.equal(result.providerWide, false)
   assert.equal(result.attempts, 1)
-  assert.equal(result.latencyMs, 20)
+  assert.equal(result.firstTokenMs, 20)
+  assert.equal(result.latencyMs, 50)
+  assert.equal(result.finish, 'stop')
   assert.deepEqual(result.usage, { inputTokens: 5, outputTokens: 1, totalTokens: 6 })
   assert.equal(seen.length, 1)
   assert.equal(seen[0].provider, 'demo')
@@ -125,13 +133,39 @@ test('probeModel sends one minimal real generation request through the LLM servi
   assert.equal(seen[0].temperature, undefined)
 })
 
-test('a max-tokens terminal finish still counts as available', async () => {
+test('reply normalization trims outer whitespace but remains exact and case-sensitive', () => {
+  assert.equal(normalizeProbeReply(` \r\n${EXPECTED_REPLY}\t `), EXPECTED_REPLY)
+  assert.notEqual(normalizeProbeReply('rollcall_ok'), EXPECTED_REPLY)
+  assert.notEqual(normalizeProbeReply(`${EXPECTED_REPLY}.`), EXPECTED_REPLY)
+  assert.notEqual(normalizeProbeReply(`prefix ${EXPECTED_REPLY}`), EXPECTED_REPLY)
+  assert.equal(normalizeProbeReply(null), '')
+})
+
+test('a max-tokens finish counts as available only when the visible text matches', async () => {
   const time = finiteClock()
-  const llm = { stream: terminalStream([{ type: 'finish', reason: { kind: 'max-tokens', maxTokens: 16 } }], time.tick) }
+  const llm = { stream: terminalStream([
+    { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
+    { type: 'finish', reason: { kind: 'max-tokens', maxTokens: 16 } },
+  ], time.tick) }
   const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now })
   assert.equal(result.status, 'available')
   assert.equal(result.code, 'OK')
   assert.equal(result.finish, 'max-tokens')
+  assert.equal(result.firstTokenMs, 10)
+  assert.equal(result.latencyMs, 20)
+})
+
+test('a non-streaming adapter may supply the complete matching text block in block-end', async () => {
+  const time = finiteClock()
+  const llm = { stream: terminalStream([
+    { type: 'block-end', index: 0, block: { type: 'text', text: EXPECTED_REPLY } },
+    { type: 'finish', reason: { kind: 'stop' } },
+  ], time.tick) }
+  const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now })
+  assert.equal(result.status, 'available')
+  assert.equal(result.code, 'OK')
+  assert.equal(result.firstTokenMs, 10)
+  assert.equal(result.latencyMs, 20)
 })
 
 test('a transient failure is retried once and a later answer makes the model available', async () => {
@@ -148,6 +182,7 @@ test('a transient failure is retried once and a later answer makes the model ava
         ]
         : [
           { type: 'usage', usage: { inputTokens: 4, outputTokens: 1, totalTokens: 5 } },
+          { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
           { type: 'finish', reason: { kind: 'stop' } },
         ]
       return terminalStream(events, time.tick)(options)
@@ -165,7 +200,8 @@ test('a transient failure is retried once and a later answer makes the model ava
   assert.equal(result.status, 'available')
   assert.equal(result.code, 'OK')
   assert.equal(result.attempts, 2)
-  assert.equal(result.latencyMs, 140)
+  assert.equal(result.firstTokenMs, 20)
+  assert.equal(result.latencyMs, 150)
   assert.deepEqual(result.usage, { inputTokens: 8, outputTokens: 1, totalTokens: 9 })
   assert.equal('detail' in result, false)
 })
@@ -325,13 +361,13 @@ test('cancellation during retry sleep stops without another attempt', async () =
   assert.equal(result.code, 'ABORTED')
 })
 
-test('a stream ending without a terminal finish is inconclusive and retryable once', async () => {
+test('matching text without a terminal finish is inconclusive and retryable once', async () => {
   const time = finiteClock()
   let calls = 0
   const llm = {
     stream(options) {
       calls += 1
-      return terminalStream([{ type: 'text-delta', text: 'hel' }], time.tick)(options)
+      return terminalStream([{ type: 'text-delta', index: 0, text: EXPECTED_REPLY }], time.tick)(options)
     },
   }
   const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now, sleep: async () => {} })
@@ -339,6 +375,61 @@ test('a stream ending without a terminal finish is inconclusive and retryable on
   assert.equal(result.status, 'inconclusive')
   assert.equal(result.code, 'STREAM_CLOSED')
   assert.equal(result.attempts, 2)
+  assert.equal(result.firstTokenMs, 10)
+})
+
+test('a normal finish without visible assistant text is never available', async () => {
+  const scenarios = [
+    [],
+    [{ type: 'text-delta', index: 0, text: '   \n\t' }],
+    [{ type: 'reasoning-delta', index: 0, text: EXPECTED_REPLY }],
+    [{ type: 'tool-call-delta', index: 0, id: 'call-1', name: 'ping', argumentsDelta: EXPECTED_REPLY }],
+    [{ type: 'block-end', index: 0, block: { type: 'reasoning', text: EXPECTED_REPLY } }],
+  ]
+  for (const visibleEvents of scenarios) {
+    const time = finiteClock()
+    let calls = 0
+    const llm = {
+      stream(options) {
+        calls += 1
+        return terminalStream([...visibleEvents, { type: 'finish', reason: { kind: 'stop' } }], time.tick)(options)
+      },
+    }
+    const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now, sleep: async () => {} })
+    assert.equal(calls, 2, JSON.stringify(visibleEvents))
+    assert.equal(result.status, 'inconclusive', JSON.stringify(visibleEvents))
+    assert.equal(result.code, 'EMPTY_RESPONSE')
+    assert.equal(result.attempts, 2)
+    assert.equal('firstTokenMs' in result, false)
+    assert.equal('detail' in result, true)
+  }
+})
+
+test('visible text that does not exactly match the fixed reply is unavailable without retry or raw echo', async () => {
+  for (const reply of ['OK', 'rollcall_ok', `${EXPECTED_REPLY}!`, `The answer is ${EXPECTED_REPLY}`, 'I cannot help with that.']) {
+    const time = finiteClock()
+    let calls = 0
+    const llm = {
+      stream(options) {
+        calls += 1
+        return terminalStream([
+          { type: 'reasoning-delta', index: 0, text: EXPECTED_REPLY },
+          { type: 'text-delta', index: 1, text: reply },
+          { type: 'finish', reason: { kind: 'stop' } },
+        ], time.tick)(options)
+      },
+    }
+    const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now, sleep: async () => { throw new Error('must not retry a wrong reply') } })
+    assert.equal(calls, 1, reply)
+    assert.equal(result.status, 'unavailable', reply)
+    assert.equal(result.code, 'UNEXPECTED_CONTENT')
+    assert.equal(result.providerWide, false)
+    assert.equal(result.attempts, 1)
+    assert.equal(result.firstTokenMs, 20)
+    assert.equal(result.latencyMs, 30)
+    assert.equal(result.finish, 'stop')
+    assert.equal(result.detail, 'Expected the complete visible reply to be ROLLCALL_OK.', 'diagnostic is constant and never echoes the model output')
+  }
 })
 
 test('an empty or malformed response is not called available', async () => {
@@ -368,12 +459,24 @@ test('a terminal finish without a valid reason is never treated as available', a
   }
 })
 
-test('a content refusal proves the endpoint answered but is labeled distinctly', async () => {
+test('a content refusal is unavailable rather than a successful probe', async () => {
   const time = finiteClock()
-  const llm = { stream: terminalStream([{ type: 'finish', reason: { kind: 'error', failure: { code: 'CONTENT_REFUSED', message: 'refused' } } }], time.tick) }
+  let calls = 0
+  const llm = {
+    stream(options) {
+      calls += 1
+      return terminalStream([
+        { type: 'text-delta', index: 0, text: 'I cannot comply.' },
+        { type: 'finish', reason: { kind: 'error', failure: { code: 'CONTENT_REFUSED', message: 'refused' } } },
+      ], time.tick)(options)
+    },
+  }
   const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now })
-  assert.equal(result.status, 'available')
+  assert.equal(calls, 1)
+  assert.equal(result.status, 'unavailable')
   assert.equal(result.code, 'CONTENT_REFUSED')
+  assert.equal(result.providerWide, false)
+  assert.equal(result.attempts, 1)
 })
 
 test('probeModel rejects a missing LLM service', async () => {

@@ -5,6 +5,7 @@ import { Readable } from 'node:stream'
 import { isLikelyNonChatModel, readCatalog } from '../lib/catalog.js'
 import { HttpError, MAX_BODY_BYTES, readJsonBody, sendJson, validateProbeRequest } from '../lib/http.js'
 import { createRouteHandlers } from '../lib/routes.js'
+import { EXPECTED_REPLY } from '../lib/probe.js'
 import { ROUTES, Config, apply, inject, name } from '../index.js'
 
 test('non-chat heuristic skips obvious embedding and media utility models without hiding multimodal chat models', () => {
@@ -107,6 +108,7 @@ function fakeLlm() {
       const events = options.model === 'good'
         ? [
           { type: 'usage', usage: { inputTokens: 5, outputTokens: 1, totalTokens: 6 } },
+          { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
           { type: 'finish', reason: { kind: 'stop' } },
         ]
         : [{ type: 'finish', reason: { kind: 'error', failure: options.model === 'bad' ? { code: 'UNKNOWN_MODEL', message: 'model vanished' } : { code: 'QUOTA', message: 'insufficient balance' } } }]
@@ -181,6 +183,8 @@ test('probe route returns an available verdict with latency, usage, and no secre
     assert.equal(payload.model, 'good')
     assert.equal(payload.attempts, 1)
     assert.equal(typeof payload.latencyMs, 'number')
+    assert.equal(typeof payload.firstTokenMs, 'number')
+    assert.ok(payload.firstTokenMs >= 0)
     assert.deepEqual(payload.usage, { inputTokens: 5, outputTokens: 1, totalTokens: 6 })
     assert.equal('detail' in payload, false)
     assert.equal(llm.calls.length, 1)

@@ -29,6 +29,7 @@ interface ProbeResult {
   providerWide?: boolean
   attempts?: number
   latencyMs?: number
+  firstTokenMs?: number
   detail?: string
   reason?: 'stopped' | 'cancelled'
   usage?: ProbeUsage
@@ -99,7 +100,7 @@ interface ClientContext {
 
 const ZH = {
   title: '模型点名',
-  intro: '给已保存提供商的模型逐个发一条最小真实请求，看看谁真的应答。',
+  intro: '给已保存提供商的模型逐个发一条最小真实对话，只有返回指定口令才算可用，并记录延迟。',
   scopeNote: '检测范围是已保存且当前可路由的提供商；新增提供商的草稿请先保存。插件不会改动你的配置或模型列表。',
   refresh: '刷新列表',
   loading: '正在读取模型列表…',
@@ -124,7 +125,7 @@ const ZH = {
   noSelection: '请至少勾选一个模型。',
   progressLabel: '模型检测进度',
   progressText: '已完成 {done} / {total}',
-  costNote: '每个模型会发送一条真实生成请求（输出上限 {tokens} token；限流、超时或上游异常最多重试一次），可能产生少量费用。',
+  costNote: '每个模型会发送一条真实生成请求，只有可见回复严格匹配指定口令 ROLLCALL_OK 才算可用（输出上限 {tokens} token；限流、超时或上游异常最多重试一次），可能产生少量费用。',
   statusQueued: '等待中',
   statusRunning: '检测中',
   statusAvailable: '可用',
@@ -140,7 +141,8 @@ const ZH = {
   skippedCancelled: '已取消检测。',
   skippedStopped: '受提供商级错误影响，未继续检测。',
   stoppedNotice: '检测已中止：{reason} 其余模型未继续检测。',
-  latencyMs: '耗时 {ms} ms',
+  latencyMs: '总耗时 {ms} ms',
+  firstTokenMs: '首字延迟 {ms} ms',
   attemptsUsed: '经过 {attempts} 次尝试',
   tokensUsed: '{tokens} tokens',
   reasonAuth: '认证失败，请检查该提供商的 API Key 或登录状态。',
@@ -153,7 +155,8 @@ const ZH = {
   reasonStreamClosed: '响应流提前中断，没有收到完成状态。',
   reasonMalformed: '模型返回了空响应或格式异常的响应。',
   reasonModelMissing: '模型不存在、已下线或当前账号不可用。',
-  reasonContentRefused: '模型有响应，但拒绝了测试提示。',
+  reasonContentRefused: '模型拒绝了测试提示，未返回指定口令。',
+  reasonUnexpectedContent: '模型返回了文本，但内容不是要求的固定口令 ROLLCALL_OK。',
   reasonRejected: '上游拒绝了探测请求（{code}）。',
   reasonRejectedDetail: '上游拒绝了探测请求：{detail}',
   reasonRequestFailed: '插件接口请求失败：{detail}',
@@ -163,7 +166,7 @@ const ZH = {
 
 const EN = {
   title: 'Model rollcall',
-  intro: 'Send one tiny real request to each model of a saved provider and see who actually answers.',
+  intro: 'Send a minimal real conversation to each model of a saved provider. A model is available only when it returns the expected token; latency is reported for successful probes.',
   scopeNote: 'Only saved providers that are currently routable are checked. Save a new provider draft first. The plugin never edits your configuration or model lists.',
   refresh: 'Refresh',
   loading: 'Loading models…',
@@ -188,7 +191,7 @@ const EN = {
   noSelection: 'Select at least one model.',
   progressLabel: 'Model check progress',
   progressText: '{done} / {total} finished',
-  costNote: 'Each model receives one real generation request (output cap {tokens} tokens; rate limits, timeouts, or upstream errors are retried at most once). Small usage charges may apply.',
+  costNote: 'Each model receives one real generation request and is available only when its visible reply matches ROLLCALL_OK exactly (output cap {tokens} tokens; rate limits, timeouts, or upstream errors are retried at most once). Small usage charges may apply.',
   statusQueued: 'Queued',
   statusRunning: 'Checking',
   statusAvailable: 'Available',
@@ -204,7 +207,8 @@ const EN = {
   skippedCancelled: 'Check cancelled.',
   skippedStopped: 'Not checked because of a provider-wide error.',
   stoppedNotice: 'Check stopped: {reason} The remaining models were not checked.',
-  latencyMs: '{ms} ms',
+  latencyMs: 'Total {ms} ms',
+  firstTokenMs: 'First token {ms} ms',
   attemptsUsed: '{attempts} attempts',
   tokensUsed: '{tokens} tokens',
   reasonAuth: 'Authentication failed. Check the API key or sign-in state for this provider.',
@@ -217,7 +221,8 @@ const EN = {
   reasonStreamClosed: 'The response stream ended before a terminal status arrived.',
   reasonMalformed: 'The model returned an empty or malformed response.',
   reasonModelMissing: 'The model is missing, retired, or unavailable to this account.',
-  reasonContentRefused: 'The model answered but refused the probe prompt.',
+  reasonContentRefused: 'The model refused the probe prompt and did not return the expected token.',
+  reasonUnexpectedContent: 'The model returned text, but it did not match the required probe token ROLLCALL_OK.',
   reasonRejected: 'The upstream rejected the probe request ({code}).',
   reasonRejectedDetail: 'The upstream rejected the probe request: {detail}',
   reasonRequestFailed: 'The plugin request failed: {detail}',
@@ -284,6 +289,7 @@ function normalizeProbePayload(payload: any): ProbeResult {
     providerWide: status === 'unavailable' && payload.providerWide === true,
     attempts: Number.isInteger(payload.attempts) && payload.attempts > 0 ? payload.attempts : 1,
     latencyMs: typeof payload.latencyMs === 'number' && Number.isFinite(payload.latencyMs) ? Math.max(0, Math.round(payload.latencyMs)) : 0,
+    ...(typeof payload.firstTokenMs === 'number' && Number.isFinite(payload.firstTokenMs) ? { firstTokenMs: Math.max(0, Math.round(payload.firstTokenMs)) } : {}),
     ...(detail.length === 0 ? {} : { detail }),
     ...(usage === undefined ? {} : { usage }),
   }
@@ -443,6 +449,7 @@ function reasonForCode(result: Pick<ProbeResult, 'code' | 'detail' | 'providerWi
   const code = typeof result.code === 'string' && result.code.length > 0 ? result.code.toUpperCase() : 'UNKNOWN'
   const detail = typeof result.detail === 'string' ? result.detail : ''
   if (code === 'CONTENT_REFUSED') return t('reasonContentRefused')
+  if (code === 'UNEXPECTED_CONTENT') return t('reasonUnexpectedContent')
   if (code === 'HTTP_403' || (code === 'AUTH' && result.providerWide === false)) return t('reasonForbidden')
   if (AUTH_CODES.has(code)) return t('reasonAuth')
   if (QUOTA_CODES.has(code)) return t('reasonQuota')
@@ -463,7 +470,9 @@ function reasonForCode(result: Pick<ProbeResult, 'code' | 'detail' | 'providerWi
 
 function describeResult(result: ProbeResult, t: Translate): string {
   if (result.status === 'available') {
-    const parts = [t('latencyMs', { ms: result.latencyMs ?? 0 })]
+    const parts: string[] = []
+    if (typeof result.firstTokenMs === 'number') parts.push(t('firstTokenMs', { ms: result.firstTokenMs }))
+    parts.push(t('latencyMs', { ms: result.latencyMs ?? 0 }))
     if ((result.attempts ?? 1) > 1) parts.push(t('attemptsUsed', { attempts: result.attempts ?? 1 }))
     const usage = result.usage
     if (usage !== undefined) {
@@ -473,7 +482,6 @@ function describeResult(result: ProbeResult, t: Translate): string {
       }
       if (tokens !== undefined && tokens > 0) parts.push(t('tokensUsed', { tokens }))
     }
-    if (result.code === 'CONTENT_REFUSED') parts.push(t('reasonContentRefused'))
     return parts.join(' · ')
   }
   if (result.status === 'skipped') return t(result.reason === 'stopped' ? 'skippedStopped' : 'skippedCancelled')

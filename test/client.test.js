@@ -146,6 +146,7 @@ test('normalizeProbePayload accepts only the three Host verdicts and bounds all 
     providerWide: true,
     attempts: 2,
     latencyMs: 832.6,
+    firstTokenMs: 412.4,
     usage: { inputTokens: 5.4, outputTokens: 1, totalTokens: 6 },
     detail: 123,
   })
@@ -155,6 +156,7 @@ test('normalizeProbePayload accepts only the three Host verdicts and bounds all 
     providerWide: false,
     attempts: 2,
     latencyMs: 833,
+    firstTokenMs: 412,
     usage: { inputTokens: 5, outputTokens: 1, totalTokens: 6 },
   })
 
@@ -163,10 +165,13 @@ test('normalizeProbePayload accepts only the three Host verdicts and bounds all 
   assert.equal(quota.detail, 'no credit')
   assert.equal('extra' in quota, false)
 
-  const inconclusive = normalizeProbePayload({ status: 'inconclusive', code: 'TIMEOUT', providerWide: true, attempts: -3, latencyMs: Infinity })
+  const inconclusive = normalizeProbePayload({ status: 'inconclusive', code: 'TIMEOUT', providerWide: true, attempts: -3, latencyMs: Infinity, firstTokenMs: -8 })
   assert.equal(inconclusive.providerWide, false)
   assert.equal(inconclusive.attempts, 1)
   assert.equal(inconclusive.latencyMs, 0)
+  assert.equal(inconclusive.firstTokenMs, 0)
+  const missingTiming = normalizeProbePayload({ status: 'available', code: 'OK', latencyMs: 30, firstTokenMs: 'fast' })
+  assert.equal('firstTokenMs' in missingTiming, false)
 
   for (const bad of [null, {}, { status: 'ok' }, { status: 'skipped' }, { status: 'error' }]) {
     const normalized = normalizeProbePayload(bad)
@@ -330,6 +335,9 @@ test('reasonForCode explains common results without exposing the raw provider er
   assert.equal(reasonForCode({ code: 'HTTP_503' }, t), dictionaries.zh.reasonServer)
   assert.equal(reasonForCode({ code: 'TRANSPORT' }, t), dictionaries.zh.reasonTransport)
   assert.equal(reasonForCode({ code: 'EMPTY_RESPONSE' }, t), dictionaries.zh.reasonMalformed)
+  assert.equal(reasonForCode({ code: 'CONTENT_REFUSED' }, t), dictionaries.zh.reasonContentRefused)
+  assert.equal(reasonForCode({ code: 'UNEXPECTED_CONTENT' }, t), dictionaries.zh.reasonUnexpectedContent)
+  assert.match(reasonForCode({ code: 'UNEXPECTED_CONTENT' }, t), /ROLLCALL_OK/)
   assert.equal(reasonForCode({ code: 'UNKNOWN_MODEL', detail: 'secret-ish raw' }, t), dictionaries.zh.reasonModelMissing)
   assert.equal(reasonForCode({ code: 'HTTP_404' }, t), dictionaries.zh.reasonModelMissing)
   assert.equal(reasonForCode({ code: 'INVALID_REQUEST', detail: 'bad max_tokens' }, t), '上游拒绝了探测请求：bad max_tokens')
@@ -339,16 +347,24 @@ test('reasonForCode explains common results without exposing the raw provider er
   assert.equal(reasonForCode({ status: 'unavailable', code: 'UNKNOWN', providerWide: false }, t), dictionaries.zh.reasonModelMissing)
 })
 
-test('describeResult shows latency, retries, and token usage only when meaningful', () => {
+test('describeResult shows first-token latency, total latency, retries, and token usage only when meaningful', () => {
   const t = (key, params = {}) => dictionaries.zh[key].replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''))
-  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 842, attempts: 1 }, t), '耗时 842 ms')
-  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 1200, attempts: 2, usage: { inputTokens: 8, outputTokens: 1, totalTokens: 9 } }, t), '耗时 1200 ms · 经过 2 次尝试 · 9 tokens')
-  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 300, attempts: 1, usage: { inputTokens: 5, outputTokens: 1 } }, t), '耗时 300 ms · 6 tokens')
-  assert.match(describeResult({ status: 'available', code: 'CONTENT_REFUSED', latencyMs: 300, attempts: 1 }, t), /拒绝了测试提示/)
+  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 842, attempts: 1 }, t), '总耗时 842 ms')
+  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 320, latencyMs: 1200, attempts: 2, usage: { inputTokens: 8, outputTokens: 1, totalTokens: 9 } }, t), '首字延迟 320 ms · 总耗时 1200 ms · 经过 2 次尝试 · 9 tokens')
+  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 0, latencyMs: 300, attempts: 1, usage: { inputTokens: 5, outputTokens: 1 } }, t), '首字延迟 0 ms · 总耗时 300 ms · 6 tokens')
+  assert.equal(describeResult({ status: 'unavailable', code: 'CONTENT_REFUSED', providerWide: false, latencyMs: 300, attempts: 1 }, t), dictionaries.zh.reasonContentRefused)
+  assert.equal(describeResult({ status: 'unavailable', code: 'UNEXPECTED_CONTENT', providerWide: false, latencyMs: 300, attempts: 1 }, t), dictionaries.zh.reasonUnexpectedContent)
   assert.equal(describeResult({ status: 'skipped', reason: 'stopped' }, t), dictionaries.zh.skippedStopped)
   assert.equal(describeResult({ status: 'skipped', reason: 'cancelled' }, t), dictionaries.zh.skippedCancelled)
   assert.equal(describeResult({ status: 'unavailable', code: 'UNKNOWN_MODEL', providerWide: false }, t), dictionaries.zh.reasonModelMissing)
   assert.equal(describeResult({ status: 'queued' }, t), '')
   assert.equal(describeResult({ status: 'running' }, t), '')
   assert.equal(describeResult({ status: 'unselected' }, t), '')
+})
+
+test('English result text reports the same latency metrics and content failures', () => {
+  const t = (key, params = {}) => dictionaries.en[key].replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''))
+  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 125, latencyMs: 410, attempts: 1 }, t), 'First token 125 ms · Total 410 ms')
+  assert.match(describeResult({ status: 'unavailable', code: 'CONTENT_REFUSED', providerWide: false }, t), /refused/)
+  assert.match(describeResult({ status: 'unavailable', code: 'UNEXPECTED_CONTENT', providerWide: false }, t), /ROLLCALL_OK/)
 })

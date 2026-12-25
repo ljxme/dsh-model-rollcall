@@ -10,7 +10,8 @@ export {
   DEFAULT_TIMEOUT_MS,
 } from './config.js'
 
-export const PROBE_PROMPT = 'Reply with OK.'
+export const PROBE_PROMPT = 'Reply with exactly ROLLCALL_OK and nothing else.'
+export const EXPECTED_REPLY = 'ROLLCALL_OK'
 
 const MAX_ATTEMPTS = 2
 
@@ -24,6 +25,9 @@ export interface LlmFailure {
 
 export interface LlmStreamChunk {
   type?: string
+  index?: number
+  text?: unknown
+  block?: { type?: unknown; text?: unknown }
   usage?: unknown
   reason?: {
     kind?: string
@@ -54,6 +58,7 @@ export interface ProbeResult {
   providerWide: boolean
   attempts: number
   latencyMs: number
+  firstTokenMs?: number
   finish?: string
   detail?: string
   usage?: ProbeUsage
@@ -71,6 +76,7 @@ interface AttemptResult extends Omit<ClassifiedFailure, 'detail'> {
   detail?: string
   finish?: string
   usage?: ProbeUsage
+  firstTokenMs?: number
 }
 
 export interface ProbeOptions {
@@ -181,7 +187,7 @@ export function classifyFailure(failure: LlmFailure = {}): ClassifiedFailure {
   const message = typeof failure.message === 'string' ? failure.message : ''
 
   if (code === 'CONTENT_REFUSED') {
-    return { status: 'available', code, providerWide: false, retryable: false, detail: message }
+    return { status: 'unavailable', code, providerWide: false, retryable: false, detail: message }
   }
   if (PROVIDER_WIDE_CODES.has(code) && !(code === 'AUTH' && status === 403)) {
     return { status: 'unavailable', code, providerWide: true, retryable: false, detail: message }
@@ -280,6 +286,10 @@ interface AttemptOptions {
   now: () => number
 }
 
+export function normalizeProbeReply(text: unknown): string {
+  return typeof text === 'string' ? text.normalize('NFC').trim() : ''
+}
+
 async function attemptProbe({ llm, provider, model, maxTokens, signal, timeoutMs, now }: AttemptOptions): Promise<AttemptResult> {
   if (signal?.aborted) {
     return { status: 'inconclusive', code: 'ABORTED', providerWide: false, retryable: false, detail: 'Probe cancelled.' }
@@ -294,6 +304,14 @@ async function attemptProbe({ llm, provider, model, maxTokens, signal, timeoutMs
     controller.abort(new Error('Probe timed out'))
   }, timeoutMs)
   const started = now()
+  let firstTokenMs: number | undefined
+  const textByIndex = new Map<number, string>()
+  const recordVisibleText = (text: string): void => {
+    if (firstTokenMs === undefined && text.trim().length > 0) {
+      firstTokenMs = Math.max(0, Math.round(now() - started))
+    }
+  }
+  const timing = (): { firstTokenMs?: number } => firstTokenMs === undefined ? {} : { firstTokenMs }
   try {
     const stream = llm.stream({
       provider,
@@ -304,37 +322,53 @@ async function attemptProbe({ llm, provider, model, maxTokens, signal, timeoutMs
     })
     let finish: LlmStreamChunk | undefined
     for await (const chunk of stream) {
+      if (chunk === null || typeof chunk !== 'object') continue
       if (chunk.type === 'usage') usage = normalizeUsage(chunk.usage) ?? usage
+      if (chunk.type === 'text-delta' && typeof chunk.index === 'number' && Number.isInteger(chunk.index) && chunk.index >= 0 && typeof chunk.text === 'string' && chunk.text.length > 0) {
+        textByIndex.set(chunk.index, `${textByIndex.get(chunk.index) ?? ''}${chunk.text}`)
+        recordVisibleText(chunk.text)
+      }
+      if (chunk.type === 'block-end' && typeof chunk.index === 'number' && Number.isInteger(chunk.index) && chunk.index >= 0 && chunk.block !== null && typeof chunk.block === 'object' && chunk.block.type === 'text' && typeof chunk.block.text === 'string' && chunk.block.text.length > 0) {
+        textByIndex.set(chunk.index, chunk.block.text)
+        recordVisibleText(chunk.block.text)
+      }
       if (chunk.type === 'finish') {
         finish = chunk
         break
       }
     }
     if (timedOut) {
-      return { status: 'inconclusive', code: 'TIMEOUT', providerWide: false, retryable: true, detail: `No complete response within ${Math.round(now() - started)} ms.`, usage }
+      return { status: 'inconclusive', code: 'TIMEOUT', providerWide: false, retryable: true, detail: `No complete response within ${Math.round(now() - started)} ms.`, usage, ...timing() }
     }
     if (signal?.aborted) {
-      return { status: 'inconclusive', code: 'ABORTED', providerWide: false, retryable: false, detail: 'Probe cancelled.', usage }
+      return { status: 'inconclusive', code: 'ABORTED', providerWide: false, retryable: false, detail: 'Probe cancelled.', usage, ...timing() }
     }
     if (finish === undefined) {
-      return { status: 'inconclusive', code: 'STREAM_CLOSED', providerWide: false, retryable: true, detail: 'The response stream ended without a terminal status.', usage }
+      return { status: 'inconclusive', code: 'STREAM_CLOSED', providerWide: false, retryable: true, detail: 'The response stream ended without a terminal status.', usage, ...timing() }
     }
     const reason = finish.reason
     if (reason === null || typeof reason !== 'object' || typeof reason.kind !== 'string' || reason.kind.length === 0) {
-      return { status: 'inconclusive', code: 'MALFORMED_RESPONSE', providerWide: false, retryable: true, detail: 'The response ended with a malformed terminal status.', usage }
+      return { status: 'inconclusive', code: 'MALFORMED_RESPONSE', providerWide: false, retryable: true, detail: 'The response ended with a malformed terminal status.', usage, ...timing() }
     }
     if (reason.kind === 'error' || reason.kind === 'aborted') {
-      return { ...classifyFailure(reason.failure), usage, finish: reason.kind }
+      return { ...classifyFailure(reason.failure), usage, finish: reason.kind, ...timing() }
     }
-    return { status: 'available', code: 'OK', providerWide: false, retryable: false, finish: reason.kind, usage }
+    const reply = normalizeProbeReply([...textByIndex.entries()].sort(([left], [right]) => left - right).map(([, text]) => text).join(''))
+    if (reply.length === 0) {
+      return { status: 'inconclusive', code: 'EMPTY_RESPONSE', providerWide: false, retryable: true, detail: 'The model completed without visible assistant text.', usage, finish: reason.kind, ...timing() }
+    }
+    if (reply !== EXPECTED_REPLY) {
+      return { status: 'unavailable', code: 'UNEXPECTED_CONTENT', providerWide: false, retryable: false, detail: `Expected the complete visible reply to be ${EXPECTED_REPLY}.`, usage, finish: reason.kind, ...timing() }
+    }
+    return { status: 'available', code: 'OK', providerWide: false, retryable: false, finish: reason.kind, usage, ...timing() }
   } catch (error: unknown) {
     if (timedOut) {
-      return { status: 'inconclusive', code: 'TIMEOUT', providerWide: false, retryable: true, detail: `No complete response within ${Math.round(now() - started)} ms.`, usage }
+      return { status: 'inconclusive', code: 'TIMEOUT', providerWide: false, retryable: true, detail: `No complete response within ${Math.round(now() - started)} ms.`, usage, ...timing() }
     }
     if (signal?.aborted) {
-      return { status: 'inconclusive', code: 'ABORTED', providerWide: false, retryable: false, detail: 'Probe cancelled.', usage }
+      return { status: 'inconclusive', code: 'ABORTED', providerWide: false, retryable: false, detail: 'Probe cancelled.', usage, ...timing() }
     }
-    return { ...classifyFailure(failureOf(error)), usage }
+    return { ...classifyFailure(failureOf(error)), usage, ...timing() }
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', onAbort)
@@ -384,6 +418,7 @@ export async function probeModel({
     providerWide: last.providerWide,
     attempts,
     latencyMs: Math.max(0, Math.round(now() - started)),
+    ...(last.firstTokenMs === undefined ? {} : { firstTokenMs: last.firstTokenMs }),
     ...(last.finish === undefined ? {} : { finish: last.finish }),
     ...(detail.length === 0 ? {} : { detail }),
     ...(usage === undefined ? {} : { usage }),

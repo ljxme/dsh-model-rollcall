@@ -111,6 +111,8 @@ test('display metadata is localized, plain text, and includes usage, cost, and p
   assert.match(en.meta.description, /Settings → Models/)
   assert.match(en.meta.description, /never edits/)
   assert.match(en.meta.description, /charges/)
+  assert.match(zh.meta.description, /ROLLCALL_OK.*首字延迟.*总耗时/)
+  assert.match(en.meta.description, /ROLLCALL_OK.*first-token and total latency/)
 })
 
 test('icon is a small self-contained original SVG sized for plugin rows', () => {
@@ -153,6 +155,14 @@ test('user READMEs describe panel placement, saved-provider boundary, and costs 
   assert.match(readme, /16 tokens/)
   assert.match(readme, /may incur charges/)
   assert.match(readme, /never edits provider configuration/)
+  assert.match(readme, /ROLLCALL_OK/)
+  assert.match(readme, /First-token latency/)
+  assert.match(readme, /Total latency/)
+  assert.equal(readme.includes('Reply with OK.'), false)
+  assert.match(zh, /ROLLCALL_OK/)
+  assert.match(zh, /首字延迟/)
+  assert.match(zh, /总耗时/)
+  assert.equal(zh.includes('Reply with OK.'), false)
   assert.match(zh, /## 使用方法/)
   assert.match(zh, /设置 → 模型/)
   assert.match(zh, /不在 \*\*获取可用模型\*\* 按钮旁边/)
@@ -177,11 +187,13 @@ test('README badges sit directly below the language switcher and reflect live pr
   const readme = read('README.md').replace(/\r\n/g, '\n')
   const zh = read('README-zh-CN.md').replace(/\r\n/g, '\n')
   const lines = readme.split('\n')
-  assert.equal(lines[0], '# dsh-model-rollcall <img src="icon.svg" alt="" width="36" height="36">', 'the decorative icon sits inline to the right of the plugin name at its native size')
+  assert.equal(lines[0], '<img src="icon.svg" alt="logo" align="right" width="100" height="100">', 'the decorated icon floats to the right of the README heading')
   assert.equal(lines[1], '')
-  assert.equal(lines[2], 'English | [Simplified Chinese](README-zh-CN.md)')
+  assert.equal(lines[2], '# dsh-model-rollcall')
   assert.equal(lines[3], '')
-  const badges = lines[4]
+  assert.equal(lines[4], 'English | [Simplified Chinese](README-zh-CN.md)')
+  assert.equal(lines[5], '')
+  const badges = lines[6]
   const expected = [
     '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)',
     '[![npm](https://img.shields.io/npm/v/dsh-model-rollcall?color=4D6BFE&label=npm&style=flat-square)](https://www.npmjs.com/package/dsh-model-rollcall)',
@@ -197,7 +209,7 @@ test('README badges sit directly below the language switcher and reflect live pr
     assert.match(url, /[?&]style=flat-square(?:&|$)/, `badge must match the flat-square style: ${url}`)
   }
   assert.equal(readme.includes('github.com/ljxme/dsh-model-rollcall/actions/workflows'), false, 'workflow status belongs to developer documentation, not the user README')
-  assert.equal(lines[5], '')
+  assert.equal(lines[7], '')
   assert.equal(readme.trimEnd().endsWith(')](https://github.com/deepseek-ai/deepseek-harness)'), false, 'the attribution badge must not be repeated at the bottom')
   assert.equal((readme.match(/powered_by-dsh/g) ?? []).length, 1)
   assert.equal(manifest.license, 'MIT', 'license badge must stay aligned with package metadata')
