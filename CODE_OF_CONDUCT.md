@@ -34,7 +34,7 @@ Maintainers may edit or remove content that violates these expectations and may 
 | `scripts/build.mjs`, `tsconfig.json` | Reproducible build and strict type checking. |
 | `lib/*.js` | Generated Host modules; never hand edit. |
 | `test/*.test.js` | Probe classification, configuration, routes, client batching, documentation, and release policy tests. |
-| `locale/*.json`, `icon.svg`, `cordis.patch.yml` | Localized display metadata, original icon, bundle patch row. |
+| `locale/*.json`, `assets/icon.svg`, `cordis.patch.yml` | Localized display metadata, original icon, bundle patch row. |
 | `README.md`, `README-zh-CN.md` | User documentation; keep both languages aligned on behavior, limits, configuration, and installation. |
 
 ## Local Development

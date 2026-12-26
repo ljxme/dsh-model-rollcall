@@ -44,11 +44,12 @@ test('every exported runtime path exists and package files include the complete 
     assert.equal(typeof target, 'string', relative)
     assert.equal(existsSync(path.join(root, target)), true, `${relative} -> ${target}`)
   }
+  assert.equal(manifest.exports['./icon'], './assets/icon.svg')
   assert.equal(manifest.exports['./locale/*.json'], './locale/*.json')
-  for (const required of ['index.js', 'client.js', 'lib', 'cordis.patch.yml', 'locale/*.json', 'icon.svg', 'LICENSE', 'README.md']) {
+  for (const required of ['index.js', 'client.js', 'lib', 'cordis.patch.yml', 'locale/*.json', 'assets/icon.svg', 'LICENSE', 'README.md']) {
     assert.ok(manifest.files.includes(required), required)
   }
-  for (const relative of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'LICENSE', 'README.md', 'lib/host.js', 'lib/probe.js', 'lib/catalog.js', 'lib/http.js', 'lib/routes.js', 'lib/save.js', 'locale/zh.json', 'locale/en.json']) {
+  for (const relative of ['index.js', 'client.js', 'cordis.patch.yml', 'assets/icon.svg', 'LICENSE', 'README.md', 'lib/host.js', 'lib/probe.js', 'lib/catalog.js', 'lib/http.js', 'lib/routes.js', 'lib/save.js', 'locale/zh.json', 'locale/en.json']) {
     assert.equal(existsSync(path.join(root, relative)), true, relative)
   }
 })
@@ -120,9 +121,11 @@ test('display metadata is localized, plain text, and includes usage, cost, and p
 })
 
 test('icon is a small self-contained original SVG sized for plugin rows', () => {
-  const bytes = statSync(path.join(root, 'icon.svg')).size
+  const icon = 'assets/icon.svg'
+  assert.equal(existsSync(path.join(root, 'icon.svg')), false, 'the icon lives only in assets')
+  const bytes = statSync(path.join(root, icon)).size
   assert.ok(bytes > 200 && bytes <= 256 * 1024, `icon size ${bytes}`)
-  const svg = read('icon.svg')
+  const svg = read(icon)
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="36" height="36" viewBox="0 0 36 36"/)
   for (const forbidden of ['<script', '<style', '<image', '<foreignObject', '<text', 'onload=', 'javascript:', 'href=']) {
     assert.equal(svg.includes(forbidden), false, forbidden)
@@ -130,7 +133,7 @@ test('icon is a small self-contained original SVG sized for plugin rows', () => 
 })
 
 test('icon uses a minimal pure black-and-white checkmark badge', () => {
-  const svg = read('icon.svg').trimEnd()
+  const svg = read('assets/icon.svg').trimEnd()
   assert.equal(svg, [
     '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">',
     '  <rect x="1.75" y="1.75" width="32.5" height="32.5" rx="8.25" fill="#000000" stroke="#FFFFFF" stroke-width="1.5"/>',
@@ -207,7 +210,7 @@ test('README badges sit directly below the language switcher and reflect live pr
   const readme = read('README.md').replace(/\r\n/g, '\n')
   const zh = read('README-zh-CN.md').replace(/\r\n/g, '\n')
   const lines = readme.split('\n')
-  assert.equal(lines[0], '<img src="icon.svg" alt="logo" align="right" width="100" height="100">', 'the decorated icon floats to the right of the README heading')
+  assert.equal(lines[0], '<img src="assets/icon.svg" alt="logo" align="right" width="100" height="100">', 'the decorated icon floats to the right of the README heading')
   assert.equal(lines[1], '')
   assert.equal(lines[2], '# dsh-model-rollcall')
   assert.equal(lines[3], '')

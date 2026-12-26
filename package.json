@@ -22,7 +22,7 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
+    "./icon": "./assets/icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
@@ -31,7 +31,7 @@
     "lib",
     "cordis.patch.yml",
     "locale/*.json",
-    "icon.svg",
+    "assets/icon.svg",
     "LICENSE",
     "README.md"
   ],

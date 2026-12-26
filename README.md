@@ -1,4 +1,4 @@
-<img src="icon.svg" alt="logo" align="right" width="100" height="100">
+<img src="assets/icon.svg" alt="logo" align="right" width="100" height="100">
 
 # dsh-model-rollcall
 
