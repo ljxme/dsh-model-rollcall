@@ -14,7 +14,7 @@ Maintainers may edit or remove content that violates these expectations and may 
 
 ## Runtime and Tooling
 
-- Runtime: Node.js `>=22.18.0`, ESM, DSH `>=0.4.0-alpha.1 <=0.5.0`. The verified development runtime is DSH `0.4.0-alpha.2`; other versions in the range are supported by declaration unless separately verified.
+- Runtime: Node.js `>=22.18.0`, ESM, DSH `>=0.4.0-alpha.1 <=0.5.0`. The current development target is DSH `0.4.0-alpha.2`; other versions in the range are supported by declaration unless separately verified.
 - Source language: TypeScript with `strict`, `noUncheckedIndexedAccess`, and `noImplicitOverride` enabled in `tsconfig.json`. Do not bypass type failures with `@ts-nocheck`.
 - Build: esbuild transpiles Host modules to `lib/*.js` and bundles the browser client into `client.js` with the DSH module-loader wrapper. Imported CSS is loaded as text, so the standalone stylesheet is inlined into the browser bundle at build time.
 - Generated artifacts: `lib/*.js` and `client.js` are committed for direct installation. Do not edit them by hand; change `src/**/*.ts` or `src/client/styles.css` and rebuild.

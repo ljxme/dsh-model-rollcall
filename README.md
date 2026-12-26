@@ -10,7 +10,7 @@ Model Rollcall is a DeepSeek Harness (DSH) plugin that checks whether the saved 
 
 ## Requirements
 
-- DSH `>=0.4.0-alpha.1 <=0.5.0`. The plugin is developed and verified on `0.4.0-alpha.2`; other versions in this range are supported by declaration, not individually tested.
+- DSH `>=0.4.0-alpha.1 <=0.5.0`. The plugin is developed against `0.4.0-alpha.2`; other versions in this range are supported by declaration, not individually tested.
 - A saved, routable provider whose model list is editable through DSH settings and whose credentials are already configured in DSH. Read-only or externally managed catalogs, such as WorkBuddy and DeepSeek Account, are not listed by this plugin; use each provider's own plugin or page to manage them.
 
 ## Installation
