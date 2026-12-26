@@ -173,12 +173,15 @@ test('user READMEs describe panel placement, saved-provider boundary, and costs 
   assert.match(readme, /\*\*Standalone workbench\*\*/)
   assert.match(readme, /embedded registrations are disposed and no plugin panel is mounted in provider cards/)
   assert.match(readme, /Saved parameter changes apply to later checks/)
-  assert.match(readme, /Current DSH `0\.4\.0-alpha\.1` limitation/)
+  assert.match(readme, /Current DSH `0\.4\.0-alpha\.2` limitation/)
   assert.match(readme, /not only after \*\*Edit\*\* opens the provider editor/)
   assert.match(readme, /neither guesses from host DOM\/CSS nor claims that editing-only gating is already active/)
   assert.match(readme, /\| `embedInProviderCards` \| `true` \| Boolean \|/)
   assert.match(readme, /`false` disposes the embedded registrations and enables the standalone workbench/)
   assert.match(readme, /saved, currently routable provider/)
+  assert.match(readme, /The plugin is developed and verified on `0\.4\.0-alpha\.2`/)
+  assert.match(zh, /插件在 `0\.4\.0-alpha\.2` 上开发并验证/)
+  assert.match(zh, /当前 DSH `0\.4\.0-alpha\.2` 的限制/)
   assert.match(readme, /30 seconds/)
   assert.match(readme, /16 tokens/)
   assert.match(readme, /may incur charges/)
@@ -204,7 +207,6 @@ test('user READMEs describe panel placement, saved-provider boundary, and costs 
   assert.match(zh, /\*\*独立工作台\*\*/)
   assert.match(zh, /插件注销内嵌扩展，提供商卡片不再挂载模型点名面板/)
   assert.match(zh, /保存后的参数变化作用于后续检测/)
-  assert.match(zh, /当前 DSH `0\.4\.0-alpha\.1` 的限制/)
   assert.match(zh, /并不仅是在点击 \*\*编辑\*\* 打开提供商编辑表单之后/)
   assert.match(zh, /既不通过猜测宿主 DOM\/CSS 来实现，也不宣称编辑态门控已经生效/)
   assert.match(zh, /\| `embedInProviderCards` \| `true` \| 布尔值 \|/)
@@ -244,7 +246,7 @@ test('user READMEs describe panel placement, saved-provider boundary, and costs 
     assert.match(content, /SHA256SUMS\.txt/, `${name} keeps the user-facing checksum instruction`)
   }
   assert.match(developer, /# Code of Conduct and Developer Guide/)
-  for (const topic of [/## Code of Conduct/, /## Runtime and Tooling/, /## Local Development/, /## Continuous Integration/, /## Release Process/, /npm test/, /npm ci --ignore-scripts/, /strict/, /src\/discover\.ts/, /settings\.models\.provider-card/, /POST \/dsh-model-rollcall\/refresh/, /Every terminal check outcome/, /configForms/, /embedInProviderCards/, /issue #14/, /host DOM classes/]) {
+  for (const topic of [/## Code of Conduct/, /## Runtime and Tooling/, /## Local Development/, /## Continuous Integration/, /## Release Process/, /npm test/, /npm ci --ignore-scripts/, /strict/, /src\/discover\.ts/, /settings\.models\.provider-card/, /POST \/dsh-model-rollcall\/refresh/, /Every terminal check outcome/, /configForms/, /embedInProviderCards/, /issue #14/, /host DOM classes/, /volatileForm/, /\.volatile\(\)/, /readConfig\(\)/, /configure\(\{ auto: false \}/]) {
     assert.match(developer, topic)
   }
 })
@@ -280,8 +282,8 @@ test('README badges sit directly below the language switcher and reflect live pr
   assert.equal((readme.match(/powered_by-dsh/g) ?? []).length, 1)
   assert.equal(manifest.license, 'MIT', 'license badge must stay aligned with package metadata')
   assert.equal(manifest.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0', 'DSH badge must stay aligned with engines.dsh')
-  assert.match(readme, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`\. The plugin is developed and verified on `0\.4\.0-alpha\.1`/)
-  assert.match(zh, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`。插件在 `0\.4\.0-alpha\.1` 上开发并验证/)
+  assert.match(readme, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`\. The plugin is developed and verified on `0\.4\.0-alpha\.2`/)
+  assert.match(zh, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`。插件在 `0\.4\.0-alpha\.2` 上开发并验证/)
 })
 
 test('English README stays English while Chinese README is localized and cross-links both ways', () => {

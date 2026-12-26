@@ -288,6 +288,27 @@ test('validated deployment Config drives catalog limits and Host probe parameter
   })
 })
 
+test('live volatile Config updates drive later catalog limits and probe requests without rebuilding routes', async () => {
+  const llm = fakeLlm()
+  const values = { timeoutMs: 30_000, retryDelayMs: 750, maxTokens: 16, concurrency: 3, embedInProviderCards: true }
+  const live = Object.fromEntries(Object.keys(values).map(key => [key, { get: () => values[key] }]))
+  const routes = createRouteHandlers({ llm, config: live, settings: () => editableDemoSettings() })
+  await withServer(async (req, res) => {
+    if (req.url === '/catalog') return routes.catalog(req, res)
+    return routes.probe(req, res)
+  }, async (origin) => {
+    const first = await (await fetch(`${origin}/catalog`)).json()
+    assert.deepEqual(first.limits, { concurrency: 3, maxTokens: 16, timeoutMs: 30_000 })
+    Object.assign(values, { timeoutMs: 5_000, retryDelayMs: 0, maxTokens: 41, concurrency: 9, embedInProviderCards: false })
+    const second = await (await fetch(`${origin}/catalog`)).json()
+    assert.deepEqual(second.limits, { concurrency: 9, maxTokens: 41, timeoutMs: 5_000 })
+    const probe = await (await postJson(`${origin}/probe`, { provider: 'demo', model: 'good' })).json()
+    assert.equal(probe.status, 'available')
+    assert.equal(llm.calls.length, 1)
+    assert.equal(llm.calls[0].maxTokens, 41)
+  })
+})
+
 test('probe route reports model-specific and provider-wide failures as ordinary verdicts', async () => {
   const llm = fakeLlm()
   const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { sleep: async () => {} } })
@@ -407,9 +428,27 @@ test('Host entry registers catalog, probe, refresh, and save routes on webServer
 
   const registrations = []
   let disposeEffect
+  let disposePresentation
+  let presentationConfigured
+  let presentationDisposed = false
+  const owner = {}
   const ctx = {
     llm: fakeLlm(),
+    fiber: owner,
     inject(names, callback) {
+      if (names[0] === 'settings') {
+        assert.deepEqual(names, ['settings'])
+        callback({
+          settings: {
+            configure(presentation, instance) {
+              presentationConfigured = { presentation, instance }
+              return () => { presentationDisposed = true }
+            },
+          },
+          effect(factory) { disposePresentation = factory() },
+        })
+        return
+      }
       assert.deepEqual(names, ['webServer'])
       callback({
         webServer: {
@@ -428,8 +467,12 @@ test('Host entry registers catalog, probe, refresh, and save routes on webServer
   assert.deepEqual(registrations.map(route => [route.kind, route.path]), [['exact', ROUTES.catalog], ['exact', ROUTES.probe], ['exact', ROUTES.refresh], ['exact', ROUTES.save]])
   assert.equal(registrations.every(route => typeof route.handler === 'function'), true)
   assert.equal(typeof disposeEffect, 'function')
+  assert.deepEqual(presentationConfigured, { presentation: { auto: false }, instance: owner })
+  assert.equal(typeof disposePresentation, 'function')
   disposeEffect()
   assert.equal(registrations.every(route => route.disposed === true), true)
+  disposePresentation()
+  assert.equal(presentationDisposed, true)
 })
 
 test('Host entry resolves optional settings at request time and reports saves unavailable without it', async () => {
