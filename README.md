@@ -23,10 +23,10 @@ Install the exact version for each DSH profile you use:
 
 ```powershell
 # DSH Desktop
-dsh plugin --profile desktop add dsh-model-rollcall@0.5.0
+dsh plugin --profile desktop add dsh-model-rollcall@0.6.0
 
 # dsh web
-dsh plugin --profile web add dsh-model-rollcall@0.5.0
+dsh plugin --profile web add dsh-model-rollcall@0.6.0
 ```
 
 The `desktop` and `web` profiles are independent. Reopen the matching entry after installing. If a running `dsh web` page does not show the panel, restart `dsh web` or refresh the page.
@@ -36,7 +36,7 @@ The `desktop` and `web` profiles are independent. Reopen the matching entry afte
 Each stable [GitHub Release](https://github.com/ljxme/dsh-model-rollcall/releases) provides `dsh-model-rollcall-<version>.tgz` and `SHA256SUMS.txt`. Verify the checksum before installing, then install through DSH:
 
 ```powershell
-$version = "0.5.0"
+$version = "0.6.0"
 $url = "https://github.com/ljxme/dsh-model-rollcall/releases/download/v$version/dsh-model-rollcall-$version.tgz"
 
 dsh plugin --profile desktop add $url   # DSH Desktop

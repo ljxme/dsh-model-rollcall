@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-rollcall",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "模型点名：在设置 → 模型页面检测已保存提供商下哪些模型真的能应答。",
   "license": "MIT",
   "author": "ljxme",
