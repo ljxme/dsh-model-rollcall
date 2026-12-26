@@ -16,8 +16,8 @@ Maintainers may edit or remove content that violates these expectations and may 
 
 - Runtime: Node.js `>=22.18.0`, ESM, DSH `>=0.4.0-alpha.1 <=0.5.0`.
 - Source language: TypeScript with `strict`, `noUncheckedIndexedAccess`, and `noImplicitOverride` enabled in `tsconfig.json`. Do not bypass type failures with `@ts-nocheck`.
-- Build: esbuild transpiles Host modules to `lib/*.js` and bundles the browser client into `client.js` with the DSH module-loader wrapper.
-- Generated artifacts: `lib/*.js` and `client.js` are committed for direct installation. Do not edit them by hand; change `src/**/*.ts` and rebuild.
+- Build: esbuild transpiles Host modules to `lib/*.js` and bundles the browser client into `client.js` with the DSH module-loader wrapper. Imported CSS is loaded as text, so the standalone stylesheet is inlined into the browser bundle at build time.
+- Generated artifacts: `lib/*.js` and `client.js` are committed for direct installation. Do not edit them by hand; change `src/**/*.ts` or `src/client/styles.css` and rebuild.
 - Runtime dependency: only `@deepseek-ai/schemastery ~3.20.1` for the exported `Config` schema. TypeScript, esbuild, and type declarations are development dependencies pinned by `package-lock.json`.
 
 ### Repository layout
@@ -29,7 +29,8 @@ Maintainers may edit or remove content that violates these expectations and may 
 | `src/catalog.ts` | Read-only provider/model catalog projection and non-chat heuristic. |
 | `src/http.ts`, `src/routes.ts` | Local route validation, JSON body/size/media-type checks, bounded errors, non-cached responses. |
 | `src/save.ts` | Revision-checked provider model-list updates through DSH `settings.describe({ redactSecrets: true })` and `settings.mutate`; preserves retained rows, folds pi-ai overrides, rejects forged IDs and empty lists. |
-| `src/client/index.ts` → `client.js` | React panel, en/zh dictionaries, concurrency scheduler, progress, and results. |
+| `src/client/index.ts` → `client.js` | React panel, en/zh dictionaries, concurrency scheduler, progress, and results; imports the stylesheet only for the rendered style element. |
+| `src/client/styles.css` | Standalone panel stylesheet with DSH theme tokens, status tones, focus rings, reduced-motion handling, and the narrow-layout breakpoint. `styles.d.ts` types its text import. |
 | `scripts/build.mjs`, `tsconfig.json` | Reproducible build and strict type checking. |
 | `lib/*.js` | Generated Host modules; never hand edit. |
 | `test/*.test.js` | Probe classification, configuration, routes, client batching, documentation, and release policy tests. |

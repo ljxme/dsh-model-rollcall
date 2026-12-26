@@ -24,7 +24,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, completedAvailableSelection, canSaveModels, reasonForCode, describeResult, dictionaries, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, completedAvailableSelection, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -38,6 +38,21 @@ test('client loader registers the package id and pure plugin face', () => {
   assert.equal(typeof plugin.apply, 'function')
   assert.equal(API_ROOT, '/dsh-model-rollcall')
   assert.equal(CONCURRENCY, 3)
+})
+
+test('panel styles live in a standalone stylesheet imported by the client entry and bundled unchanged', () => {
+  const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8')
+  assert.equal(PANEL_STYLES, stylesheet, 'the built client receives the stylesheet as text without rewriting it')
+  assert.match(source, /^import PANEL_STYLES from '\.\/styles\.css'$/m)
+  assert.equal((source.match(/h\('style', null, PANEL_STYLES\)/g) ?? []).length, 1)
+  assert.equal(source.includes('.dmr-card {'), false, 'component logic no longer embeds CSS rules')
+  assert.equal(source.includes('@keyframes'), false)
+  assert.match(build, /loader: \{ '\.css': 'text' \}/)
+  for (const rule of ['.dmr-card {', '.dmr-select:focus-visible', '@keyframes dmr-pulse', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 560px)']) {
+    assert.ok(stylesheet.includes(rule), rule)
+  }
 })
 
 test('zh and en dictionaries have identical, non-empty keys', () => {
