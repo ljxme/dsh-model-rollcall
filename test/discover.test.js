@@ -6,6 +6,20 @@ import { createRouteHandlers } from '../lib/routes.js'
 import { validateRefreshRequest } from '../lib/http.js'
 import { ROUTES, apply } from '../index.js'
 
+async function waitForWithTimeout(promise, message, timeoutMs = 1_000) {
+  let timer
+  try {
+    await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), timeoutMs)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 function editableFixture(options = {}) {
   const calls = { describe: [], discover: [], mutate: [] }
   const directory = [{ provider: 'relay', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'relay'] }]
@@ -203,13 +217,18 @@ test('refresh route maps unavailable discovery, failures, and missing settings t
 test('closing the refresh response aborts upstream discovery', async () => {
   let upstreamSignal
   let startedResolve
+  let abortedResolve
   const started = new Promise(resolve => { startedResolve = resolve })
+  const aborted = new Promise(resolve => { abortedResolve = resolve })
   const fixture = editableFixture({
     discover: (_ns, _request, signal) => {
       upstreamSignal = signal
       startedResolve()
       return new Promise((_resolve, reject) => {
-        signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError', code: 'ABORTED' })), { once: true })
+        signal.addEventListener('abort', () => {
+          abortedResolve()
+          reject(Object.assign(new Error('aborted'), { name: 'AbortError', code: 'ABORTED' }))
+        }, { once: true })
       })
     },
   })
@@ -227,7 +246,7 @@ test('closing the refresh response aborts upstream discovery', async () => {
     controller.abort()
     const settled = await pending
     assert.equal(settled.name, 'AbortError')
-    await new Promise(resolve => setTimeout(resolve, 20))
+    await waitForWithTimeout(aborted, 'Upstream discovery was not aborted after the client closed the response')
     assert.equal(upstreamSignal.aborted, true)
   })
 })

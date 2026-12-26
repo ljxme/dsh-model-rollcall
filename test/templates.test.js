@@ -15,8 +15,22 @@ function assertBilingual(text, name) {
 }
 
 const issueTemplates = {
-  'bug_report.yml': { prefix: 'Bug', chooser: 'Bug report', label: 'bug', required: ['preflight', 'ai-usage', 'latest', 'related', 'area', 'environment', 'steps', 'expected', 'actual'], optional: ['ai-details', 'provider-context', 'diagnostics'] },
-  'feature_request.yml': { prefix: 'Feature', chooser: 'Feature request', label: 'enhancement', required: ['preflight', 'ai-usage', 'latest', 'related', 'area', 'problem', 'environment', 'proposal'], optional: ['ai-details', 'alternatives', 'context'] },
+  'bug_report.yml': {
+    prefix: 'Bug',
+    chooser: 'Bug report',
+    label: 'bug',
+    required: ['preflight', 'ai-usage', 'latest', 'related', 'area', 'environment', 'steps', 'expected', 'actual'],
+    optional: ['ai-details', 'provider-context', 'diagnostics'],
+    order: ['preflight', 'ai-usage', 'ai-details', 'latest', 'related', 'area', 'environment', 'provider-context', 'steps', 'expected', 'actual', 'diagnostics'],
+  },
+  'feature_request.yml': {
+    prefix: 'Feature',
+    chooser: 'Feature request',
+    label: 'enhancement',
+    required: ['preflight', 'ai-usage', 'latest', 'related', 'area', 'problem', 'environment', 'proposal'],
+    optional: ['ai-details', 'alternatives', 'context'],
+    order: ['preflight', 'ai-usage', 'ai-details', 'latest', 'related', 'area', 'problem', 'environment', 'proposal', 'alternatives', 'context'],
+  },
 }
 
 function blockFor(content, id) {
@@ -51,6 +65,13 @@ test('GitHub issue forms are bilingual, privacy-aware, and mapped to existing la
     assert.match(content, /cookies?/i)
     for (const id of [...expected.required, ...expected.optional]) {
       assert.match(content, new RegExp(`^    id: ${id}$`, 'm'), `${name} declares ${id}`)
+    }
+    assert.deepEqual([...expected.order].sort(), [...expected.required, ...expected.optional].sort(), `${name} classifies every field exactly once`)
+    let previous = -1
+    for (const id of expected.order) {
+      const index = content.indexOf(`    id: ${id}\n`)
+      assert.ok(index > previous, `${name} keeps ${id} in the documented order`)
+      previous = index
     }
     for (const phrase of [`/ ${expected.chooser}`, '/ Before submitting']) assert.ok(content.includes(phrase), `${name} bilingual label ${phrase}`)
   }
@@ -89,6 +110,19 @@ test('feature request asks for the problem and proposal and states the current p
   assert.match(feature, /If your proposal changes that boundary, explain why/)
   assert.match(feature, /a technical implementation is not required/)
   assert.equal((feature.match(/^          required: true$/gm) ?? []).length, 2, 'both preflight acknowledgements are required')
+})
+
+test('every documented required issue field requires an answer and optional fields stay optional', () => {
+  for (const [name, expected] of Object.entries(issueTemplates)) {
+    const content = read(`.github/ISSUE_TEMPLATE/${name}`)
+    for (const id of expected.required) {
+      const requirement = id === 'preflight' ? /^          required: true$/m : /^      required: true$/m
+      assert.match(blockFor(content, id), requirement, `${name} requires ${id}`)
+    }
+    for (const id of expected.optional) {
+      assert.equal(blockFor(content, id).includes('required: true'), false, `${name} keeps ${id} optional`)
+    }
+  }
 })
 
 test('issue self-checks require AI level, latest repository, related issue or PR, and local environment', () => {
