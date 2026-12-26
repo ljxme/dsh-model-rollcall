@@ -180,7 +180,7 @@ test('user READMEs document installation while the developer guide owns release 
     assert.equal(content.includes('CODE_OF_CONDUCT'), false)
   }
   assert.match(readme, /desktop` and `web` profiles are independent/)
-  assert.match(zh, /两个 profile 互相独立/)
+  assert.match(zh, /`desktop` 与 `web` 是两个独立的 profile/)
   assert.match(developer, /## Release Process/)
   assert.match(developer, /v<version>/)
   assert.match(developer, /full verified commit SHA/)
