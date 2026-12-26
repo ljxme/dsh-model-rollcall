@@ -14,6 +14,7 @@ function loadClientPlugin() {
     useEffect() {},
     useRef() {},
     useCallback() {},
+    useId: () => 'react-use-id-fixture',
   }
   const plugin = definition.factory((id) => {
     assert.equal(id, 'react')
@@ -53,6 +54,8 @@ test('panel styles live in a standalone stylesheet imported by the client entry 
   for (const rule of ['.dmr-card {', '.dmr-input:focus-visible', '@keyframes dmr-pulse', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 560px)']) {
     assert.ok(stylesheet.includes(rule), rule)
   }
+  assert.match(stylesheet, /@media \(hover: hover\)/)
+  assert.match(stylesheet, /@media \(pointer: coarse\)/)
   for (const retired of ['.dmr-providerRow', '.dmr-select', '.dmr-fieldLabel']) {
     assert.equal(stylesheet.includes(retired), false, `${retired} belonged to the removed global provider selector`)
   }
@@ -258,6 +261,35 @@ test('embedded panels start collapsed by default and mount the full panel only w
   assert.match(dictionaries.en.collapseHint, /expanding it loads the model catalog/)
   assert.match(dictionaries.zh.collapseWarning, /中止进行中的检测并清除未保存结果/)
   assert.match(dictionaries.en.collapseWarning, /cancels any check in progress and discards unsaved results/)
+})
+
+test('model panels use unique title IDs, restore focus after cancellation, and keep important hints visible', () => {
+  const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
+  assert.equal(source.includes("const titleId = 'dmr-title'"), false, 'hard-coded duplicate panel IDs are removed')
+  assert.ok(source.includes('const rawTitleId = useId()'))
+  assert.ok(source.includes('const titleId = `dmr-title-${rawTitleId.replace(/[^a-zA-Z0-9_-]/g, \'\')}`'))
+  assert.ok(source.includes('const toolbarHintId = `${titleId}-actions-hint`'))
+  for (const marker of ['reloadButtonRef', 'startButtonRef', 'focusAfterCancelRef', 'focusAfterCancelRef.current = true', 'focusAfterCancelRef.current = false', 'target?.focus()']) {
+    assert.ok(source.includes(marker), marker)
+  }
+  assert.equal(source.includes("title: t('refreshHint')"), false, 'the reload explanation is visible instead of title-only')
+  assert.equal(source.includes("title: t('refreshModelsHint')"), false, 'the refresh catalog explanation is visible instead of title-only')
+  assert.equal(source.includes("title: t('nonChatHint')"), false, 'the non-chat explanation is visible instead of title-only')
+  assert.equal(source.includes('title: model.description ?? model.name'), false, 'model descriptions are visible text instead of title-only')
+  assert.ok(source.includes("'aria-describedby': toolbarHintId"))
+  assert.ok(source.includes("id: toolbarHintId, className: 'dmr-help' }, t('modelToolbarHint')"))
+  assert.ok(source.includes("hasNonChatModels ? h('p', { className: 'dmr-help' }, t('nonChatHint')) : null"))
+  assert.ok(source.includes("className: 'dmr-modelDescription'"))
+  assert.ok(source.includes("className: 'dmr-resultCode'"))
+  assert.equal(dictionaries.zh.filterAria, '按模型 ID、名称或描述筛选')
+  assert.equal(dictionaries.en.filterAria, 'Filter models by ID, name, or description')
+  assert.match(stylesheet, /@media \(hover: hover\) \{\s*\.dmr-btn:hover:not\(:disabled\) \{ background: var\(--dsw-alias-bg-layer-2\); \}\s*\.dmr-btn--primary:hover:not\(:disabled\)/)
+  assert.equal((stylesheet.match(/\.dmr-btn:hover:not\(:disabled\)/g) ?? []).length, 1, 'hover styling is declared only inside the hover-capable media query')
+  assert.match(stylesheet, /@media \(pointer: coarse\) \{\s*\.dmr-input \{ font-size: 16px; \}\s*\}/)
+  assert.equal(stylesheet.includes('font-weight: 600'), false, 'feature CSS stays at or below font weight 500')
+  assert.ok(stylesheet.includes('.dmr-modelDescription {'))
+  assert.ok(stylesheet.includes('.dmr-resultCode {'))
 })
 
 test('settings drafts accept only integer ranges matching the Host Config schema', () => {
