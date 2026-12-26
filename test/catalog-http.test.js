@@ -145,6 +145,8 @@ test('catalog route returns a non-cacheable, sanitized model catalog for GET onl
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
     const payload = await response.json()
     assert.equal(payload.ok, true)
+    assert.equal(payload.providers[0].savable, true)
+    assert.equal(payload.providers[0].namespace, 'llm-pi-ai')
     assert.deepEqual(payload.providers[0].models.map(model => model.id), ['good', 'bad', 'limited'])
     const wrongMethod = await postJson(`${origin}/catalog`, {})
     assert.equal(wrongMethod.status, 405)
@@ -190,6 +192,7 @@ test('catalog and probe stay within providers whose model list is editable in DS
     const payload = await response.json()
     assert.deepEqual(payload.providers.map(provider => provider.id), ['editable'])
     assert.equal(payload.providers[0].savable, true)
+    assert.equal(payload.providers[0].namespace, 'include:llm-pi-ai')
     assert.deepEqual(payload.providers[0].models.map(model => model.id), ['editable-model'])
     assert.deepEqual(listed, ['editable'], 'managed catalogs are never read')
   })
@@ -394,11 +397,12 @@ test('save route persists checked models through Settings with revision and retu
   })
 })
 
-test('Host entry registers catalog, probe, and save routes on webServer and disposes them in reverse order', () => {
+test('Host entry registers catalog, probe, refresh, and save routes on webServer and disposes them in reverse order', () => {
   assert.equal(name, 'dsh-model-rollcall')
   assert.deepEqual(inject, ['llm'])
   assert.equal(ROUTES.catalog, '/dsh-model-rollcall/catalog')
   assert.equal(ROUTES.probe, '/dsh-model-rollcall/probe')
+  assert.equal(ROUTES.refresh, '/dsh-model-rollcall/refresh')
   assert.equal(ROUTES.save, '/dsh-model-rollcall/save')
 
   const registrations = []
@@ -421,7 +425,7 @@ test('Host entry registers catalog, probe, and save routes on webServer and disp
     },
   }
   apply(ctx)
-  assert.deepEqual(registrations.map(route => [route.kind, route.path]), [['exact', ROUTES.catalog], ['exact', ROUTES.probe], ['exact', ROUTES.save]])
+  assert.deepEqual(registrations.map(route => [route.kind, route.path]), [['exact', ROUTES.catalog], ['exact', ROUTES.probe], ['exact', ROUTES.refresh], ['exact', ROUTES.save]])
   assert.equal(registrations.every(route => typeof route.handler === 'function'), true)
   assert.equal(typeof disposeEffect, 'function')
   disposeEffect()

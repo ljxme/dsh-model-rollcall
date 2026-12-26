@@ -107,6 +107,7 @@ jobs:
             'index.js',
             'lib/catalog.js',
             'lib/config.js',
+            'lib/discover.js',
             'lib/host.js',
             'lib/http.js',
             'lib/probe.js',
