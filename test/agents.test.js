@@ -73,8 +73,8 @@ test('workflow guide preserves authorization, evidence, protected-main, and rele
     /PR 正文保留对应 `Closes #N`，形成 issue 与 PR 的双向可追踪关系/,
     /PR CI 成功不能替代合并后的检查/,
     /桌面 profile 中已安装的插件与仓库 `main` 是独立状态/,
-    /破坏性变更提升 minor（例如 `0\.2\.0` 到 `0\.3\.0`）/,
-    /已发布版本和标签不可改写/,
+    /也不改写任何已发布标签或版本/,
+    /发布元数据已合并但标签和包都尚未发布时若发现递增选错，必须在打标签前停止/,
     /发包前确认用户已明确授权本次版本发布/,
     /`Publish npm` 的 `workflow_dispatch` 重试并传入完整标签/,
     /验证已发布的精确版本，不重复发布/,
@@ -85,4 +85,41 @@ test('workflow guide preserves authorization, evidence, protected-main, and rele
     assert.ok(agents.includes(command), `pre-release command ${command}`)
   }
   assert.match(agents, /`Release`、`Publish npm` 和 `main` 推送 CI 的实际结论/)
+})
+
+test('strict SemVer increments and the ordered 1.0.0 prerelease train are documented for maintainers and AI', () => {
+  for (const rule of [
+    /严格控制版本号，按实际变更集选择 SemVer，不得为提前发布或沿用旧习惯降级递增/,
+    /版本格式为 `MAJOR\.MINOR\.PATCH`/,
+    /\*\*MAJOR\*\*：不兼容的公开 API 修改或破坏性行为变更/,
+    /`1\.5\.3` 的破坏性变更升级为 `2\.0\.0`/,
+    /\*\*MINOR\*\*：向后兼容地新增功能/,
+    /`1\.5\.3` 的兼容新功能升级为 `1\.6\.0`，不得作为 PATCH 发布/,
+    /\*\*PATCH\*\*：仅用于向后兼容的缺陷修复或安全补丁/,
+    /`1\.5\.3` 修 Bug 升级为 `1\.5\.4`/,
+    /`1\.0\.0-alpha` → `1\.0\.0-beta` → `1\.0\.0-rc1` → `1\.0\.0-rc2` → `1\.0\.0`/,
+    /不跳级、不换序、不重用候选标识/,
+    /预发布使用 `next` 与 GitHub prerelease；只有最终 `1\.0\.0` 使用稳定版 `latest`/,
+    /用户后来给出的严格版本规则优于先前指定的版本号/,
+    /从 `0\.3\.0` 发布设置页这种兼容新功能必须选择 `0\.4\.0`/,
+  ]) {
+    assert.match(agents, rule)
+  }
+  for (const rule of [
+    /Strict SemVer selection\.\*\* Release versions follow Semantic Versioning `MAJOR\.MINOR\.PATCH`/,
+    /\*\*MAJOR\*\* increments for incompatible public API changes or breaking behavior/,
+    /`1\.5\.3` → `2\.0\.0`/,
+    /\*\*MINOR\*\* increments for backward-compatible new capabilities/,
+    /`1\.5\.3` → `1\.6\.0`/,
+    /A compatible feature release must not be published as a PATCH release/,
+    /\*\*PATCH\*\* increments only for backward-compatible bug fixes or security patches/,
+    /`1\.5\.3` → `1\.5\.4`/,
+    /The `1\.0\.0` stabilization train follows exactly `1\.0\.0-alpha` → `1\.0\.0-beta` → `1\.0\.0-rc1` → `1\.0\.0-rc2` → `1\.0\.0`/,
+    /Do not skip, reorder, or reuse a candidate identifier/,
+    /Prereleases use the npm `next` tag and GitHub prerelease flag; only the final `1\.0\.0` is stable `latest`/,
+    /any later strict-versioning rule from the user supersedes an earlier version number/,
+    /stop before tagging, correct it through a new PR, and never rewrite published versions/,
+  ]) {
+    assert.match(developer, rule)
+  }
 })

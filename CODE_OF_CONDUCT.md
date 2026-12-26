@@ -85,6 +85,14 @@ The release workflow calls this same reusable CI on the tagged commit. To make t
 
 ### Contract
 
+**Strict SemVer selection.** Release versions follow Semantic Versioning `MAJOR.MINOR.PATCH`. Choose the increment from the actual change set, never from convenience or the desired release date:
+
+- **MAJOR** increments for incompatible public API changes or breaking behavior, such as removing a public interface or changing a function signature (`1.5.3` → `2.0.0`).
+- **MINOR** increments for backward-compatible new capabilities, such as a new optional parameter or method (`1.5.3` → `1.6.0`). A compatible feature release must not be published as a PATCH release.
+- **PATCH** increments only for backward-compatible bug fixes or security patches (`1.5.3` → `1.5.4`).
+- The `1.0.0` stabilization train follows exactly `1.0.0-alpha` → `1.0.0-beta` → `1.0.0-rc1` → `1.0.0-rc2` → `1.0.0`. Do not skip, reorder, or reuse a candidate identifier. Prereleases use the npm `next` tag and GitHub prerelease flag; only the final `1.0.0` is stable `latest`.
+- An explicit user instruction for a particular version still governs, but any later strict-versioning rule from the user supersedes an earlier version number. If release metadata was merged but not yet tagged or published and the rule exposes a wrong increment, stop before tagging, correct it through a new PR, and never rewrite published versions.
+
 A release tag must be `v<version>` and match `package.json` `version` exactly. Release notes must exist at `docs/releases/<version>.md` and be non-empty. Stable versions omit a prerelease suffix; versions with `-` use the npm `next` tag and GitHub prerelease flag. Never rewrite published tags or overwrite published versions; ship corrections in a new version.
 
 ### `release.yml`
@@ -97,7 +105,7 @@ A release tag must be `v<version>` and match `package.json` `version` exactly. R
 
 ### `publish-npm.yml`
 
-[.github/workflows/publish-npm.yml](.github/workflows/publish-npm.yml) is a separate workflow supporting reusable `workflow_call` from release and manual `workflow_dispatch` with a `tag` input. To retry only the npm stage, run **Actions → Publish npm → Run workflow** and provide the full tag, such as `v0.3.1`. Concurrency is grouped by tag and never cancels an active publish.
+[.github/workflows/publish-npm.yml](.github/workflows/publish-npm.yml) is a separate workflow supporting reusable `workflow_call` from release and manual `workflow_dispatch` with a `tag` input. To retry only the npm stage, run **Actions → Publish npm → Run workflow** and provide the full tag, such as `v0.4.0`. Concurrency is grouped by tag and never cancels an active publish.
 
 The job checks out the tag, proves HEAD matches the tag commit and package version, downloads the `.tgz` and `SHA256SUMS.txt` from that GitHub Release, and runs `sha256sum -c SHA256SUMS.txt`. It never rebuilds the package.
 
@@ -105,4 +113,4 @@ Publishing uses the pinned `npm@11.16.0` CLI and explicitly targets the local pa
 
 The publish step receives the encrypted repository secret `NPM_TOKEN` as `NODE_AUTH_TOKEN`; no token is stored in repository files or command arguments. Use a granular npm token limited to this package, with publish permission and a defined expiry. The bootstrap release used this secret because Trusted Publishing requires an existing package. After configuring the package on npmjs.com under **Settings → Trusted publishing** for GitHub user `ljxme`, repository `dsh-model-rollcall`, workflow filename `publish-npm.yml`, and allowed action `npm publish`, the job can be migrated to OIDC `id-token: write` and the long-lived secret revoked.
 
-All third-party Actions must be official GitHub Actions pinned to a full verified commit SHA. `GH_TOKEN` is scoped to the job that needs it; `NPM_TOKEN` is exposed only to the publish step. See [release verification notes](docs/releases/0.3.1.md) for the current release evidence.
+All third-party Actions must be official GitHub Actions pinned to a full verified commit SHA. `GH_TOKEN` is scoped to the job that needs it; `NPM_TOKEN` is exposed only to the publish step. See [release verification notes](docs/releases/0.4.0.md) for the current release evidence.
