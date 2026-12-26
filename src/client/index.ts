@@ -11,6 +11,7 @@ const DEFAULT_MAX_TOKENS = 16
 const DEFAULT_RETRY_DELAY_MS = 750
 const DEFAULT_TIMEOUT_MS = 30_000
 const DEFAULT_EMBED_IN_PROVIDER_CARDS = true
+const DEFAULT_COLLAPSE_IN_PROVIDER_CARDS = true
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 type ProbeStatus = 'available' | 'unavailable' | 'inconclusive'
@@ -123,6 +124,7 @@ interface PluginSettings {
   maxTokens: number
   concurrency: number
   embedInProviderCards: boolean
+  collapseInProviderCards: boolean
 }
 
 interface SettingsDraft {
@@ -131,6 +133,7 @@ interface SettingsDraft {
   maxTokens: string
   concurrency: string
   embedInProviderCards: boolean
+  collapseInProviderCards: boolean
 }
 
 type NumericSettingKey = 'timeoutMs' | 'retryDelayMs' | 'maxTokens' | 'concurrency'
@@ -197,6 +200,7 @@ const DEFAULT_PLUGIN_SETTINGS: Readonly<PluginSettings> = Object.freeze({
   maxTokens: DEFAULT_MAX_TOKENS,
   concurrency: DEFAULT_CONCURRENCY,
   embedInProviderCards: DEFAULT_EMBED_IN_PROVIDER_CARDS,
+  collapseInProviderCards: DEFAULT_COLLAPSE_IN_PROVIDER_CARDS,
 })
 
 const ZH = {
@@ -210,6 +214,13 @@ const ZH = {
   embedHint: '开启时在各可编辑提供商界面提供模型点名；关闭并保存后隐藏内嵌入口，改用本页的独立工作台。',
   embedOnNote: '内嵌模式已启用。可在支持的提供商界面使用模型点名；需要脱离提供商界面时，关闭此选项并保存。',
   embedOffNote: '独立模式已启用。提供商界面不显示模型点名，请在下方选择提供商使用检测、刷新与保存。',
+  collapseLabel: '内嵌面板默认折叠',
+  collapseHint: '开启时，提供商卡片中的模型点名只显示一行入口，展开后才读取模型目录并开始新的检测会话；收起会中止进行中的检测并清除未保存的结果。关闭并保存后，内嵌面板始终完整显示。',
+  expandPanel: '展开',
+  collapsePanel: '收起',
+  collapseWarning: '收起会中止进行中的检测并清除未保存结果。',
+  collapseExpandHint: '展开后读取模型目录并开始新的检测会话。',
+  embedToggleAria: '{action}模型点名',
   settingsParamsLegend: '检测参数',
   settingsParamsHint: '保存后影响后续检测。每次请求在浏览器与 DSH 宿主中均使用这里保存的值。',
   timeoutLabel: '单次尝试超时（毫秒）',
@@ -329,6 +340,13 @@ const EN = {
   embedHint: 'When enabled, Model Rollcall is offered inside editable provider surfaces. Turn it off and save to hide the embedded entry and use the standalone workbench on this page instead.',
   embedOnNote: 'Embedded mode is enabled. Model Rollcall is available inside supported provider surfaces; turn this option off and save to use it independently.',
   embedOffNote: 'Standalone mode is enabled. Model Rollcall is not shown in provider surfaces; choose a provider below to check, refresh, and save.',
+  collapseLabel: 'Collapse embedded panels by default',
+  collapseHint: 'When enabled, Model Rollcall in provider cards shows only a one-line entry; expanding it loads the model catalog and starts a fresh check session, while collapsing cancels any check in progress and discards unsaved results. Turn this off and save to keep embedded panels fully expanded.',
+  expandPanel: 'Expand',
+  collapsePanel: 'Collapse',
+  collapseWarning: 'Collapsing cancels any check in progress and discards unsaved results.',
+  collapseExpandHint: 'Expanding loads the model catalog and starts a fresh check session.',
+  embedToggleAria: '{action} Model Rollcall',
   settingsParamsLegend: 'Check parameters',
   settingsParamsHint: 'Saved values apply to later checks. Each request uses the saved values in both the browser and the DSH Host.',
   timeoutLabel: 'Timeout per attempt (ms)',
@@ -571,6 +589,7 @@ function normalizeClientSettings(value: unknown): PluginSettings {
     if (typeof candidate === 'number' && Number.isInteger(candidate) && candidate >= limits.min && candidate <= limits.max) settings[key] = candidate
   }
   if (typeof raw.embedInProviderCards === 'boolean') settings.embedInProviderCards = raw.embedInProviderCards
+  if (typeof raw.collapseInProviderCards === 'boolean') settings.collapseInProviderCards = raw.collapseInProviderCards
   return settings
 }
 
@@ -581,12 +600,13 @@ function settingsDraftFrom(settings: Readonly<PluginSettings>): SettingsDraft {
     maxTokens: String(settings.maxTokens),
     concurrency: String(settings.concurrency),
     embedInProviderCards: settings.embedInProviderCards,
+    collapseInProviderCards: settings.collapseInProviderCards,
   }
 }
 
 function validateSettingsDraft(draft: SettingsDraft): { ok: true; settings: PluginSettings } | { ok: false; errors: Partial<Record<NumericSettingKey, true>> } {
   const errors: Partial<Record<NumericSettingKey, true>> = {}
-  const settings: PluginSettings = { embedInProviderCards: draft.embedInProviderCards === true, timeoutMs: DEFAULT_TIMEOUT_MS, retryDelayMs: DEFAULT_RETRY_DELAY_MS, maxTokens: DEFAULT_MAX_TOKENS, concurrency: DEFAULT_CONCURRENCY }
+  const settings: PluginSettings = { embedInProviderCards: draft.embedInProviderCards === true, collapseInProviderCards: draft.collapseInProviderCards === true, timeoutMs: DEFAULT_TIMEOUT_MS, retryDelayMs: DEFAULT_RETRY_DELAY_MS, maxTokens: DEFAULT_MAX_TOKENS, concurrency: DEFAULT_CONCURRENCY }
   for (const key of NUMERIC_SETTING_KEYS) {
     const raw = draft[key]
     const limits = SETTING_LIMITS[key]
@@ -600,6 +620,7 @@ function validateSettingsDraft(draft: SettingsDraft): { ok: true; settings: Plug
 function settingsOperations(current: Readonly<PluginSettings>, next: Readonly<PluginSettings>): SettingsPathOperation[] {
   const operations: SettingsPathOperation[] = []
   if (current.embedInProviderCards !== next.embedInProviderCards) operations.push({ op: 'set', path: ['embedInProviderCards'], value: next.embedInProviderCards })
+  if (current.collapseInProviderCards !== next.collapseInProviderCards) operations.push({ op: 'set', path: ['collapseInProviderCards'], value: next.collapseInProviderCards })
   for (const key of NUMERIC_SETTING_KEYS) {
     if (current[key] !== next[key]) operations.push({ op: 'set', path: [key], value: next[key] })
   }
@@ -1391,6 +1412,19 @@ function RollcallSettingsPage({ ctx, t, form }: { ctx: ClientContext; t: Transla
               h('span', { className: 'dmr-toggleLabel' }, t('embedLabel')),
             ),
             h('p', { className: 'dmr-help' }, t('embedHint')),
+            h('label', { className: 'dmr-toggleRow', htmlFor: 'dmr-setting-collapse' },
+              h('input', {
+                id: 'dmr-setting-collapse',
+                className: 'dmr-check',
+                type: 'checkbox',
+                checked: draft.collapseInProviderCards,
+                disabled: controlsDisabled,
+                'aria-describedby': 'dmr-setting-collapse-hint',
+                onChange: (event: React.ChangeEvent<HTMLInputElement>) => { updateDraft({ collapseInProviderCards: event.target.checked }) },
+              }),
+              h('span', { className: 'dmr-toggleLabel' }, t('collapseLabel')),
+            ),
+            h('p', { id: 'dmr-setting-collapse-hint', className: 'dmr-help' }, t('collapseHint')),
             h('p', { className: 'dmr-modeNote' }, t(saved.embedInProviderCards ? 'embedOnNote' : 'embedOffNote')),
           ),
           h('fieldset', { className: 'dmr-fieldset', disabled: controlsDisabled },
@@ -1443,10 +1477,41 @@ function RollcallSettingsPage({ ctx, t, form }: { ctx: ClientContext; t: Transla
   )
 }
 
-function ProviderCardExtension({ ctx, t, owner }: { ctx: ClientContext; t: Translate; owner: ProviderCardOwnerProps | undefined }) {
+function ProviderCardExtension({ ctx, t, form, owner }: { ctx: ClientContext; t: Translate; form: ConfigForm<unknown>; owner: ProviderCardOwnerProps | undefined }) {
   const providerId = providerCardTarget(owner)
   if (providerId === null) return null
-  return h(RollcallPanel, { key: providerId, ctx, t, targetProviderId: providerId })
+  return h(EmbeddedProviderPanel, { key: providerId, ctx, t, form, providerId })
+}
+
+function embeddedPanelView(value: unknown, expanded: boolean): { collapsible: boolean; expanded: boolean; mountPanel: boolean } {
+  const collapsible = normalizeClientSettings(value).collapseInProviderCards
+  return { collapsible, expanded: collapsible ? expanded : true, mountPanel: !collapsible || expanded }
+}
+
+function EmbeddedProviderPanel({ ctx, t, form, providerId }: { ctx: ClientContext; t: Translate; form: ConfigForm<unknown>; providerId: string }) {
+  const [, bumpSettings] = useState<number>(0)
+  const [expanded, setExpanded] = useState<boolean>(false)
+  useEffect(() => form.subscribe(() => { bumpSettings(value => value + 1) }), [form])
+  const view = embeddedPanelView(form.getSnapshot().value, expanded)
+  useEffect(() => {
+    if (view.collapsible) setExpanded(false)
+  }, [view.collapsible])
+  if (!view.collapsible) return h(RollcallPanel, { ctx, t, targetProviderId: providerId })
+  return h(React.Fragment, null,
+    h(PanelStyle, null),
+    h('section', { className: 'dmr-embedBar', 'aria-label': t('title') },
+      h('span', { className: 'dmr-embedTitle' }, t('title')),
+      h('span', { className: 'dmr-embedHint' }, view.expanded ? t('collapseWarning') : t('collapseExpandHint')),
+      h('button', {
+        type: 'button',
+        className: 'dmr-btn dmr-btn--small',
+        'aria-expanded': view.expanded,
+        'aria-label': t('embedToggleAria', { action: view.expanded ? t('collapsePanel') : t('expandPanel') }),
+        onClick: () => { setExpanded(value => !value) },
+      }, view.expanded ? t('collapsePanel') : t('expandPanel')),
+    ),
+    view.mountPanel ? h(RollcallPanel, { ctx, t, targetProviderId: providerId }) : null,
+  )
 }
 
 export const inject = ['slots', 'locale', 'configForms'] as const
@@ -1471,7 +1536,7 @@ export function apply(ctx: ClientContext): void {
     let catalogController: AbortController | null = null
     const register = (namespace: unknown): void => {
       if (disposed || !enabled || typeof namespace !== 'string' || namespace.length === 0 || namespace.length > 128 || disposers.has(namespace)) return
-      const Slot = (props?: ProviderCardOwnerProps): unknown => h(ProviderCardExtension, { ctx, t, owner: props })
+      const Slot = (props?: ProviderCardOwnerProps): unknown => h(ProviderCardExtension, { ctx, t, form, owner: props })
       disposers.set(namespace, ctx.slots.register({ name: PROVIDER_CARD_SLOT, key: namespace }, Slot))
     }
     const disable = (): void => {
@@ -1527,6 +1592,7 @@ export const __testing = {
   mergeRefreshedModels,
   retainedSelection,
   providerCardTarget,
+  embeddedPanelView,
   normalizeClientSettings,
   settingsDraftFrom,
   validateSettingsDraft,

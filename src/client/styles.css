@@ -15,6 +15,9 @@
   line-height: 20px;
 }
 .dmr-card *, .dmr-card *::before, .dmr-card *::after { box-sizing: border-box; }
+.dmr-embedBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; width: 100%; margin-top: 12px; padding: 10px 12px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 12px; font: inherit; font-size: 13px; line-height: 20px; }
+.dmr-embedTitle { font-weight: 600; }
+.dmr-embedHint { flex: 1 1 180px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 .dmr-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dmr-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dmr-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--dsw-alias-label-primary); }

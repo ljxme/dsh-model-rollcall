@@ -290,7 +290,7 @@ test('validated deployment Config drives catalog limits and Host probe parameter
 
 test('live volatile Config updates drive later catalog limits and probe requests without rebuilding routes', async () => {
   const llm = fakeLlm()
-  const values = { timeoutMs: 30_000, retryDelayMs: 750, maxTokens: 16, concurrency: 3, embedInProviderCards: true }
+  const values = { timeoutMs: 30_000, retryDelayMs: 750, maxTokens: 16, concurrency: 3, embedInProviderCards: true, collapseInProviderCards: true }
   const live = Object.fromEntries(Object.keys(values).map(key => [key, { get: () => values[key] }]))
   const routes = createRouteHandlers({ llm, config: live, settings: () => editableDemoSettings() })
   await withServer(async (req, res) => {

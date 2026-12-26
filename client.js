@@ -44,7 +44,7 @@ module.exports = __toCommonJS(index_exports);
 var React = __toESM(require("react"), 1);
 
 // src/client/styles.css
-var styles_default = ".dmr-card {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-card *, .dmr-card *::before, .dmr-card *::after { box-sizing: border-box; }\n.dmr-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }\n.dmr-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.dmr-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--dsw-alias-label-primary); }\n.dmr-intro { margin: 0; color: var(--dsw-alias-label-secondary); }\n.dmr-scope { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-input { width: 100%; height: 34px; padding: 0 10px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; accent-color: var(--dsw-alias-brand-primary); flex: 1 1 180px; min-width: 120px; }\n.dmr-settingsPage { display: flex; flex-direction: column; gap: 14px; width: 100%; color: var(--dsw-alias-label-primary); }\n.dmr-settingsForm { display: flex; flex-direction: column; gap: 14px; }\n.dmr-fieldset { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 12px 14px; border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 10px; }\n.dmr-legend { padding: 0 4px; color: var(--dsw-alias-label-primary); font-weight: 600; }\n.dmr-toggleRow { display: inline-flex; align-items: center; gap: 10px; width: fit-content; cursor: pointer; }\n.dmr-toggleRow .dmr-check { margin: 0; }\n.dmr-toggleLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-help { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modeNote { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-settingsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }\n.dmr-settingField { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n.dmr-settingLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-fieldError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }\n.dmr-inlineError { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-standaloneSelect { cursor: pointer; }\n.dmr-standaloneSelect:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:focus-visible, .dmr-btn:focus-visible, .dmr-check:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:disabled { opacity: 0.55; cursor: default; }\n.dmr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 34px; padding: 0 13px; color: var(--dsw-alias-label-primary); background: transparent; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }\n.dmr-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }\n.dmr-btn:disabled { opacity: 0.5; cursor: default; }\n.dmr-btn--small { height: 30px; padding: 0 10px; font-size: 12px; }\n.dmr-btn--primary { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }\n.dmr-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }\n.dmr-message { margin: 0; padding: 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-message--error { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); }\n.dmr-message--success { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent); }\n.dmr-saveHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modelToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-count { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-modelList { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-modelRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }\n.dmr-modelRow:first-child { border-top: none; }\n.dmr-modelLabel { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto; cursor: pointer; }\n.dmr-check { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }\n.dmr-check:disabled { cursor: default; }\n.dmr-modelText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n.dmr-modelIdentity { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }\n.dmr-modelId { min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.dmr-modelName { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }\n.dmr-tag { padding: 0 6px; color: var(--dsw-alias-label-secondary); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; font-size: 11px; line-height: 17px; white-space: nowrap; }\n.dmr-resultDetail { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }\n.dmr-rowStatus { flex: none; padding-top: 1px; }\n.dmr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; color: var(--dsw-alias-label-secondary); border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }\n.dmr-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n.dmr-tone--available { color: var(--dsw-alias-state-success-primary); }\n.dmr-tone--unavailable { color: var(--dsw-alias-state-error-primary); }\n.dmr-tone--inconclusive { color: var(--dsw-alias-state-warn-primary); }\n.dmr-tone--running { color: var(--dsw-alias-brand-primary); }\n.dmr-tone--running .dmr-dot { animation: dmr-pulse 1.1s ease-in-out infinite; }\n.dmr-tone--queued, .dmr-tone--skipped, .dmr-tone--unselected { color: var(--dsw-alias-label-secondary); }\n@keyframes dmr-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (prefers-reduced-motion: reduce) { .dmr-tone--running .dmr-dot { animation: none; } }\n.dmr-noMatches { padding: 14px 12px; color: var(--dsw-alias-label-secondary); text-align: center; }\n.dmr-notice { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-progressWrap { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 140px; }\n.dmr-progress { flex: 1 1 auto; height: 6px; accent-color: var(--dsw-alias-brand-primary); }\n.dmr-progressText { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 2px; font-size: 12px; line-height: 18px; }\n.dmr-summaryTitle { color: var(--dsw-alias-label-secondary); font-weight: 500; }\n.dmr-summaryItem { font-weight: 500; }\n.dmr-cost { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n@media (max-width: 560px) {\n  .dmr-card { padding: 16px; }\n  .dmr-modelRow { flex-wrap: wrap; gap: 6px; }\n  .dmr-rowStatus { padding-left: 26px; }\n  .dmr-count { margin-left: 0; width: 100%; }\n  .dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }\n}\n";
+var styles_default = ".dmr-card {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-card *, .dmr-card *::before, .dmr-card *::after { box-sizing: border-box; }\n.dmr-embedBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; width: 100%; margin-top: 12px; padding: 10px 12px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 12px; font: inherit; font-size: 13px; line-height: 20px; }\n.dmr-embedTitle { font-weight: 600; }\n.dmr-embedHint { flex: 1 1 180px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }\n.dmr-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.dmr-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--dsw-alias-label-primary); }\n.dmr-intro { margin: 0; color: var(--dsw-alias-label-secondary); }\n.dmr-scope { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-input { width: 100%; height: 34px; padding: 0 10px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; accent-color: var(--dsw-alias-brand-primary); flex: 1 1 180px; min-width: 120px; }\n.dmr-settingsPage { display: flex; flex-direction: column; gap: 14px; width: 100%; color: var(--dsw-alias-label-primary); }\n.dmr-settingsForm { display: flex; flex-direction: column; gap: 14px; }\n.dmr-fieldset { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 12px 14px; border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 10px; }\n.dmr-legend { padding: 0 4px; color: var(--dsw-alias-label-primary); font-weight: 600; }\n.dmr-toggleRow { display: inline-flex; align-items: center; gap: 10px; width: fit-content; cursor: pointer; }\n.dmr-toggleRow .dmr-check { margin: 0; }\n.dmr-toggleLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-help { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modeNote { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-settingsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }\n.dmr-settingField { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n.dmr-settingLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-fieldError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }\n.dmr-inlineError { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-standaloneSelect { cursor: pointer; }\n.dmr-standaloneSelect:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:focus-visible, .dmr-btn:focus-visible, .dmr-check:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:disabled { opacity: 0.55; cursor: default; }\n.dmr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 34px; padding: 0 13px; color: var(--dsw-alias-label-primary); background: transparent; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }\n.dmr-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }\n.dmr-btn:disabled { opacity: 0.5; cursor: default; }\n.dmr-btn--small { height: 30px; padding: 0 10px; font-size: 12px; }\n.dmr-btn--primary { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }\n.dmr-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }\n.dmr-message { margin: 0; padding: 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-message--error { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); }\n.dmr-message--success { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent); }\n.dmr-saveHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modelToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-count { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-modelList { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-modelRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }\n.dmr-modelRow:first-child { border-top: none; }\n.dmr-modelLabel { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto; cursor: pointer; }\n.dmr-check { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }\n.dmr-check:disabled { cursor: default; }\n.dmr-modelText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n.dmr-modelIdentity { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }\n.dmr-modelId { min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.dmr-modelName { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }\n.dmr-tag { padding: 0 6px; color: var(--dsw-alias-label-secondary); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; font-size: 11px; line-height: 17px; white-space: nowrap; }\n.dmr-resultDetail { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }\n.dmr-rowStatus { flex: none; padding-top: 1px; }\n.dmr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; color: var(--dsw-alias-label-secondary); border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }\n.dmr-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n.dmr-tone--available { color: var(--dsw-alias-state-success-primary); }\n.dmr-tone--unavailable { color: var(--dsw-alias-state-error-primary); }\n.dmr-tone--inconclusive { color: var(--dsw-alias-state-warn-primary); }\n.dmr-tone--running { color: var(--dsw-alias-brand-primary); }\n.dmr-tone--running .dmr-dot { animation: dmr-pulse 1.1s ease-in-out infinite; }\n.dmr-tone--queued, .dmr-tone--skipped, .dmr-tone--unselected { color: var(--dsw-alias-label-secondary); }\n@keyframes dmr-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (prefers-reduced-motion: reduce) { .dmr-tone--running .dmr-dot { animation: none; } }\n.dmr-noMatches { padding: 14px 12px; color: var(--dsw-alias-label-secondary); text-align: center; }\n.dmr-notice { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-progressWrap { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 140px; }\n.dmr-progress { flex: 1 1 auto; height: 6px; accent-color: var(--dsw-alias-brand-primary); }\n.dmr-progressText { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 2px; font-size: 12px; line-height: 18px; }\n.dmr-summaryTitle { color: var(--dsw-alias-label-secondary); font-weight: 500; }\n.dmr-summaryItem { font-weight: 500; }\n.dmr-cost { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n@media (max-width: 560px) {\n  .dmr-card { padding: 16px; }\n  .dmr-modelRow { flex-wrap: wrap; gap: 6px; }\n  .dmr-rowStatus { padding-left: 26px; }\n  .dmr-count { margin-left: 0; width: 100%; }\n  .dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }\n}\n";
 
 // src/client/index.ts
 var { useCallback, useEffect, useRef, useState } = React;
@@ -56,6 +56,7 @@ var DEFAULT_MAX_TOKENS = 16;
 var DEFAULT_RETRY_DELAY_MS = 750;
 var DEFAULT_TIMEOUT_MS = 3e4;
 var DEFAULT_EMBED_IN_PROVIDER_CARDS = true;
+var DEFAULT_COLLAPSE_IN_PROVIDER_CARDS = true;
 var PROVIDER_CARD_SLOT = "settings.models.provider-card";
 var SETTINGS_SECTION_SLOT = "settings.section";
 var SETTINGS_SECTION_ID = NS;
@@ -78,7 +79,8 @@ var DEFAULT_PLUGIN_SETTINGS = Object.freeze({
   retryDelayMs: DEFAULT_RETRY_DELAY_MS,
   maxTokens: DEFAULT_MAX_TOKENS,
   concurrency: DEFAULT_CONCURRENCY,
-  embedInProviderCards: DEFAULT_EMBED_IN_PROVIDER_CARDS
+  embedInProviderCards: DEFAULT_EMBED_IN_PROVIDER_CARDS,
+  collapseInProviderCards: DEFAULT_COLLAPSE_IN_PROVIDER_CARDS
 });
 var ZH = {
   title: "模型点名",
@@ -91,6 +93,13 @@ var ZH = {
   embedHint: "开启时在各可编辑提供商界面提供模型点名；关闭并保存后隐藏内嵌入口，改用本页的独立工作台。",
   embedOnNote: "内嵌模式已启用。可在支持的提供商界面使用模型点名；需要脱离提供商界面时，关闭此选项并保存。",
   embedOffNote: "独立模式已启用。提供商界面不显示模型点名，请在下方选择提供商使用检测、刷新与保存。",
+  collapseLabel: "内嵌面板默认折叠",
+  collapseHint: "开启时，提供商卡片中的模型点名只显示一行入口，展开后才读取模型目录并开始新的检测会话；收起会中止进行中的检测并清除未保存的结果。关闭并保存后，内嵌面板始终完整显示。",
+  expandPanel: "展开",
+  collapsePanel: "收起",
+  collapseWarning: "收起会中止进行中的检测并清除未保存结果。",
+  collapseExpandHint: "展开后读取模型目录并开始新的检测会话。",
+  embedToggleAria: "{action}模型点名",
   settingsParamsLegend: "检测参数",
   settingsParamsHint: "保存后影响后续检测。每次请求在浏览器与 DSH 宿主中均使用这里保存的值。",
   timeoutLabel: "单次尝试超时（毫秒）",
@@ -209,6 +218,13 @@ var EN = {
   embedHint: "When enabled, Model Rollcall is offered inside editable provider surfaces. Turn it off and save to hide the embedded entry and use the standalone workbench on this page instead.",
   embedOnNote: "Embedded mode is enabled. Model Rollcall is available inside supported provider surfaces; turn this option off and save to use it independently.",
   embedOffNote: "Standalone mode is enabled. Model Rollcall is not shown in provider surfaces; choose a provider below to check, refresh, and save.",
+  collapseLabel: "Collapse embedded panels by default",
+  collapseHint: "When enabled, Model Rollcall in provider cards shows only a one-line entry; expanding it loads the model catalog and starts a fresh check session, while collapsing cancels any check in progress and discards unsaved results. Turn this off and save to keep embedded panels fully expanded.",
+  expandPanel: "Expand",
+  collapsePanel: "Collapse",
+  collapseWarning: "Collapsing cancels any check in progress and discards unsaved results.",
+  collapseExpandHint: "Expanding loads the model catalog and starts a fresh check session.",
+  embedToggleAria: "{action} Model Rollcall",
   settingsParamsLegend: "Check parameters",
   settingsParamsHint: "Saved values apply to later checks. Each request uses the saved values in both the browser and the DSH Host.",
   timeoutLabel: "Timeout per attempt (ms)",
@@ -442,6 +458,7 @@ function normalizeClientSettings(value) {
     if (typeof candidate === "number" && Number.isInteger(candidate) && candidate >= limits.min && candidate <= limits.max) settings[key] = candidate;
   }
   if (typeof raw.embedInProviderCards === "boolean") settings.embedInProviderCards = raw.embedInProviderCards;
+  if (typeof raw.collapseInProviderCards === "boolean") settings.collapseInProviderCards = raw.collapseInProviderCards;
   return settings;
 }
 function settingsDraftFrom(settings) {
@@ -450,12 +467,13 @@ function settingsDraftFrom(settings) {
     retryDelayMs: String(settings.retryDelayMs),
     maxTokens: String(settings.maxTokens),
     concurrency: String(settings.concurrency),
-    embedInProviderCards: settings.embedInProviderCards
+    embedInProviderCards: settings.embedInProviderCards,
+    collapseInProviderCards: settings.collapseInProviderCards
   };
 }
 function validateSettingsDraft(draft) {
   const errors = {};
-  const settings = { embedInProviderCards: draft.embedInProviderCards === true, timeoutMs: DEFAULT_TIMEOUT_MS, retryDelayMs: DEFAULT_RETRY_DELAY_MS, maxTokens: DEFAULT_MAX_TOKENS, concurrency: DEFAULT_CONCURRENCY };
+  const settings = { embedInProviderCards: draft.embedInProviderCards === true, collapseInProviderCards: draft.collapseInProviderCards === true, timeoutMs: DEFAULT_TIMEOUT_MS, retryDelayMs: DEFAULT_RETRY_DELAY_MS, maxTokens: DEFAULT_MAX_TOKENS, concurrency: DEFAULT_CONCURRENCY };
   for (const key of NUMERIC_SETTING_KEYS) {
     const raw = draft[key];
     const limits = SETTING_LIMITS[key];
@@ -468,6 +486,7 @@ function validateSettingsDraft(draft) {
 function settingsOperations(current, next) {
   const operations = [];
   if (current.embedInProviderCards !== next.embedInProviderCards) operations.push({ op: "set", path: ["embedInProviderCards"], value: next.embedInProviderCards });
+  if (current.collapseInProviderCards !== next.collapseInProviderCards) operations.push({ op: "set", path: ["collapseInProviderCards"], value: next.collapseInProviderCards });
   for (const key of NUMERIC_SETTING_KEYS) {
     if (current[key] !== next[key]) operations.push({ op: "set", path: [key], value: next[key] });
   }
@@ -1253,6 +1272,23 @@ function RollcallSettingsPage({ ctx, t, form }) {
               h("span", { className: "dmr-toggleLabel" }, t("embedLabel"))
             ),
             h("p", { className: "dmr-help" }, t("embedHint")),
+            h(
+              "label",
+              { className: "dmr-toggleRow", htmlFor: "dmr-setting-collapse" },
+              h("input", {
+                id: "dmr-setting-collapse",
+                className: "dmr-check",
+                type: "checkbox",
+                checked: draft.collapseInProviderCards,
+                disabled: controlsDisabled,
+                "aria-describedby": "dmr-setting-collapse-hint",
+                onChange: (event) => {
+                  updateDraft({ collapseInProviderCards: event.target.checked });
+                }
+              }),
+              h("span", { className: "dmr-toggleLabel" }, t("collapseLabel"))
+            ),
+            h("p", { id: "dmr-setting-collapse-hint", className: "dmr-help" }, t("collapseHint")),
             h("p", { className: "dmr-modeNote" }, t(saved.embedInProviderCards ? "embedOnNote" : "embedOffNote"))
           ),
           h(
@@ -1316,10 +1352,47 @@ function RollcallSettingsPage({ ctx, t, form }) {
     )
   );
 }
-function ProviderCardExtension({ ctx, t, owner }) {
+function ProviderCardExtension({ ctx, t, form, owner }) {
   const providerId = providerCardTarget(owner);
   if (providerId === null) return null;
-  return h(RollcallPanel, { key: providerId, ctx, t, targetProviderId: providerId });
+  return h(EmbeddedProviderPanel, { key: providerId, ctx, t, form, providerId });
+}
+function embeddedPanelView(value, expanded) {
+  const collapsible = normalizeClientSettings(value).collapseInProviderCards;
+  return { collapsible, expanded: collapsible ? expanded : true, mountPanel: !collapsible || expanded };
+}
+function EmbeddedProviderPanel({ ctx, t, form, providerId }) {
+  const [, bumpSettings] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => form.subscribe(() => {
+    bumpSettings((value) => value + 1);
+  }), [form]);
+  const view = embeddedPanelView(form.getSnapshot().value, expanded);
+  useEffect(() => {
+    if (view.collapsible) setExpanded(false);
+  }, [view.collapsible]);
+  if (!view.collapsible) return h(RollcallPanel, { ctx, t, targetProviderId: providerId });
+  return h(
+    React.Fragment,
+    null,
+    h(PanelStyle, null),
+    h(
+      "section",
+      { className: "dmr-embedBar", "aria-label": t("title") },
+      h("span", { className: "dmr-embedTitle" }, t("title")),
+      h("span", { className: "dmr-embedHint" }, view.expanded ? t("collapseWarning") : t("collapseExpandHint")),
+      h("button", {
+        type: "button",
+        className: "dmr-btn dmr-btn--small",
+        "aria-expanded": view.expanded,
+        "aria-label": t("embedToggleAria", { action: view.expanded ? t("collapsePanel") : t("expandPanel") }),
+        onClick: () => {
+          setExpanded((value) => !value);
+        }
+      }, view.expanded ? t("collapsePanel") : t("expandPanel"))
+    ),
+    view.mountPanel ? h(RollcallPanel, { ctx, t, targetProviderId: providerId }) : null
+  );
 }
 var inject = ["slots", "locale", "configForms"];
 function apply(ctx) {
@@ -1343,7 +1416,7 @@ function apply(ctx) {
     let catalogController = null;
     const register = (namespace) => {
       if (disposed || !enabled || typeof namespace !== "string" || namespace.length === 0 || namespace.length > 128 || disposers.has(namespace)) return;
-      const Slot = (props) => h(ProviderCardExtension, { ctx, t, owner: props });
+      const Slot = (props) => h(ProviderCardExtension, { ctx, t, form, owner: props });
       disposers.set(namespace, ctx.slots.register({ name: PROVIDER_CARD_SLOT, key: namespace }, Slot));
     };
     const disable = () => {
@@ -1397,6 +1470,7 @@ var __testing = {
   mergeRefreshedModels,
   retainedSelection,
   providerCardTarget,
+  embeddedPanelView,
   normalizeClientSettings,
   settingsDraftFrom,
   validateSettingsDraft,
