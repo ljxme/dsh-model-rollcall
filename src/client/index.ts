@@ -167,6 +167,40 @@ interface ClientContext {
   }
 }
 
+type NamespaceDiscoveryStatus = 'idle' | 'loading' | 'ready' | 'error'
+
+interface NamespaceDiscoverySnapshot {
+  status: NamespaceDiscoveryStatus
+  message?: string
+}
+
+interface NamespaceDiscoveryController {
+  getSnapshot(): NamespaceDiscoverySnapshot
+  subscribe(listener: () => void): () => void
+  retry(): void
+  publish(next: NamespaceDiscoverySnapshot): void
+  setRetry(callback: () => void): void
+}
+
+function createNamespaceDiscoveryController(): NamespaceDiscoveryController {
+  let snapshot: NamespaceDiscoverySnapshot = { status: 'idle' }
+  let retry = (): void => {}
+  const listeners = new Set<() => void>()
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+    retry: () => { retry() },
+    publish(next) {
+      snapshot = next
+      for (const listener of [...listeners]) listener()
+    },
+    setRetry(callback) { retry = callback },
+  }
+}
+
 interface ProviderCardOwnerProps {
   provider?: {
     provider?: unknown
@@ -222,7 +256,8 @@ const ZH = {
   collapseExpandHint: '展开后读取模型目录并开始新的检测会话。',
   embedToggleAria: '{action}模型点名',
   settingsParamsLegend: '检测参数',
-  settingsParamsHint: '保存后影响后续检测。每次请求在浏览器与 DSH 宿主中均使用这里保存的值。',
+  settingsParamsHint: '保存后的参数用于后续检测；在独立工作台进行检测时保存数值参数会重启工作台、取消当前检测并丢弃未保存结果。每次请求在浏览器与 DSH 宿主中均使用这里保存的值。',
+  settingsRestartWarning: '保存检测参数会重启下方的独立工作台，取消正在进行的检测并丢弃未保存结果。',
   timeoutLabel: '单次尝试超时（毫秒）',
   retryDelayLabel: '重试等待时间（毫秒）',
   maxTokensLabel: '每次请求输出上限（token）',
@@ -251,6 +286,7 @@ const ZH = {
   standaloneLoadFailed: '无法读取可编辑提供商：{message}',
   standaloneEmpty: '当前没有可选的已保存且可编辑提供商。',
   standaloneRetry: '重试',
+  namespaceDiscoveryFailed: '未能加载全部嵌入式提供商入口：{message}。内置入口仍可使用，可重试刷新',
   scopeNote: '只处理当前提供商中模型列表可在 DSH 设置中编辑、已保存且当前可路由的模型；检测本身只读；只有点击“保存到提供商”才会更新该提供商的模型列表，不会改动其他设置。',
   refresh: '重新载入',
   refreshHint: '重新读取 DSH 当前已保存的模型列表，不会恢复已移除的模型。',
@@ -348,7 +384,8 @@ const EN = {
   collapseExpandHint: 'Expanding loads the model catalog and starts a fresh check session.',
   embedToggleAria: '{action} Model Rollcall',
   settingsParamsLegend: 'Check parameters',
-  settingsParamsHint: 'Saved values apply to later checks. Each request uses the saved values in both the browser and the DSH Host.',
+  settingsParamsHint: 'Saved values apply to later checks. Saving numeric parameters while the standalone workbench is running restarts it, cancels the active check, and discards unsaved results. Each request uses the saved values in both the browser and the DSH Host.',
+  settingsRestartWarning: 'Saving check parameters restarts the standalone workbench below, cancels any check in progress, and discards unsaved results.',
   timeoutLabel: 'Timeout per attempt (ms)',
   retryDelayLabel: 'Retry delay (ms)',
   maxTokensLabel: 'Output cap per request (tokens)',
@@ -377,6 +414,7 @@ const EN = {
   standaloneLoadFailed: 'Could not load editable providers: {message}',
   standaloneEmpty: 'No saved, editable provider is available right now.',
   standaloneRetry: 'Retry',
+  namespaceDiscoveryFailed: 'Could not load every embedded provider entry: {message}. Built-in entries remain available; you can retry',
   scopeNote: 'Only this provider\'s saved, currently routable models whose list is editable in DSH settings are handled here. Checks are read-only. Only Save to provider updates this provider\'s model list; other settings are left unchanged.',
   refresh: 'Reload',
   refreshHint: 'Reload the model list currently saved in DSH; this does not restore removed models.',
@@ -574,6 +612,10 @@ function retainedSelection(current: ReadonlySet<string>, models: readonly Pick<M
   return new Set([...current].filter(id => present.has(id)))
 }
 
+function catalogMembershipChanged(existing: readonly Pick<ModelInfo, 'id'>[], merged: readonly Pick<ModelInfo, 'id'>[]): boolean {
+  return existing.length !== merged.length || existing.some((model, index) => model.id !== merged[index]?.id)
+}
+
 function providerCardTarget(owner: ProviderCardOwnerProps | null | undefined): string | null {
   if (owner === null || owner === undefined || owner.configured !== true) return null
   const id = owner.provider?.provider
@@ -625,6 +667,14 @@ function settingsOperations(current: Readonly<PluginSettings>, next: Readonly<Pl
     if (current[key] !== next[key]) operations.push({ op: 'set', path: [key], value: next[key] })
   }
   return operations
+}
+
+function settingsSaveRestartsWorkbench(snapshot: ConfigFormSnapshot<unknown>, draft: SettingsDraft): boolean {
+  if (snapshot.status !== 'ready') return false
+  const current = normalizeClientSettings(snapshot.value)
+  if (current.embedInProviderCards || draft.embedInProviderCards !== false) return false
+  const validated = validateSettingsDraft(draft)
+  return validated.ok && NUMERIC_SETTING_KEYS.some(key => current[key] !== validated.settings[key])
 }
 
 function providerCardsEnabled(snapshot: ConfigFormSnapshot<unknown> | null | undefined): boolean {
@@ -847,6 +897,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   const [loadTick, setLoadTick] = useState<number>(0)
   const [limits, setLimits] = useState({ concurrency: DEFAULT_CONCURRENCY, maxTokens: DEFAULT_MAX_TOKENS })
   const runTokenRef = useRef<number>(0)
+  const saveRunRef = useRef<number>(0)
   const batchRef = useRef<BatchHandle | null>(null)
   const refreshControllerRef = useRef<AbortController | null>(null)
 
@@ -898,6 +949,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
 
   useEffect(() => () => {
     runTokenRef.current += 1
+    saveRunRef.current += 1
     refreshControllerRef.current?.abort()
     refreshControllerRef.current = null
     batchRef.current?.cancel()
@@ -980,6 +1032,8 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
     if (provider === null || !canSaveModels(true, busy, loading, selectedTargets.length)) return
     const providerKey = provider.id
     const ids = selectedTargets.map(model => model.id)
+    const saveRun = saveRunRef.current + 1
+    saveRunRef.current = saveRun
     setSaveState({ status: 'saving' })
     setRefreshState({ status: 'idle' })
     void (async () => {
@@ -992,6 +1046,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
             body: JSON.stringify({ provider: providerKey, models: ids }),
           })
         } catch (error: unknown) {
+          if (saveRunRef.current !== saveRun) return
           const message = safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || t('reasonUnknown', { code: 'NETWORK' })
           throw new Error(message)
         }
@@ -1001,6 +1056,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
         } catch {
           throw new Error(`HTTP ${response.status}`)
         }
+        if (saveRunRef.current !== saveRun) return
         if (!response.ok || payload?.ok !== true) {
           throw new Error(typeof payload?.error?.message === 'string' && payload.error.message.length > 0 ? safeDetail(payload.error.message) : `HTTP ${response.status}`)
         }
@@ -1018,6 +1074,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
         setPhase('idle')
         setSaveState({ status: 'saved', count })
       } catch (error: unknown) {
+        if (saveRunRef.current !== saveRun) return
         const message = safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || 'Unknown error'
         setSaveState({ status: 'error', message })
       }
@@ -1071,6 +1128,11 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
           providers: previous.providers.map(item => item.id === providerKey ? { ...item, models: merged } : item),
         }))
         setSelectedIds(current => retainedSelection(current, merged))
+        if (catalogMembershipChanged(existing, merged)) {
+          setResults(new Map())
+          setPhase('idle')
+          setNotice(null)
+        }
         setRefreshState({ status: 'success', count: merged.length })
       } catch (error: unknown) {
         if (controller.signal.aborted || refreshControllerRef.current !== controller) return
@@ -1302,15 +1364,17 @@ function StandaloneWorkbench({ ctx, t, settingsKey }: { ctx: ClientContext; t: T
   )
 }
 
-function RollcallSettingsPage({ ctx, t, form }: { ctx: ClientContext; t: Translate; form: ConfigForm<unknown> }) {
+function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }: { ctx: ClientContext; t: Translate; form: ConfigForm<unknown>; namespaceDiscovery: NamespaceDiscoveryController }) {
   const [, bumpLocale] = useState<number>(0)
   const [snapshot, setSnapshot] = useState<ConfigFormSnapshot<unknown>>(() => form.getSnapshot())
   const [draft, setDraft] = useState<SettingsDraft>(() => settingsDraftFrom(normalizeClientSettings(form.getSnapshot().value)))
   const [errors, setErrors] = useState<Partial<Record<NumericSettingKey, true>>>({})
   const [saving, setSaving] = useState<boolean>(false)
   const [notice, setNotice] = useState<SettingsNotice | null>(null)
+  const [discovery, setDiscovery] = useState<NamespaceDiscoverySnapshot>(() => namespaceDiscovery.getSnapshot())
 
   useEffect(() => ctx.locale.subscribe(() => { bumpLocale(value => value + 1) }), [ctx])
+  useEffect(() => namespaceDiscovery.subscribe(() => { setDiscovery(namespaceDiscovery.getSnapshot()) }), [namespaceDiscovery])
 
   useEffect(() => {
     const sync = (): void => {
@@ -1326,6 +1390,7 @@ function RollcallSettingsPage({ ctx, t, form }: { ctx: ClientContext; t: Transla
   const ready = snapshot.status === 'ready'
   const writable = ready && snapshot.writable
   const saved = normalizeClientSettings(snapshot.value)
+  const restartWarning = settingsSaveRestartsWorkbench(snapshot, draft)
 
   const commit = useCallback((candidate: PluginSettings, success: SettingsNotice): void => {
     if (!writable || saving) return
@@ -1426,6 +1491,10 @@ function RollcallSettingsPage({ ctx, t, form }: { ctx: ClientContext; t: Transla
             ),
             h('p', { id: 'dmr-setting-collapse-hint', className: 'dmr-help' }, t('collapseHint')),
             h('p', { className: 'dmr-modeNote' }, t(saved.embedInProviderCards ? 'embedOnNote' : 'embedOffNote')),
+            saved.embedInProviderCards && discovery.status === 'error' ? h('div', { className: 'dmr-inlineError' },
+              h('p', { className: 'dmr-notice', role: 'alert' }, t('namespaceDiscoveryFailed', { message: discovery.message ?? '' })),
+              h('button', { type: 'button', className: 'dmr-btn', disabled: controlsDisabled, onClick: () => { namespaceDiscovery.retry() } }, t('standaloneRetry')),
+            ) : null,
           ),
           h('fieldset', { className: 'dmr-fieldset', disabled: controlsDisabled },
             h('legend', { className: 'dmr-legend' }, t('settingsParamsLegend')),
@@ -1461,6 +1530,7 @@ function RollcallSettingsPage({ ctx, t, form }: { ctx: ClientContext; t: Transla
             h('button', { type: 'submit', className: 'dmr-btn dmr-btn--primary', disabled: controlsDisabled }, saving ? t('settingsSaving') : t('settingsSave')),
             h('button', { type: 'button', className: 'dmr-btn', disabled: controlsDisabled, onClick: () => { commit(DEFAULT_PLUGIN_SETTINGS, { kind: 'defaults' }) } }, t('settingsReset')),
           ),
+          restartWarning ? h('p', { className: 'dmr-warning', role: 'status' }, t('settingsRestartWarning')) : null,
           noticeText.length > 0 ? h('p', {
             className: noticeClass,
             role: noticeError ? 'alert' : 'status',
@@ -1520,13 +1590,14 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-model-rollcall: dictionaries')
   const t = ctx.locale.bind(NS)
   const form = ctx.configForms.get<unknown>(SETTINGS_SECTION_ID)
+  const namespaceDiscovery = createNamespaceDiscoveryController()
   ctx.slots.inject(SETTINGS_SECTION_SLOT, () => ctx.slots.register({
     name: SETTINGS_SECTION_SLOT,
     id: SETTINGS_SECTION_ID,
     order: 30,
     label: () => t('settingsNav'),
     locale: NS,
-  }, () => h(RollcallSettingsPage, { ctx, t, form })))
+  }, () => h(RollcallSettingsPage, { ctx, t, form, namespaceDiscovery })))
   let embedEnabled = false
   let syncProviderCards = (): void => {}
   ctx.slots.inject(PROVIDER_CARD_SLOT, () => {
@@ -1546,20 +1617,45 @@ export function apply(ctx: ClientContext): void {
       catalogController = null
       for (const dispose of [...disposers.values()].reverse()) dispose()
       disposers.clear()
+      namespaceDiscovery.setRetry(() => {})
+      namespaceDiscovery.publish({ status: 'idle' })
+    }
+    const discover = (): void => {
+      if (disposed || !enabled) return
+      catalogController?.abort()
+      const controller = new AbortController()
+      catalogController = controller
+      namespaceDiscovery.publish({ status: 'loading' })
+      void fetch(`${API_ROOT}/catalog`, { signal: controller.signal })
+        .then(async (response) => {
+          let payload: any
+          try {
+            payload = await response.json()
+          } catch {
+            throw new Error(`HTTP ${response.status}`)
+          }
+          if (!response.ok || payload?.ok !== true || !Array.isArray(payload.providers)) {
+            throw new Error(typeof payload?.error?.message === 'string' && payload.error.message.length > 0 ? safeDetail(payload.error.message) : `HTTP ${response.status}`)
+          }
+          return payload
+        })
+        .then((payload: any) => {
+          if (disposed || !enabled || controller.signal.aborted) return
+          for (const item of payload.providers) register(item?.namespace)
+          namespaceDiscovery.publish({ status: 'ready' })
+        })
+        .catch((error: unknown) => {
+          if (disposed || !enabled || controller.signal.aborted) return
+          const message = safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || 'Unknown error'
+          namespaceDiscovery.publish({ status: 'error', message })
+        })
     }
     const enable = (): void => {
       if (disposed || enabled) return
       enabled = true
       for (const namespace of KNOWN_PROVIDER_NAMESPACES) register(namespace)
-      const controller = new AbortController()
-      catalogController = controller
-      void fetch(`${API_ROOT}/catalog`, { signal: controller.signal })
-        .then(async response => response.ok ? response.json() : null)
-        .then((payload: any) => {
-          if (disposed || !enabled || controller.signal.aborted || payload?.ok !== true || !Array.isArray(payload.providers)) return
-          for (const item of payload.providers) register(item?.namespace)
-        })
-        .catch(() => {})
+      namespaceDiscovery.setRetry(discover)
+      discover()
     }
     syncProviderCards = (): void => {
       if (embedEnabled) enable()
@@ -1570,6 +1666,7 @@ export function apply(ctx: ClientContext): void {
       disposed = true
       syncProviderCards = () => {}
       disable()
+      namespaceDiscovery.setRetry(() => {})
     }
   })
   const syncMode = (): void => {
@@ -1590,6 +1687,7 @@ export const __testing = {
   countResults,
   availableModelIds,
   mergeRefreshedModels,
+  catalogMembershipChanged,
   retainedSelection,
   providerCardTarget,
   embeddedPanelView,
@@ -1597,8 +1695,10 @@ export const __testing = {
   settingsDraftFrom,
   validateSettingsDraft,
   settingsOperations,
+  settingsSaveRestartsWorkbench,
   writePluginSettings,
   providerCardsEnabled,
+  createNamespaceDiscoveryController,
   canSaveModels,
   reasonForCode,
   describeResult,

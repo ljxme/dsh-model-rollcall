@@ -24,7 +24,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, retainedSelection, providerCardTarget, embeddedPanelView, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, writePluginSettings, providerCardsEnabled, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ID, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, catalogMembershipChanged, retainedSelection, providerCardTarget, embeddedPanelView, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, settingsSaveRestartsWorkbench, writePluginSettings, providerCardsEnabled, createNamespaceDiscoveryController, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ID, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -304,6 +304,55 @@ test('settings operations are minimal, atomic, and preserve untouched plugin key
   assert.deepEqual(settingsOperations(DEFAULT_PLUGIN_SETTINGS, { ...DEFAULT_PLUGIN_SETTINGS, maxTokens: 32 }), [{ op: 'set', path: ['maxTokens'], value: 32 }])
 })
 
+test('settings warning appears only when saving numeric values will restart an active standalone workbench', () => {
+  const standalone = { ...DEFAULT_PLUGIN_SETTINGS, embedInProviderCards: false }
+  const snapshot = { status: 'ready', value: standalone, writable: true }
+  const draft = settingsDraftFrom(standalone)
+  assert.equal(settingsSaveRestartsWorkbench(snapshot, draft), false, 'unchanged values do not restart the workbench')
+  assert.equal(settingsSaveRestartsWorkbench(snapshot, { ...draft, maxTokens: '32' }), true)
+  assert.equal(settingsSaveRestartsWorkbench(snapshot, { ...draft, timeoutMs: '0' }), false, 'invalid drafts warn when validation reports the error instead')
+  assert.equal(settingsSaveRestartsWorkbench(snapshot, { ...draft, embedInProviderCards: true, maxTokens: '32' }), false, 'leaving standalone mode removes the workbench by an explicit mode change')
+  assert.equal(settingsSaveRestartsWorkbench({ status: 'loading', value: standalone, writable: true }, { ...draft, maxTokens: '32' }), false)
+  assert.equal(settingsSaveRestartsWorkbench({ status: 'ready', value: DEFAULT_PLUGIN_SETTINGS, writable: true }, { ...draft, maxTokens: '32' }), false, 'embedded mode has no standalone workbench to restart')
+})
+
+test('namespace discovery controller publishes bounded failure state and supports listener cleanup and retry', () => {
+  const discovery = createNamespaceDiscoveryController()
+  assert.deepEqual(discovery.getSnapshot(), { status: 'idle' })
+  let notified = 0
+  let retries = 0
+  const unsubscribe = discovery.subscribe(() => { notified += 1 })
+  discovery.setRetry(() => { retries += 1 })
+  discovery.retry()
+  assert.equal(retries, 1)
+  discovery.publish({ status: 'error', message: 'catalog unavailable' })
+  assert.deepEqual(discovery.getSnapshot(), { status: 'error', message: 'catalog unavailable' })
+  assert.equal(notified, 1)
+  unsubscribe()
+  discovery.publish({ status: 'idle' })
+  assert.equal(notified, 1, 'unsubscribed listeners receive no later updates')
+})
+
+test('client state cleanup guards late save results and stale refresh summaries', () => {
+  const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
+  assert.match(source, /const saveRunRef = useRef<number>\(0\)/)
+  assert.match(source, /saveRunRef\.current \+= 1/)
+  assert.equal((source.match(/if \(saveRunRef\.current !== saveRun\) return/g) ?? []).length >= 3, true, 'late save responses and failures are ignored after unmount')
+  assert.match(source, /if \(catalogMembershipChanged\(existing, merged\)\) \{[\s\S]*setResults\(new Map\(\)\)[\s\S]*setPhase\('idle'\)/)
+  assert.match(source, /namespaceDiscovery\.publish\(\{ status: 'error', message \}\)/)
+  assert.match(source, /h\('p', \{ className: 'dmr-notice', role: 'alert' \}, t\('namespaceDiscoveryFailed'/)
+  assert.match(source, /onClick: \(\) => \{ namespaceDiscovery\.retry\(\) \}/)
+  assert.match(source, /restartWarning \? h\('p', \{ className: 'dmr-warning', role: 'status' \}, t\('settingsRestartWarning'\)\) : null/)
+  assert.ok(stylesheet.includes('.dmr-warning {'))
+  assert.match(dictionaries.zh.settingsRestartWarning, /取消正在进行的检测并丢弃未保存结果/)
+  assert.match(dictionaries.en.settingsRestartWarning, /cancels any check in progress, and discards unsaved results/)
+  assert.match(dictionaries.zh.settingsParamsHint, /重启工作台、取消当前检测并丢弃未保存结果/)
+  assert.match(dictionaries.en.settingsParamsHint, /restarts it, cancels the active check, and discards unsaved results/)
+  assert.match(dictionaries.zh.namespaceDiscoveryFailed, /内置入口仍可使用，可重试刷新/)
+  assert.match(dictionaries.en.namespaceDiscoveryFailed, /Built-in entries remain available; you can retry/)
+})
+
 test('settings writes submit one revision-fenced mutation and distinguish accepted, unchanged, rejected, and failed results', async () => {
   const changed = { ...DEFAULT_PLUGIN_SETTINGS, embedInProviderCards: false, collapseInProviderCards: false, maxTokens: 32 }
   const unchangedForm = readySettingsForm({})
@@ -432,6 +481,15 @@ test('probe results check only available models and uncheck every other verdict'
   assert.deepEqual([...availableModelIds(results)], ['a', 'd'])
   assert.deepEqual([...availableModelIds(new Map())], [])
   assert.deepEqual([...availableModelIds(new Map([['a', { status: 'unavailable' }], ['b', { status: 'inconclusive' }], ['c', { status: 'skipped' }]]))], [])
+})
+
+test('catalog membership comparison detects added, removed, and reordered models', () => {
+  const models = (...ids) => ids.map(id => ({ id }))
+  assert.equal(catalogMembershipChanged(models('a', 'b'), models('a', 'b')), false)
+  assert.equal(catalogMembershipChanged(models('a', 'b'), models('a', 'b', 'c')), true)
+  assert.equal(catalogMembershipChanged(models('a', 'b'), models('a')), true)
+  assert.equal(catalogMembershipChanged(models('a', 'b'), models('b', 'a')), true)
+  assert.equal(catalogMembershipChanged(models(), models('a')), true)
 })
 
 test('refreshing merges the full catalog without overwriting tuned metadata or auto-checking restored models', () => {
