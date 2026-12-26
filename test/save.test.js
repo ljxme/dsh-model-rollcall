@@ -142,7 +142,9 @@ test('save rejects empty selections, unknown models, unavailable catalogs, and n
   const descriptors = [{ ns: 'llm-pi-ai', revision: 1, value: { providers: { relay: { models: [] } } } }]
   const settings = fakeSettings(descriptors)
   const llm = fakeLlm([], directory, { relay: [{ id: 'alpha' }] })
-  assert.equal((await saveProviderModels({ llm, settings, providerId: 'relay', modelIds: [] })).code, 'EMPTY_SELECTION')
+  const empty = await saveProviderModels({ llm, settings, providerId: 'relay', modelIds: [] })
+  assert.equal(empty.code, 'EMPTY_SELECTION')
+  assert.match(empty.message, /DSH cannot save an empty model list/)
   assert.equal((await saveProviderModels({ llm, settings, providerId: 'relay', modelIds: ['alpha', 'forged'] })).code, 'MODEL_NOT_AVAILABLE')
   assert.equal((await saveProviderModels({ llm, settings, providerId: 'unknown', modelIds: ['alpha'] })).code, 'MODEL_LIST_UNSUPPORTED')
   const broken = await saveProviderModels({ llm: { ...llm, listModels: async () => { throw new Error('down') } }, settings, providerId: 'relay', modelIds: ['alpha'] })

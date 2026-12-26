@@ -146,7 +146,7 @@ export async function planModelListSave({ llm, settings, providerId, modelIds }:
     }
   }
   const selected = new Set(modelIds)
-  if (selected.size === 0) return { ok: false, code: 'EMPTY_SELECTION', message: 'Select at least one available model before saving.' }
+  if (selected.size === 0) return { ok: false, code: 'EMPTY_SELECTION', message: 'DSH cannot save an empty model list for this provider; check at least one model.' }
   for (const id of selected) {
     if (!known.has(id)) return { ok: false, code: 'MODEL_NOT_AVAILABLE', message: 'A selected model is not in the current catalog for this provider.' }
   }
