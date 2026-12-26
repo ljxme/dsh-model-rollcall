@@ -19,10 +19,10 @@
 
 ```powershell
 # DSH Desktop
-dsh plugin --profile desktop add dsh-model-rollcall@0.4.0
+dsh plugin --profile desktop add dsh-model-rollcall@0.4.1
 
 # dsh web
-dsh plugin --profile web add dsh-model-rollcall@0.4.0
+dsh plugin --profile web add dsh-model-rollcall@0.4.1
 ```
 
 `desktop` 与 `web` 两个 profile 互相独立。安装后重新打开对应入口；如果运行中的 `dsh web` 页面没有立即出现面板，请重启 `dsh web` 或刷新页面。
@@ -32,7 +32,7 @@ dsh plugin --profile web add dsh-model-rollcall@0.4.0
 每个稳定版 [GitHub Release](https://github.com/ljxme/dsh-model-rollcall/releases) 都提供 `dsh-model-rollcall-<version>.tgz` 和 `SHA256SUMS.txt`。安装前请先核对 tarball 的校验和，再通过 DSH 官方插件命令安装：
 
 ```powershell
-$version = "0.4.0"
+$version = "0.4.1"
 $url = "https://github.com/ljxme/dsh-model-rollcall/releases/download/v$version/dsh-model-rollcall-$version.tgz"
 
 dsh plugin --profile desktop add $url   # DSH Desktop
