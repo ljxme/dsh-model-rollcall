@@ -108,17 +108,26 @@ jobs:
             flags+=(--tag next)
           fi
           published="$(npm view "${PACKAGE_NAME}@${VERSION}" version --registry "$REGISTRY" 2>/dev/null || true)"
+          existing=false
           if [[ -n "$published" ]]; then
+            existing=true
             echo "${PACKAGE_NAME}@${VERSION} is already published; verifying registry metadata instead of republishing."
           else
             npm publish "./dist/${TGZ}" --registry "$REGISTRY" "${flags[@]}"
           fi
           for attempt in $(seq 1 36); do
-            if npm view "${PACKAGE_NAME}@${VERSION}" version dist.tarball dist.integrity --registry "$REGISTRY" --json; then
-              exit 0
+            if npm view "${PACKAGE_NAME}@${VERSION}" version dist.tarball dist.integrity --registry "$REGISTRY" --json > dist/npm-metadata.json 2>/dev/null \
+              && npm view "${PACKAGE_NAME}" dist-tags --registry "$REGISTRY" --json > dist/npm-dist-tags.json 2>/dev/null; then
+              if node scripts/verify-npm-publish.mjs "./dist/${TGZ}" "$PACKAGE_NAME" "$VERSION" dist/npm-metadata.json dist/npm-dist-tags.json; then
+                exit 0
+              fi
+              if [[ "$existing" == true ]]; then
+                echo "Existing ${PACKAGE_NAME}@${VERSION} does not match the verified release tarball or expected dist-tag; refusing to report success." >&2
+                exit 1
+              fi
             fi
-            echo "Published ${PACKAGE_NAME}@${VERSION} is not visible yet; retrying registry verification (${attempt}/36)." >&2
+            echo "Published ${PACKAGE_NAME}@${VERSION} is not yet visible with matching metadata; retrying registry verification (${attempt}/36)." >&2
             sleep 5
           done
-          echo "Published ${PACKAGE_NAME}@${VERSION} did not become visible within 180 seconds." >&2
+          echo "Published ${PACKAGE_NAME}@${VERSION} did not match the verified release within 180 seconds." >&2
           exit 1
