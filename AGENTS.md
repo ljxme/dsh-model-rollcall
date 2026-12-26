@@ -70,7 +70,7 @@
    - **PATCH**：仅用于向后兼容的缺陷修复或安全补丁。`1.5.3` 修 Bug 升级为 `1.5.4`。
    - 走向 `1.0.0` 的稳定化预发布严格按 `1.0.0-alpha` → `1.0.0-beta` → `1.0.0-rc1` → `1.0.0-rc2` → `1.0.0` 推进，不跳级、不换序、不重用候选标识。预发布使用 `next` 与 GitHub prerelease；只有最终 `1.0.0` 使用稳定版 `latest`。
    - 用户对某次版本号的明确指令优先于 AI 自行判断；用户后来给出的严格版本规则优于先前指定的版本号。发布元数据已合并但标签和包都尚未发布时若发现递增选错，必须在打标签前停止，经新 PR 纠正版本、发布说明和断言，不将错就错，也不改写任何已发布标签或版本。例如从 `0.3.0` 发布设置页这种兼容新功能必须选择 `0.4.0`，不能因为之前提过 `0.3.1` 就作为补丁发布。
-2. 发布准备单独建分支和 PR。同步检查 `package.json`、`package-lock.json` 顶层与根包版本、两份 README 的精确安装版本与 Release 示例，以及 `test/manifest.test.js`、`test/release.test.js` 的版本/说明断言。不要为新版本手写 `docs/releases/<version>.md`；现有该目录文件是已发布版本的历史档案，保持可读，不把它们恢复为发布必填项。发布准备 PR 应带 `skip-release-notes` 标签，其他已合并 PR 必须带真实类型标签，否则自动生成会落入未分类项或分类错误。
+2. 发布准备单独建分支和 PR。同步检查 `package.json`、`package-lock.json` 顶层与根包版本、两份 README 的精确安装版本与 Release 示例，以及 `test/manifest.test.js`、`test/release.test.js` 的版本/说明断言。不要为新版本手写 `docs/releases/<version>.md`，仓库也不保留这类手写档案。发布准备 PR 应带 `skip-release-notes` 标签，其他已合并 PR 必须带真实类型标签，否则自动生成会落入未分类项或分类错误。
 3. 新版本的 GitHub Release 正文由 GitHub 原生自动生成，工作流使用 `gh release create --generate-notes` 汇总自上一发布以来的合并 PR 与贡献者，`.github/release.yml` 按 `breaking-change`、`enhancement`、`bug`、`accessibility`、`documentation` 顺序分类，其他归入 `"*"`，`skip-release-notes` 等维护标签排除。不要用 `--notes-file` 替代，也不要手写自动生成正文；发布后核对正文非空、分类正确、预期合并 PR 与贡献者齐全，若错误先修 PR 标签和 `.github/release.yml`，不为修正说明而改写已发布标签或重发版本。
 4. 更新检查还要确认构建与发布工作流仍覆盖新增运行时文件、`lib/discover.js` 等生成物已列入发布清单，测试与说明中的测试数量、包内容和实际一致。
 
