@@ -94,7 +94,7 @@ test('release job validates, packs, and creates GitHub Release before calling th
 })
 
 test('tag guard requires v-prefixed SemVer matching package.json without handwritten release notes', () => {
-  assert.equal(pkg.version, '0.4.0')
+  assert.equal(pkg.version, '0.4.1')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0')
   assert.match(pkg.version, /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/)
@@ -165,9 +165,9 @@ test('user READMEs document installation while the developer guide owns release 
   assert.match(zh, /### 通过 GitHub Release/)
   for (const content of [readme, zh]) {
     assert.match(content, /SHA256SUMS\.txt/)
-    assert.match(content, /dsh plugin --profile desktop add dsh-model-rollcall@0\.4\.0/)
-    assert.match(content, /dsh plugin --profile web add dsh-model-rollcall@0\.4\.0/)
-    assert.match(content, /\$version = "0\.4\.0"/)
+    assert.match(content, /dsh plugin --profile desktop add dsh-model-rollcall@0\.4\.1/)
+    assert.match(content, /dsh plugin --profile web add dsh-model-rollcall@0\.4\.1/)
+    assert.match(content, /\$version = "0\.4\.1"/)
     assert.match(content, /dsh plugin --profile desktop add \$url/)
     assert.match(content, /dsh plugin --profile web add \$url/)
     assert.equal(content.includes('CODE_OF_CONDUCT'), false)
