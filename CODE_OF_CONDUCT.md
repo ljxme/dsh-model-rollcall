@@ -1,6 +1,6 @@
 # Code of Conduct and Developer Guide
 
-This document covers project conduct, engineering standards, verification, and release maintenance for `dsh-model-rollcall`. User installation and usage belong in [README.md](README.md).
+This document covers project conduct, engineering standards, verification, and release maintenance for `dsh-model-rollcall`. User installation and usage belong in [README.md](README.md). AI coding agents and maintainers must also follow [AGENTS.md](AGENTS.md) for the required issue-to-release workflow, acceptance gates, and pre-release checks.
 
 ## Code of Conduct
 
@@ -37,6 +37,7 @@ Maintainers may edit or remove content that violates these expectations and may 
 | `test/*.test.js` | Probe classification, configuration, routes, client batching, documentation, and release policy tests. |
 | `locale/*.json`, `assets/icon.svg`, `cordis.patch.yml` | Localized display metadata, original icon, bundle patch row. |
 | `README.md`, `README-zh-CN.md` | User documentation; keep both languages aligned on behavior, limits, configuration, and installation. |
+| `AGENTS.md` | Project-level AI collaboration workflow: search or open issues, PR implementation and acceptance, issue cross-checks, merge closure, post-merge verification, update checks, pre-release checks, and release verification. It links back here for conduct and engineering authority. |
 
 ## Local Development
 
