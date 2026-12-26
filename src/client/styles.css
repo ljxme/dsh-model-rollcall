@@ -34,10 +34,12 @@
 .dmr-help { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 .dmr-modeNote { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }
 .dmr-warning { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }
-.dmr-settingsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; }
-.dmr-settingField { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.dmr-settingField .dmr-input { flex: none; min-width: 0; }
-.dmr-settingLabel { flex: 1 0 auto; color: var(--dsw-alias-label-primary); font-weight: 500; }
+.dmr-settingsGrid { display: flex; flex-direction: column; gap: 12px; }
+.dmr-settingField { display: grid; grid-template-columns: minmax(156px, 0.9fr) minmax(112px, 140px) minmax(0, 2fr); align-items: start; gap: 6px 12px; min-width: 0; padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }
+.dmr-settingField:first-child { padding-top: 0; border-top: none; }
+.dmr-settingField .dmr-input { width: 100%; flex: none; min-width: 0; }
+.dmr-settingLabel { padding-top: 7px; color: var(--dsw-alias-label-primary); font-weight: 500; line-height: 20px; }
+.dmr-settingHelp { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 8px; }
 .dmr-fieldError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
 .dmr-inlineError { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dmr-standaloneSelect { cursor: pointer; }
@@ -105,5 +107,6 @@
   .dmr-modelRow { flex-wrap: wrap; gap: 6px; }
   .dmr-rowStatus { padding-left: 26px; }
   .dmr-count { margin-left: 0; width: 100%; }
-  .dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }
+  .dmr-settingField { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .dmr-settingLabel, .dmr-settingHelp { padding-top: 0; }
 }

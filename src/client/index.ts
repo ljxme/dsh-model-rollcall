@@ -1603,8 +1603,10 @@ function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }: { ctx: Clien
                     'aria-describedby': describedBy,
                     onChange: (event: React.ChangeEvent<HTMLInputElement>) => { updateDraft({ [key]: event.target.value }) },
                   }),
-                  h('p', { id: `dmr-setting-hint-${key}`, className: 'dmr-help' }, t(hint)),
-                  invalid ? h('p', { id: `dmr-setting-error-${key}`, className: 'dmr-fieldError', role: 'alert' }, t('settingsRangeError', { min: limits.min, max: limits.max })) : null,
+                  h('div', { className: 'dmr-settingHelp' },
+                    h('p', { id: `dmr-setting-hint-${key}`, className: 'dmr-help' }, t(hint)),
+                    invalid ? h('p', { id: `dmr-setting-error-${key}`, className: 'dmr-fieldError', role: 'alert' }, t('settingsRangeError', { min: limits.min, max: limits.max })) : null,
+                  ),
                 )
               }),
             ),
