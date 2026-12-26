@@ -38,7 +38,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "check": "npm run typecheck && npm run build && node --check index.js && node --check client.js && node --check lib/config.js && node --check lib/probe.js && node --check lib/catalog.js && node --check lib/discover.js && node --check lib/http.js && node --check lib/routes.js && node --check lib/save.js && node --check lib/host.js",
+    "format": "biome check --write .",
+    "format:check": "biome check --error-on-warnings .",
+    "lint": "biome lint --error-on-warnings .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && node --check index.js && node --check client.js && node --check lib/config.js && node --check lib/probe.js && node --check lib/catalog.js && node --check lib/discover.js && node --check lib/http.js && node --check lib/routes.js && node --check lib/save.js && node --check lib/host.js",
     "pretest": "npm run build",
     "test": "node --test test/*.test.js",
     "prepack": "npm run build"
@@ -61,16 +64,12 @@
       ]
     }
   },
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "deepseek-harness",
-    "models"
-  ],
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "models"],
   "dependencies": {
     "@deepseek-ai/schemastery": "~3.20.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "esbuild": "^0.28.2",

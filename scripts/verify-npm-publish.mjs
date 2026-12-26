@@ -39,7 +39,9 @@ export function verifyPublishedMetadata({ packageName, version, tarball, metadat
 async function main(args) {
   const [tarballPath, packageName, version, metadataPath, tagsPath] = args
   if (!tarballPath || !packageName || !version || !metadataPath || !tagsPath) {
-    console.error('Usage: node scripts/verify-npm-publish.mjs <tarball> <package> <version> <metadata-json> <dist-tags-json>')
+    console.error(
+      'Usage: node scripts/verify-npm-publish.mjs <tarball> <package> <version> <metadata-json> <dist-tags-json>',
+    )
     process.exitCode = 2
     return
   }
@@ -51,7 +53,9 @@ async function main(args) {
     metadata = JSON.parse(await readFile(metadataPath, 'utf8'))
     distTags = JSON.parse(await readFile(tagsPath, 'utf8'))
   } catch (error) {
-    console.error(`Could not read published package evidence: ${error instanceof Error ? error.message : String(error)}`)
+    console.error(
+      `Could not read published package evidence: ${error instanceof Error ? error.message : String(error)}`,
+    )
     process.exitCode = 1
     return
   }
@@ -61,7 +65,9 @@ async function main(args) {
     process.exitCode = 1
     return
   }
-  console.log(`Verified ${packageName}@${version}: dist-tag ${result.expectedTag}, dist.integrity ${result.expectedIntegrity}, ${result.expectedTarball}`)
+  console.log(
+    `Verified ${packageName}@${version}: dist-tag ${result.expectedTag}, dist.integrity ${result.expectedIntegrity}, ${result.expectedTarball}`,
+  )
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,9 +1,9 @@
-import { Config, DEFAULT_CONFIG, type ConfigSource } from './config.js'
+import { type ConfigSource, DEFAULT_CONFIG } from './config.js'
 import { createRouteHandlers, type RouteHandlers, type RouteLlmService } from './routes.js'
 import type { SettingsService } from './save.js'
 
-export { Config } from './config.js'
 export type { Config as RollcallConfig } from './config.js'
+export { Config } from './config.js'
 
 export const name = 'dsh-model-rollcall'
 export const inject = ['llm']
@@ -43,20 +43,20 @@ export interface HostContext {
   llm: RouteLlmService
   fiber?: unknown
   get?(name: string): unknown
-  inject(services: readonly string[], callback: (scope: any) => void): void
+  inject<T>(services: readonly string[], callback: (scope: T) => void): void
 }
 
 export function apply(ctx: HostContext, config: ConfigSource = DEFAULT_CONFIG): void {
   const getSettings = (): SettingsService | undefined => {
     try {
       const service = typeof ctx.get === 'function' ? ctx.get('settings') : undefined
-      return service !== null && typeof service === 'object' ? service as SettingsService : undefined
+      return service !== null && typeof service === 'object' ? (service as SettingsService) : undefined
     } catch {
       return undefined
     }
   }
   const handlers = createRouteHandlers({ llm: ctx.llm, config, settings: getSettings })
-  ctx.inject(['webServer'], (web) => {
+  ctx.inject<WebContext>(['webServer'], web => {
     web.effect(() => {
       const disposers: (() => void)[] = []
       try {
@@ -74,7 +74,7 @@ export function apply(ctx: HostContext, config: ConfigSource = DEFAULT_CONFIG): 
     }, 'dsh-model-rollcall: local routes')
   })
   if (ctx.fiber !== undefined) {
-    ctx.inject(['settings'], (scope: SettingsPresentationContext) => {
+    ctx.inject<SettingsPresentationContext>(['settings'], scope => {
       const settings = scope.settings
       if (typeof settings?.configure !== 'function') return
       scope.effect(() => settings.configure({ auto: false }, ctx.fiber), 'dsh-model-rollcall: custom settings page')

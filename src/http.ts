@@ -23,7 +23,20 @@ export interface RequestWithHeaders extends AsyncIterable<unknown> {
   headers?: Record<string, string | string[] | undefined>
 }
 
-export function sendJson(res: JsonResponse, status: number, payload: unknown, extraHeaders: Record<string, string> = {}): void {
+export function hasControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index)
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
+}
+
+export function sendJson(
+  res: JsonResponse,
+  status: number,
+  payload: unknown,
+  extraHeaders: Record<string, string> = {},
+): void {
   if (res.writableEnded || res.destroyed) return
   const body = JSON.stringify(payload)
   res.writeHead(status, {
@@ -38,7 +51,9 @@ export function sendJson(res: JsonResponse, status: number, payload: unknown, ex
 
 export async function readJsonBody(req: RequestWithHeaders, limit = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
   const rawContentType = req.headers?.['content-type'] ?? ''
-  const contentType = (Array.isArray(rawContentType) ? rawContentType[0] ?? '' : rawContentType).split(';')[0]?.trim().toLowerCase() ?? ''
+  const contentType =
+    (Array.isArray(rawContentType) ? (rawContentType[0] ?? '') : rawContentType).split(';')[0]?.trim().toLowerCase() ??
+    ''
   if (contentType !== 'application/json') {
     throw new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Expected Content-Type: application/json.')
   }
@@ -62,9 +77,7 @@ export async function readJsonBody(req: RequestWithHeaders, limit = MAX_BODY_BYT
   return body as Record<string, unknown>
 }
 
-export type ProbeValidation =
-  | { ok: true; provider: string; model: string }
-  | { ok: false; message: string }
+export type ProbeValidation = { ok: true; provider: string; model: string } | { ok: false; message: string }
 
 export function validateProbeRequest(body: unknown): ProbeValidation {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
@@ -74,7 +87,7 @@ export function validateProbeRequest(body: unknown): ProbeValidation {
   if (typeof provider !== 'string' || typeof model !== 'string') {
     return { ok: false, message: 'Both provider and model must be strings.' }
   }
-  if (/[\u0000-\u001f\u007f]/.test(provider) || /[\u0000-\u001f\u007f]/.test(model)) {
+  if (hasControlCharacters(provider) || hasControlCharacters(model)) {
     return { ok: false, message: 'provider and model must not contain control characters.' }
   }
   const normalizedProvider = provider.trim()
@@ -88,9 +101,7 @@ export function validateProbeRequest(body: unknown): ProbeValidation {
   return { ok: true, provider: normalizedProvider, model: normalizedModel }
 }
 
-export type RefreshValidation =
-  | { ok: true; provider: string }
-  | { ok: false; message: string }
+export type RefreshValidation = { ok: true; provider: string } | { ok: false; message: string }
 
 export function validateRefreshRequest(body: unknown): RefreshValidation {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
@@ -98,7 +109,7 @@ export function validateRefreshRequest(body: unknown): RefreshValidation {
   }
   const { provider } = body as { provider?: unknown }
   if (typeof provider !== 'string') return { ok: false, message: 'provider must be a string.' }
-  if (/[\u0000-\u001f\u007f]/.test(provider)) return { ok: false, message: 'provider must not contain control characters.' }
+  if (hasControlCharacters(provider)) return { ok: false, message: 'provider must not contain control characters.' }
   const normalizedProvider = provider.trim()
   if (normalizedProvider.length === 0 || normalizedProvider.length > 128) {
     return { ok: false, message: 'provider must contain between 1 and 128 characters.' }
@@ -106,9 +117,7 @@ export function validateRefreshRequest(body: unknown): RefreshValidation {
   return { ok: true, provider: normalizedProvider }
 }
 
-export type SaveValidation =
-  | { ok: true; provider: string; models: string[] }
-  | { ok: false; message: string }
+export type SaveValidation = { ok: true; provider: string; models: string[] } | { ok: false; message: string }
 
 export function validateSaveRequest(body: unknown): SaveValidation {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
@@ -118,7 +127,7 @@ export function validateSaveRequest(body: unknown): SaveValidation {
   if (typeof provider !== 'string' || !Array.isArray(models)) {
     return { ok: false, message: 'provider must be a string and models must be an array of strings.' }
   }
-  if (/[\u0000-\u001f\u007f]/.test(provider)) return { ok: false, message: 'provider must not contain control characters.' }
+  if (hasControlCharacters(provider)) return { ok: false, message: 'provider must not contain control characters.' }
   const normalizedProvider = provider.trim()
   if (normalizedProvider.length === 0 || normalizedProvider.length > 128) {
     return { ok: false, message: 'provider must contain between 1 and 128 characters.' }
@@ -128,9 +137,10 @@ export function validateSaveRequest(body: unknown): SaveValidation {
   const seen = new Set<string>()
   for (const model of models) {
     if (typeof model !== 'string') return { ok: false, message: 'Every selected model must be a string.' }
-    if (/[\u0000-\u001f\u007f]/.test(model)) return { ok: false, message: 'Model IDs must not contain control characters.' }
+    if (hasControlCharacters(model)) return { ok: false, message: 'Model IDs must not contain control characters.' }
     const normalized = model.trim()
-    if (normalized.length === 0 || normalized.length > 256) return { ok: false, message: 'Each model ID must contain between 1 and 256 characters.' }
+    if (normalized.length === 0 || normalized.length > 256)
+      return { ok: false, message: 'Each model ID must contain between 1 and 256 characters.' }
     if (!seen.has(normalized)) {
       seen.add(normalized)
       selected.push(normalized)

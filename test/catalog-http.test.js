@@ -1,12 +1,12 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { Readable } from 'node:stream'
+import test from 'node:test'
+import { apply, Config, inject, name, ROUTES } from '../index.js'
 import { isLikelyNonChatModel, readCatalog } from '../lib/catalog.js'
 import { HttpError, MAX_BODY_BYTES, readJsonBody, sendJson, validateProbeRequest } from '../lib/http.js'
-import { createRouteHandlers } from '../lib/routes.js'
 import { EXPECTED_REPLY } from '../lib/probe.js'
-import { ROUTES, Config, apply, inject, name } from '../index.js'
+import { createRouteHandlers } from '../lib/routes.js'
 
 async function waitForWithTimeout(promise, message, timeoutMs = 1_000) {
   let timer
@@ -23,10 +23,29 @@ async function waitForWithTimeout(promise, message, timeoutMs = 1_000) {
 }
 
 test('non-chat heuristic skips obvious embedding and media utility models without hiding multimodal chat models', () => {
-  for (const id of ['text-embedding-3-small', 'qwen3-embedding', 'bge-reranker-v2-m3', 'rerank-v1', 'whisper-1', 'tts-1', 'gpt-4o-mini-tts', 'dall-e-3', 'omni-moderation-latest', 'gemini-2.5-flash-veo']) {
+  for (const id of [
+    'text-embedding-3-small',
+    'qwen3-embedding',
+    'bge-reranker-v2-m3',
+    'rerank-v1',
+    'whisper-1',
+    'tts-1',
+    'gpt-4o-mini-tts',
+    'dall-e-3',
+    'omni-moderation-latest',
+    'gemini-2.5-flash-veo',
+  ]) {
     assert.equal(isLikelyNonChatModel(id), true, id)
   }
-  for (const id of ['gpt-4o', 'gpt-4o-audio-preview', 'gemini-2.5-flash-image-preview', 'deepseek-chat', 'claude-sonnet-4', 'my-embedded-chat', 'llama-3.2-11b-vision-instruct']) {
+  for (const id of [
+    'gpt-4o',
+    'gpt-4o-audio-preview',
+    'gemini-2.5-flash-image-preview',
+    'deepseek-chat',
+    'claude-sonnet-4',
+    'my-embedded-chat',
+    'llama-3.2-11b-vision-instruct',
+  ]) {
     assert.equal(isLikelyNonChatModel(id), false, id)
   }
   assert.equal(isLikelyNonChatModel(null), false)
@@ -47,14 +66,18 @@ test('readCatalog returns deduplicated routable providers, flags non-chat models
           { id: 'text-embedding-3-small', name: 'Embedding' },
         ]
       }
-      if (id === 'broken') throw Object.assign(new Error('catalog failed with Bearer abc.def.ghi'), { code: 'DISCOVERY_FAILED' })
+      if (id === 'broken')
+        throw Object.assign(new Error('catalog failed with Bearer abc.def.ghi'), { code: 'DISCOVERY_FAILED' })
       return []
     },
   }
   const catalog = await readCatalog(llm)
   assert.equal(catalog.length, 3)
   assert.equal(catalog[0].id, 'alpha')
-  assert.deepEqual(catalog[0].models.map(model => model.id), ['alpha-chat', 'text-embedding-3-small'])
+  assert.deepEqual(
+    catalog[0].models.map(model => model.id),
+    ['alpha-chat', 'text-embedding-3-small'],
+  )
   assert.equal(catalog[0].models[0].name, 'Alpha Chat')
   assert.equal(catalog[0].models[0].nonChat, false)
   assert.equal(catalog[0].models[0].description.includes('abcdefghijklmnop'), false)
@@ -77,16 +100,46 @@ test('readJsonBody enforces JSON media type, valid object shape, and a hard byte
     req.headers = { 'content-type': contentType }
     return req
   }
-  assert.deepEqual(await readJsonBody(request([Buffer.from('{"provider":"p",'), Buffer.from('"model":"m"}')])), { provider: 'p', model: 'm' })
-  await assert.rejects(() => readJsonBody(request(['{}'], 'text/plain')), error => error instanceof HttpError && error.status === 415)
-  await assert.rejects(() => readJsonBody(request(['{bad'])), error => error instanceof HttpError && error.status === 400 && error.code === 'INVALID_JSON')
-  await assert.rejects(() => readJsonBody(request(['[]'])), error => error instanceof HttpError && error.status === 400 && error.code === 'INVALID_BODY')
-  await assert.rejects(() => readJsonBody(request([Buffer.alloc(MAX_BODY_BYTES), Buffer.from('x')])), error => error instanceof HttpError && error.status === 413)
+  assert.deepEqual(await readJsonBody(request([Buffer.from('{"provider":"p",'), Buffer.from('"model":"m"}')])), {
+    provider: 'p',
+    model: 'm',
+  })
+  await assert.rejects(
+    () => readJsonBody(request(['{}'], 'text/plain')),
+    error => error instanceof HttpError && error.status === 415,
+  )
+  await assert.rejects(
+    () => readJsonBody(request(['{bad'])),
+    error => error instanceof HttpError && error.status === 400 && error.code === 'INVALID_JSON',
+  )
+  await assert.rejects(
+    () => readJsonBody(request(['[]'])),
+    error => error instanceof HttpError && error.status === 400 && error.code === 'INVALID_BODY',
+  )
+  await assert.rejects(
+    () => readJsonBody(request([Buffer.alloc(MAX_BODY_BYTES), Buffer.from('x')])),
+    error => error instanceof HttpError && error.status === 413,
+  )
 })
 
 test('validateProbeRequest trims identifiers and rejects missing, oversized, or control-character inputs', () => {
-  assert.deepEqual(validateProbeRequest({ provider: ' demo ', model: ' model-x ' }), { ok: true, provider: 'demo', model: 'model-x' })
-  for (const body of [null, [], 'x', { provider: 'p' }, { provider: 1, model: 'm' }, { provider: '', model: 'm' }, { provider: 'p', model: '   ' }, { provider: 'p', model: 'm'.repeat(257) }, { provider: 'p\n', model: 'm' }, { provider: 'p', model: 'm\u0000' }]) {
+  assert.deepEqual(validateProbeRequest({ provider: ' demo ', model: ' model-x ' }), {
+    ok: true,
+    provider: 'demo',
+    model: 'model-x',
+  })
+  for (const body of [
+    null,
+    [],
+    'x',
+    { provider: 'p' },
+    { provider: 1, model: 'm' },
+    { provider: '', model: 'm' },
+    { provider: 'p', model: '   ' },
+    { provider: 'p', model: 'm'.repeat(257) },
+    { provider: 'p\n', model: 'm' },
+    { provider: 'p', model: 'm\u0000' },
+  ]) {
     assert.equal(validateProbeRequest(body).ok, false, JSON.stringify(body))
   }
 })
@@ -116,7 +169,13 @@ function editableDemoSettings() {
   return {
     describe(options) {
       assert.deepEqual(options, { redactSecrets: true })
-      return [{ ns: 'llm-pi-ai', revision: 1, value: { providers: { demo: { models: ['good', 'bad', 'limited'].map(id => ({ id })) } } } }]
+      return [
+        {
+          ns: 'llm-pi-ai',
+          revision: 1,
+          value: { providers: { demo: { models: ['good', 'bad', 'limited'].map(id => ({ id })) } } },
+        },
+      ]
     },
   }
 }
@@ -129,29 +188,51 @@ function fakeLlm() {
     listConfigurableProviders: () => demoDirectory(),
     async listModels(id) {
       if (id !== 'demo') throw new Error('unknown provider')
-      return [{ id: 'good', name: 'Good' }, { id: 'bad', name: 'Bad' }, { id: 'limited', name: 'Limited' }]
+      return [
+        { id: 'good', name: 'Good' },
+        { id: 'bad', name: 'Bad' },
+        { id: 'limited', name: 'Limited' },
+      ]
     },
     stream(options) {
       calls.push(options)
-      const events = options.model === 'good'
-        ? [
-          { type: 'usage', usage: { inputTokens: 5, outputTokens: 1, totalTokens: 6 } },
-          { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
-          { type: 'finish', reason: { kind: 'stop' } },
-        ]
-        : [{ type: 'finish', reason: { kind: 'error', failure: options.model === 'bad' ? { code: 'UNKNOWN_MODEL', message: 'model vanished' } : { code: 'QUOTA', message: 'insufficient balance' } } }]
-      return (async function* () { for (const event of events) yield event })()
+      const events =
+        options.model === 'good'
+          ? [
+              { type: 'usage', usage: { inputTokens: 5, outputTokens: 1, totalTokens: 6 } },
+              { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
+              { type: 'finish', reason: { kind: 'stop' } },
+            ]
+          : [
+              {
+                type: 'finish',
+                reason: {
+                  kind: 'error',
+                  failure:
+                    options.model === 'bad'
+                      ? { code: 'UNKNOWN_MODEL', message: 'model vanished' }
+                      : { code: 'QUOTA', message: 'insufficient balance' },
+                },
+              },
+            ]
+      return (async function* () {
+        for (const event of events) yield event
+      })()
     },
   }
 }
 
 async function postJson(url, body, headers = {}) {
-  return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) })
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
 }
 
 test('catalog route returns a non-cacheable, sanitized model catalog for GET only', async () => {
   const routes = createRouteHandlers({ llm: fakeLlm(), settings: () => editableDemoSettings() })
-  await withServer(routes.catalog, async (origin) => {
+  await withServer(routes.catalog, async origin => {
     const response = await fetch(`${origin}/catalog`)
     assert.equal(response.status, 200)
     assert.match(response.headers.get('content-type'), /^application\/json; charset=utf-8/)
@@ -161,7 +242,10 @@ test('catalog route returns a non-cacheable, sanitized model catalog for GET onl
     assert.equal(payload.ok, true)
     assert.equal(payload.providers[0].savable, true)
     assert.equal(payload.providers[0].namespace, 'llm-pi-ai')
-    assert.deepEqual(payload.providers[0].models.map(model => model.id), ['good', 'bad', 'limited'])
+    assert.deepEqual(
+      payload.providers[0].models.map(model => model.id),
+      ['good', 'bad', 'limited'],
+    )
     const wrongMethod = await postJson(`${origin}/catalog`, {})
     assert.equal(wrongMethod.status, 405)
     assert.equal(wrongMethod.headers.get('allow'), 'GET')
@@ -195,22 +279,32 @@ test('catalog and probe stay within providers whose model list is editable in DS
   const settings = {
     describe: () => [
       { ns: 'include:llm-pi-ai', revision: 1, value: { providers: { editable: { models: [] } } } },
-      { ns: 'include:dsh-connect-workbuddy', revision: 1, value: { regions: { cn: { enabledModelIds: ['workbuddy-model'] } } } },
+      {
+        ns: 'include:dsh-connect-workbuddy',
+        revision: 1,
+        value: { regions: { cn: { enabledModelIds: ['workbuddy-model'] } } },
+      },
       { ns: 'include:llm-deepseek-account', revision: 1, value: { modelOverrides: {} } },
     ],
   }
   const routes = createRouteHandlers({ llm, settings: () => settings })
-  await withServer(routes.catalog, async (origin) => {
+  await withServer(routes.catalog, async origin => {
     const response = await fetch(`${origin}/catalog`)
     assert.equal(response.status, 200)
     const payload = await response.json()
-    assert.deepEqual(payload.providers.map(provider => provider.id), ['editable'])
+    assert.deepEqual(
+      payload.providers.map(provider => provider.id),
+      ['editable'],
+    )
     assert.equal(payload.providers[0].savable, true)
     assert.equal(payload.providers[0].namespace, 'include:llm-pi-ai')
-    assert.deepEqual(payload.providers[0].models.map(model => model.id), ['editable-model'])
+    assert.deepEqual(
+      payload.providers[0].models.map(model => model.id),
+      ['editable-model'],
+    )
     assert.deepEqual(listed, ['editable'], 'managed catalogs are never read')
   })
-  await withServer(routes.probe, async (origin) => {
+  await withServer(routes.probe, async origin => {
     for (const provider of ['workbuddy', 'account']) {
       const response = await postJson(`${origin}/probe`, { provider, model: `${provider}-model` })
       assert.equal(response.status, 409)
@@ -219,11 +313,11 @@ test('catalog and probe stay within providers whose model list is editable in DS
     assert.deepEqual(streams, [], 'managed providers are never probed')
   })
   const noSettings = createRouteHandlers({ llm, settings: () => undefined })
-  await withServer(noSettings.catalog, async (origin) => {
+  await withServer(noSettings.catalog, async origin => {
     const payload = await (await fetch(`${origin}/catalog`)).json()
     assert.deepEqual(payload.providers, [])
   })
-  await withServer(noSettings.probe, async (origin) => {
+  await withServer(noSettings.probe, async origin => {
     const response = await postJson(`${origin}/probe`, { provider: 'editable', model: 'editable-model' })
     assert.equal(response.status, 409)
     assert.equal((await response.json()).error.code, 'PROVIDER_NOT_EDITABLE')
@@ -233,14 +327,22 @@ test('catalog and probe stay within providers whose model list is editable in DS
 
 test('probe route validates method, media type, JSON, and field shapes before touching the provider', async () => {
   const llm = fakeLlm()
-  const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { sleep: async () => {} } })
-  await withServer(routes.probe, async (origin) => {
+  const routes = createRouteHandlers({
+    llm,
+    settings: () => editableDemoSettings(),
+    probeOptions: { sleep: async () => {} },
+  })
+  await withServer(routes.probe, async origin => {
     const wrongMethod = await fetch(`${origin}/probe`)
     assert.equal(wrongMethod.status, 405)
     assert.equal(wrongMethod.headers.get('allow'), 'POST')
     assert.equal((await wrongMethod.json()).error.code, 'METHOD_NOT_ALLOWED')
 
-    const wrongType = await fetch(`${origin}/probe`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: '{}' })
+    const wrongType = await fetch(`${origin}/probe`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: '{}',
+    })
     assert.equal(wrongType.status, 415)
     assert.equal((await wrongType.json()).error.code, 'UNSUPPORTED_MEDIA_TYPE')
 
@@ -263,7 +365,7 @@ test('probe route validates method, media type, JSON, and field shapes before to
 test('probe route returns an available verdict with latency, usage, and no secret material', async () => {
   const llm = fakeLlm()
   const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { maxTokens: 7 } })
-  await withServer(routes.probe, async (origin) => {
+  await withServer(routes.probe, async origin => {
     const response = await postJson(`${origin}/probe`, { provider: 'demo', model: 'good' })
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('cache-control'), 'no-store')
@@ -289,44 +391,67 @@ test('validated deployment Config drives catalog limits and Host probe parameter
   const llm = fakeLlm()
   const config = Config({ maxTokens: 9, concurrency: 5, timeoutMs: 5_000 })
   const routes = createRouteHandlers({ llm, config, settings: () => editableDemoSettings() })
-  await withServer(async (req, res) => {
-    if (req.url === '/catalog') return routes.catalog(req, res)
-    return routes.probe(req, res)
-  }, async (origin) => {
-    const catalog = await (await fetch(`${origin}/catalog`)).json()
-    assert.deepEqual(catalog.limits, { concurrency: 5, maxTokens: 9, timeoutMs: 5_000 })
-    const probe = await (await postJson(`${origin}/probe`, { provider: 'demo', model: 'good' })).json()
-    assert.equal(probe.status, 'available')
-    assert.equal(llm.calls.length, 1)
-    assert.equal(llm.calls[0].maxTokens, 9)
-  })
+  await withServer(
+    async (req, res) => {
+      if (req.url === '/catalog') return routes.catalog(req, res)
+      return routes.probe(req, res)
+    },
+    async origin => {
+      const catalog = await (await fetch(`${origin}/catalog`)).json()
+      assert.deepEqual(catalog.limits, { concurrency: 5, maxTokens: 9, timeoutMs: 5_000 })
+      const probe = await (await postJson(`${origin}/probe`, { provider: 'demo', model: 'good' })).json()
+      assert.equal(probe.status, 'available')
+      assert.equal(llm.calls.length, 1)
+      assert.equal(llm.calls[0].maxTokens, 9)
+    },
+  )
 })
 
 test('live volatile Config updates drive later catalog limits and probe requests without rebuilding routes', async () => {
   const llm = fakeLlm()
-  const values = { timeoutMs: 30_000, retryDelayMs: 750, maxTokens: 16, concurrency: 3, embedInProviderCards: true, collapseInProviderCards: true }
+  const values = {
+    timeoutMs: 30_000,
+    retryDelayMs: 750,
+    maxTokens: 16,
+    concurrency: 3,
+    embedInProviderCards: true,
+    collapseInProviderCards: true,
+  }
   const live = Object.fromEntries(Object.keys(values).map(key => [key, { get: () => values[key] }]))
   const routes = createRouteHandlers({ llm, config: live, settings: () => editableDemoSettings() })
-  await withServer(async (req, res) => {
-    if (req.url === '/catalog') return routes.catalog(req, res)
-    return routes.probe(req, res)
-  }, async (origin) => {
-    const first = await (await fetch(`${origin}/catalog`)).json()
-    assert.deepEqual(first.limits, { concurrency: 3, maxTokens: 16, timeoutMs: 30_000 })
-    Object.assign(values, { timeoutMs: 5_000, retryDelayMs: 0, maxTokens: 41, concurrency: 9, embedInProviderCards: false })
-    const second = await (await fetch(`${origin}/catalog`)).json()
-    assert.deepEqual(second.limits, { concurrency: 9, maxTokens: 41, timeoutMs: 5_000 })
-    const probe = await (await postJson(`${origin}/probe`, { provider: 'demo', model: 'good' })).json()
-    assert.equal(probe.status, 'available')
-    assert.equal(llm.calls.length, 1)
-    assert.equal(llm.calls[0].maxTokens, 41)
-  })
+  await withServer(
+    async (req, res) => {
+      if (req.url === '/catalog') return routes.catalog(req, res)
+      return routes.probe(req, res)
+    },
+    async origin => {
+      const first = await (await fetch(`${origin}/catalog`)).json()
+      assert.deepEqual(first.limits, { concurrency: 3, maxTokens: 16, timeoutMs: 30_000 })
+      Object.assign(values, {
+        timeoutMs: 5_000,
+        retryDelayMs: 0,
+        maxTokens: 41,
+        concurrency: 9,
+        embedInProviderCards: false,
+      })
+      const second = await (await fetch(`${origin}/catalog`)).json()
+      assert.deepEqual(second.limits, { concurrency: 9, maxTokens: 41, timeoutMs: 5_000 })
+      const probe = await (await postJson(`${origin}/probe`, { provider: 'demo', model: 'good' })).json()
+      assert.equal(probe.status, 'available')
+      assert.equal(llm.calls.length, 1)
+      assert.equal(llm.calls[0].maxTokens, 41)
+    },
+  )
 })
 
 test('probe route reports model-specific and provider-wide failures as ordinary verdicts', async () => {
   const llm = fakeLlm()
-  const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { sleep: async () => {} } })
-  await withServer(routes.probe, async (origin) => {
+  const routes = createRouteHandlers({
+    llm,
+    settings: () => editableDemoSettings(),
+    probeOptions: { sleep: async () => {} },
+  })
+  await withServer(routes.probe, async origin => {
     const bad = await postJson(`${origin}/probe`, { provider: 'demo', model: 'bad' })
     assert.equal(bad.status, 200)
     const badPayload = await bad.json()
@@ -349,8 +474,12 @@ test('closing the HTTP response cancels the upstream probe signal', async () => 
   let upstreamSignal
   let startedResolve
   let abortedResolve
-  const started = new Promise(resolve => { startedResolve = resolve })
-  const aborted = new Promise(resolve => { abortedResolve = resolve })
+  const started = new Promise(resolve => {
+    startedResolve = resolve
+  })
+  const aborted = new Promise(resolve => {
+    abortedResolve = resolve
+  })
   const llm = {
     listProviders: () => [{ id: 'demo', name: 'Demo' }],
     listConfigurableProviders: () => demoDirectory(),
@@ -358,17 +487,25 @@ test('closing the HTTP response cancels the upstream probe signal', async () => 
       upstreamSignal = options.signal
       startedResolve()
       return (async function* () {
-        await new Promise((resolve, reject) => {
-          options.signal.addEventListener('abort', () => {
-            abortedResolve()
-            reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
-          }, { once: true })
+        await new Promise((_resolve, reject) => {
+          options.signal.addEventListener(
+            'abort',
+            () => {
+              abortedResolve()
+              reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+            },
+            { once: true },
+          )
         })
       })()
     },
   }
-  const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { timeoutMs: 5000, sleep: async () => {} } })
-  await withServer(routes.probe, async (origin) => {
+  const routes = createRouteHandlers({
+    llm,
+    settings: () => editableDemoSettings(),
+    probeOptions: { timeoutMs: 5000, sleep: async () => {} },
+  })
+  await withServer(routes.probe, async origin => {
     const controller = new AbortController()
     const pending = fetch(`${origin}/probe`, {
       method: 'POST',
@@ -388,7 +525,13 @@ test('closing the HTTP response cancels the upstream probe signal', async () => 
 
 test('sendJson is a no-op once a response is already ended or destroyed', () => {
   let touched = false
-  const res = { writableEnded: true, destroyed: false, writeHead() { touched = true } }
+  const res = {
+    writableEnded: true,
+    destroyed: false,
+    writeHead() {
+      touched = true
+    },
+  }
   sendJson(res, 200, { ok: true })
   assert.equal(touched, false)
 })
@@ -410,31 +553,52 @@ test('save route persists checked models through Settings with revision and retu
   }
   const llm = { ...base, listConfigurableProviders: () => directory }
   const routes = createRouteHandlers({ llm, settings: () => settings })
-  await withServer(async (req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname
-    return path === ROUTES.probe ? routes.probe(req, res) : routes.save(req, res)
-  }, async (origin) => {
-    await withServer(routes.catalog, async (catalogOrigin) => {
-      const catalog = await (await fetch(`${catalogOrigin}/catalog`)).json()
-      assert.equal(catalog.providers[0].savable, true)
-    })
-    assert.equal((await fetch(`${origin}/save`)).status, 405)
-    assert.equal((await postJson(`${origin}/save`, { provider: 'demo', models: ['good', 'not-in-catalog'] })).status, 400)
-    assert.equal((await postJson(`${origin}/save`, { provider: 'demo', models: [] })).status, 400)
-    const saved = await postJson(`${origin}/save`, { provider: 'demo', models: ['good', 'good'] })
-    assert.equal(saved.status, 200)
-    assert.equal(saved.headers.get('cache-control'), 'no-store')
-    assert.deepEqual(await saved.json(), { ok: true, provider: 'demo', namespace: 'llm-pi-ai', models: ['good'], count: 1 })
-    assert.deepEqual(mutations, [{ ns: 'llm-pi-ai', expectedRevision: 12, operations: [{ op: 'set', path: ['providers', 'demo', 'models'], value: [{ id: 'good' }] }] }])
-    const conflict = await postJson(`${origin}/save`, { provider: 'demo', models: ['good'] })
-    assert.equal(conflict.status, 409)
-    assert.equal((await conflict.json()).error.code, 'SETTINGS_CONFLICT')
-    const unsupported = createRouteHandlers({ llm: { ...base, listConfigurableProviders: () => [] }, settings: () => settings })
-    await withServer(unsupported.catalog, async (catalogOrigin) => {
-      const catalog = await (await fetch(`${catalogOrigin}/catalog`)).json()
-      assert.deepEqual(catalog.providers, [])
-    })
-  })
+  await withServer(
+    async (req, res) => {
+      const path = new URL(req.url, 'http://localhost').pathname
+      return path === ROUTES.probe ? routes.probe(req, res) : routes.save(req, res)
+    },
+    async origin => {
+      await withServer(routes.catalog, async catalogOrigin => {
+        const catalog = await (await fetch(`${catalogOrigin}/catalog`)).json()
+        assert.equal(catalog.providers[0].savable, true)
+      })
+      assert.equal((await fetch(`${origin}/save`)).status, 405)
+      assert.equal(
+        (await postJson(`${origin}/save`, { provider: 'demo', models: ['good', 'not-in-catalog'] })).status,
+        400,
+      )
+      assert.equal((await postJson(`${origin}/save`, { provider: 'demo', models: [] })).status, 400)
+      const saved = await postJson(`${origin}/save`, { provider: 'demo', models: ['good', 'good'] })
+      assert.equal(saved.status, 200)
+      assert.equal(saved.headers.get('cache-control'), 'no-store')
+      assert.deepEqual(await saved.json(), {
+        ok: true,
+        provider: 'demo',
+        namespace: 'llm-pi-ai',
+        models: ['good'],
+        count: 1,
+      })
+      assert.deepEqual(mutations, [
+        {
+          ns: 'llm-pi-ai',
+          expectedRevision: 12,
+          operations: [{ op: 'set', path: ['providers', 'demo', 'models'], value: [{ id: 'good' }] }],
+        },
+      ])
+      const conflict = await postJson(`${origin}/save`, { provider: 'demo', models: ['good'] })
+      assert.equal(conflict.status, 409)
+      assert.equal((await conflict.json()).error.code, 'SETTINGS_CONFLICT')
+      const unsupported = createRouteHandlers({
+        llm: { ...base, listConfigurableProviders: () => [] },
+        settings: () => settings,
+      })
+      await withServer(unsupported.catalog, async catalogOrigin => {
+        const catalog = await (await fetch(`${catalogOrigin}/catalog`)).json()
+        assert.deepEqual(catalog.providers, [])
+      })
+    },
+  )
 })
 
 test('Host entry registers catalog, probe, refresh, and save routes on webServer and disposes them in reverse order', () => {
@@ -461,10 +625,14 @@ test('Host entry registers catalog, probe, refresh, and save routes on webServer
           settings: {
             configure(presentation, instance) {
               presentationConfigured = { presentation, instance }
-              return () => { presentationDisposed = true }
+              return () => {
+                presentationDisposed = true
+              }
             },
           },
-          effect(factory) { disposePresentation = factory() },
+          effect(factory) {
+            disposePresentation = factory()
+          },
         })
         return
       }
@@ -473,7 +641,9 @@ test('Host entry registers catalog, probe, refresh, and save routes on webServer
         webServer: {
           register(route) {
             registrations.push(route)
-            return () => { route.disposed = true }
+            return () => {
+              route.disposed = true
+            }
           },
         },
         effect(factory) {
@@ -483,13 +653,27 @@ test('Host entry registers catalog, probe, refresh, and save routes on webServer
     },
   }
   apply(ctx)
-  assert.deepEqual(registrations.map(route => [route.kind, route.path]), [['exact', ROUTES.catalog], ['exact', ROUTES.probe], ['exact', ROUTES.refresh], ['exact', ROUTES.save]])
-  assert.equal(registrations.every(route => typeof route.handler === 'function'), true)
+  assert.deepEqual(
+    registrations.map(route => [route.kind, route.path]),
+    [
+      ['exact', ROUTES.catalog],
+      ['exact', ROUTES.probe],
+      ['exact', ROUTES.refresh],
+      ['exact', ROUTES.save],
+    ],
+  )
+  assert.equal(
+    registrations.every(route => typeof route.handler === 'function'),
+    true,
+  )
   assert.equal(typeof disposeEffect, 'function')
   assert.deepEqual(presentationConfigured, { presentation: { auto: false }, instance: owner })
   assert.equal(typeof disposePresentation, 'function')
   disposeEffect()
-  assert.equal(registrations.every(route => route.disposed === true), true)
+  assert.equal(
+    registrations.every(route => route.disposed === true),
+    true,
+  )
   disposePresentation()
   assert.equal(presentationDisposed, true)
 })
@@ -504,12 +688,23 @@ test('Host entry resolves optional settings at request time and reports saves un
       return undefined
     },
     inject(_names, callback) {
-      callback({ webServer: { register(route) { (registrations ??= new Map()).set(route.path, route); return () => {} } }, effect(factory) { factory() } })
+      callback({
+        webServer: {
+          register(route) {
+            if (registrations === undefined) registrations = new Map()
+            registrations.set(route.path, route)
+            return () => {}
+          },
+        },
+        effect(factory) {
+          factory()
+        },
+      })
     },
   }
   apply(ctx)
   const save = registrations.get(ROUTES.save)
-  await withServer(save.handler, async (origin) => {
+  await withServer(save.handler, async origin => {
     const response = await postJson(`${origin}${ROUTES.save}`, { provider: 'demo', models: ['good'] })
     assert.equal(response.status, 503)
     assert.equal((await response.json()).error.code, 'SETTINGS_UNAVAILABLE')

@@ -43,11 +43,11 @@ __export(index_exports, {
 module.exports = __toCommonJS(index_exports);
 var React = __toESM(require("react"), 1);
 
-// src/client/styles.css
-var styles_default = ".dmr-card {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-card *, .dmr-card *::before, .dmr-card *::after { box-sizing: border-box; }\n.dmr-embedBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; width: 100%; margin-top: 12px; padding: 10px 12px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 12px; font: inherit; font-size: 13px; line-height: 20px; }\n.dmr-embedTitle { font-weight: 500; }\n.dmr-embedHint { flex: 1 1 180px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }\n.dmr-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.dmr-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.dmr-intro { margin: 0; color: var(--dsw-alias-label-secondary); }\n.dmr-scope { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-input { width: 100%; height: 34px; padding: 0 10px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; accent-color: var(--dsw-alias-brand-primary); flex: 1 1 180px; min-width: 120px; }\n.dmr-settingsPage { display: flex; flex-direction: column; gap: 14px; width: 100%; color: var(--dsw-alias-label-primary); }\n.dmr-settingsForm { display: flex; flex-direction: column; gap: 14px; }\n.dmr-fieldset { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 12px 14px; border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 10px; }\n.dmr-legend { padding: 0 4px; color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-toggleRow { display: inline-flex; align-items: center; gap: 10px; width: fit-content; cursor: pointer; }\n.dmr-toggleRow .dmr-check { margin: 0; }\n.dmr-toggleLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-help { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modeNote { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-warning { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-settingsGrid { display: flex; flex-direction: column; gap: 12px; }\n.dmr-settingField { display: grid; grid-template-columns: minmax(156px, 0.9fr) minmax(112px, 140px) minmax(0, 2fr); align-items: start; gap: 6px 12px; min-width: 0; padding-top: 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }\n.dmr-settingField:first-child { padding-top: 0; border-top: none; }\n.dmr-settingField .dmr-input { width: 100%; flex: none; min-width: 0; }\n.dmr-settingLabel { padding-top: 7px; color: var(--dsw-alias-label-primary); font-weight: 500; line-height: 20px; }\n.dmr-settingHelp { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 8px; }\n.dmr-fieldError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }\n.dmr-inlineError { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-standaloneSelect { cursor: pointer; }\n.dmr-standaloneSelect:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:focus-visible, .dmr-btn:focus-visible, .dmr-check:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:disabled { opacity: 0.55; cursor: default; }\n.dmr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 34px; padding: 0 13px; color: var(--dsw-alias-label-primary); background: transparent; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }\n@media (hover: hover) {\n  .dmr-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }\n  .dmr-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }\n}\n.dmr-btn:disabled { opacity: 0.5; cursor: default; }\n.dmr-btn--small { height: 30px; padding: 0 10px; font-size: 12px; }\n.dmr-btn--primary { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }\n@media (pointer: coarse) {\n  .dmr-input { font-size: 16px; }\n}\n.dmr-message { margin: 0; padding: 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-message--error { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); }\n.dmr-message--success { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent); }\n.dmr-saveHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modelToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-count { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-modelList { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-modelRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }\n.dmr-modelRow:first-child { border-top: none; }\n.dmr-modelLabel { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto; cursor: pointer; }\n.dmr-check { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }\n.dmr-check:disabled { cursor: default; }\n.dmr-modelText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n.dmr-modelIdentity { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }\n.dmr-modelId { min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.dmr-modelName { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }\n.dmr-modelDescription { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }\n.dmr-tag { padding: 0 6px; color: var(--dsw-alias-label-secondary); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; font-size: 11px; line-height: 17px; white-space: nowrap; }\n.dmr-resultDetail { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }\n.dmr-latency { font-weight: 500; }\n.dmr-latency--fast { color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 60%, var(--dsw-alias-label-primary)); }\n.dmr-latency--medium { color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 60%, var(--dsw-alias-label-primary)); }\n.dmr-latency--slow { color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 60%, var(--dsw-alias-label-primary)); }\n.dmr-resultCode { color: var(--dsw-alias-label-secondary); font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; }\n.dmr-rowStatus { flex: none; padding-top: 1px; }\n.dmr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; color: var(--dsw-alias-label-secondary); border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }\n.dmr-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n.dmr-tone--available { color: var(--dsw-alias-state-success-primary); }\n.dmr-tone--unavailable { color: var(--dsw-alias-state-error-primary); }\n.dmr-tone--inconclusive { color: var(--dsw-alias-state-warn-primary); }\n.dmr-tone--running { color: var(--dsw-alias-brand-primary); }\n.dmr-tone--running .dmr-dot { animation: dmr-pulse 1.1s ease-in-out infinite; }\n.dmr-tone--queued, .dmr-tone--skipped, .dmr-tone--unselected { color: var(--dsw-alias-label-secondary); }\n@keyframes dmr-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (prefers-reduced-motion: reduce) { .dmr-tone--running .dmr-dot { animation: none; } }\n.dmr-noMatches { padding: 14px 12px; color: var(--dsw-alias-label-secondary); text-align: center; }\n.dmr-notice { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-progressWrap { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 140px; }\n.dmr-progress { flex: 1 1 auto; height: 6px; accent-color: var(--dsw-alias-brand-primary); }\n.dmr-progressText { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 2px; font-size: 12px; line-height: 18px; }\n.dmr-summaryTitle { color: var(--dsw-alias-label-secondary); font-weight: 500; }\n.dmr-summaryItem { font-weight: 500; }\n.dmr-cost { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n@media (max-width: 560px) {\n  .dmr-card { padding: 16px; }\n  .dmr-modelRow { flex-wrap: wrap; gap: 6px; }\n  .dmr-rowStatus { padding-left: 26px; }\n  .dmr-count { margin-left: 0; width: 100%; }\n  .dmr-settingField { grid-template-columns: minmax(0, 1fr); gap: 6px; }\n  .dmr-settingLabel, .dmr-settingHelp { padding-top: 0; }\n}\n";
-
 // assets/icon.svg
 var icon_default = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">\n  <rect x="1.75" y="1.75" width="32.5" height="32.5" rx="8.25" fill="#000000" stroke="#FFFFFF" stroke-width="1.5"/>\n  <path d="M11 18.5 15.5 23 25.5 13" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>\n';
+
+// src/client/styles.css
+var styles_default = ".dmr-card {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-card *,\n.dmr-card *::before,\n.dmr-card *::after {\n  box-sizing: border-box;\n}\n.dmr-embedBar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-embedTitle {\n  font-weight: 500;\n}\n.dmr-embedHint {\n  flex: 1 1 180px;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-header {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dmr-heading {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n.dmr-title {\n  margin: 0;\n  font-size: 16px;\n  line-height: 24px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-intro {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.dmr-scope {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-input {\n  width: 100%;\n  height: 34px;\n  padding: 0 10px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  font: inherit;\n  accent-color: var(--dsw-alias-brand-primary);\n  flex: 1 1 180px;\n  min-width: 120px;\n}\n.dmr-settingsPage {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-settingsForm {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n.dmr-fieldset {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  margin: 0;\n  padding: 12px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dmr-legend {\n  padding: 0 4px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n.dmr-toggleRow {\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  width: fit-content;\n  cursor: pointer;\n}\n.dmr-toggleRow .dmr-check {\n  margin: 0;\n}\n.dmr-toggleLabel {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n.dmr-help {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-modeNote {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-warning {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-state-warn-primary);\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);\n  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, transparent);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-settingsGrid {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n.dmr-settingField {\n  display: grid;\n  grid-template-columns: minmax(156px, 0.9fr) minmax(112px, 140px) minmax(0, 2fr);\n  align-items: start;\n  gap: 6px 12px;\n  min-width: 0;\n  padding-top: 12px;\n  border-top: 0.5px solid var(--dsw-alias-border-l1);\n}\n.dmr-settingField:first-child {\n  padding-top: 0;\n  border-top: none;\n}\n.dmr-settingField .dmr-input {\n  width: 100%;\n  flex: none;\n  min-width: 0;\n}\n.dmr-settingLabel {\n  padding-top: 7px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n  line-height: 20px;\n}\n.dmr-settingHelp {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  padding-top: 8px;\n}\n.dmr-fieldError {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-inlineError {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-standaloneSelect {\n  cursor: pointer;\n}\n.dmr-standaloneSelect:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dmr-input:focus-visible,\n.dmr-btn:focus-visible,\n.dmr-check:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dmr-input:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dmr-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  flex: none;\n  height: 34px;\n  padding: 0 13px;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  font: inherit;\n  font-weight: 500;\n  white-space: nowrap;\n  cursor: pointer;\n}\n@media (hover: hover) {\n  .dmr-btn:hover:not(:disabled) {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n  .dmr-btn--primary:hover:not(:disabled) {\n    background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);\n  }\n}\n.dmr-btn:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.dmr-btn--small {\n  height: 30px;\n  padding: 0 10px;\n  font-size: 12px;\n}\n.dmr-btn--primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n@media (pointer: coarse) {\n  .dmr-input {\n    font-size: 16px;\n  }\n}\n.dmr-message {\n  margin: 0;\n  padding: 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dmr-message--error {\n  color: var(--dsw-alias-state-error-primary);\n  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent);\n}\n.dmr-message--success {\n  color: var(--dsw-alias-state-success-primary);\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent);\n}\n.dmr-saveHint {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-modelToolbar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-count {\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.dmr-modelList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  max-height: 340px;\n  overflow-y: auto;\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dmr-modelRow {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 9px 12px;\n  border-top: 0.5px solid var(--dsw-alias-border-l1);\n}\n.dmr-modelRow:first-child {\n  border-top: none;\n}\n.dmr-modelLabel {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  min-width: 0;\n  flex: 1 1 auto;\n  cursor: pointer;\n}\n.dmr-check {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  margin: 2px 0 0;\n  accent-color: var(--dsw-alias-brand-primary);\n  cursor: pointer;\n}\n.dmr-check:disabled {\n  cursor: default;\n}\n.dmr-modelText {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n.dmr-modelIdentity {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 8px;\n  min-width: 0;\n}\n.dmr-modelId {\n  min-width: 0;\n  overflow-wrap: anywhere;\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;\n  font-size: 12px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-modelName {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 20px;\n  overflow-wrap: anywhere;\n}\n.dmr-modelDescription {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n.dmr-tag {\n  padding: 0 6px;\n  color: var(--dsw-alias-label-secondary);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  font-size: 11px;\n  line-height: 17px;\n  white-space: nowrap;\n}\n.dmr-resultDetail {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n.dmr-latency {\n  font-weight: 500;\n}\n.dmr-latency--fast {\n  color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-latency--medium {\n  color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-latency--slow {\n  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-resultCode {\n  color: var(--dsw-alias-label-secondary);\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;\n}\n.dmr-rowStatus {\n  flex: none;\n  padding-top: 1px;\n}\n.dmr-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  padding: 1px 8px;\n  color: var(--dsw-alias-label-secondary);\n  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);\n  border-radius: 999px;\n  background: color-mix(in srgb, currentColor 8%, transparent);\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 500;\n  white-space: nowrap;\n}\n.dmr-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dmr-tone--available {\n  color: var(--dsw-alias-state-success-primary);\n}\n.dmr-tone--unavailable {\n  color: var(--dsw-alias-state-error-primary);\n}\n.dmr-tone--inconclusive {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.dmr-tone--running {\n  color: var(--dsw-alias-brand-primary);\n}\n.dmr-tone--running .dmr-dot {\n  animation: dmr-pulse 1.1s ease-in-out infinite;\n}\n.dmr-tone--queued,\n.dmr-tone--skipped,\n.dmr-tone--unselected {\n  color: var(--dsw-alias-label-secondary);\n}\n@keyframes dmr-pulse {\n  0%,\n  100% {\n    opacity: 0.35;\n  }\n  50% {\n    opacity: 1;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dmr-tone--running .dmr-dot {\n    animation: none;\n  }\n}\n.dmr-noMatches {\n  padding: 14px 12px;\n  color: var(--dsw-alias-label-secondary);\n  text-align: center;\n}\n.dmr-notice {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);\n  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-progressWrap {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 1 1 180px;\n  min-width: 140px;\n}\n.dmr-progress {\n  flex: 1 1 auto;\n  height: 6px;\n  accent-color: var(--dsw-alias-brand-primary);\n}\n.dmr-progressText {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.dmr-summary {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px 12px;\n  padding-top: 2px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-summaryTitle {\n  color: var(--dsw-alias-label-secondary);\n  font-weight: 500;\n}\n.dmr-summaryItem {\n  font-weight: 500;\n}\n.dmr-cost {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n@media (max-width: 560px) {\n  .dmr-card {\n    padding: 16px;\n  }\n  .dmr-modelRow {\n    flex-wrap: wrap;\n    gap: 6px;\n  }\n  .dmr-rowStatus {\n    padding-left: 26px;\n  }\n  .dmr-count {\n    margin-left: 0;\n    width: 100%;\n  }\n  .dmr-settingField {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 6px;\n  }\n  .dmr-settingLabel,\n  .dmr-settingHelp {\n    padding-top: 0;\n  }\n}\n";
 
 // src/client/index.ts
 var { useCallback, useEffect, useId, useRef, useState } = React;
@@ -383,11 +383,41 @@ var EN = {
   reasonUnknown: "Inconclusive ({code})."
 };
 var STATUS_VALUES = /* @__PURE__ */ new Set(["available", "unavailable", "inconclusive"]);
-var AUTH_CODES = /* @__PURE__ */ new Set(["AUTH", "INVALID_CREDENTIAL", "MISSING_CREDENTIAL", "NO_CREDENTIAL_STORE", "ACCOUNT_TOKEN_INVALID", "ACCOUNT_SIGN_IN_REQUIRED", "HTTP_401"]);
+var AUTH_CODES = /* @__PURE__ */ new Set([
+  "AUTH",
+  "INVALID_CREDENTIAL",
+  "MISSING_CREDENTIAL",
+  "NO_CREDENTIAL_STORE",
+  "ACCOUNT_TOKEN_INVALID",
+  "ACCOUNT_SIGN_IN_REQUIRED",
+  "HTTP_401"
+]);
 var QUOTA_CODES = /* @__PURE__ */ new Set(["QUOTA", "ACCOUNT_QUOTA", "HTTP_402"]);
 var RATE_CODES = /* @__PURE__ */ new Set(["RATE_LIMIT", "HTTP_429", "HTTP_425"]);
-var MISSING_MODEL_CODES = /* @__PURE__ */ new Set(["UNKNOWN_MODEL", "MODEL_UNSUPPORTED", "INVALID_MODEL_INFO", "INVALID_MODEL_CONTEXT", "INVALID_MODEL_MAX_TOKENS", "INVALID_MODEL_REASONING", "HTTP_404", "HTTP_410"]);
-var REJECTED_CODES = /* @__PURE__ */ new Set(["INVALID_REQUEST", "UNSUPPORTED_CONTENT", "UNSUPPORTED_OPTION", "UNSUPPORTED_REASONING_EFFORT", "HTTP_400", "HTTP_405", "HTTP_406", "HTTP_409", "HTTP_412", "HTTP_413", "HTTP_415", "HTTP_422"]);
+var MISSING_MODEL_CODES = /* @__PURE__ */ new Set([
+  "UNKNOWN_MODEL",
+  "MODEL_UNSUPPORTED",
+  "INVALID_MODEL_INFO",
+  "INVALID_MODEL_CONTEXT",
+  "INVALID_MODEL_MAX_TOKENS",
+  "INVALID_MODEL_REASONING",
+  "HTTP_404",
+  "HTTP_410"
+]);
+var REJECTED_CODES = /* @__PURE__ */ new Set([
+  "INVALID_REQUEST",
+  "UNSUPPORTED_CONTENT",
+  "UNSUPPORTED_OPTION",
+  "UNSUPPORTED_REASONING_EFFORT",
+  "HTTP_400",
+  "HTTP_405",
+  "HTTP_406",
+  "HTTP_409",
+  "HTTP_412",
+  "HTTP_413",
+  "HTTP_415",
+  "HTTP_422"
+]);
 var SUMMARY_ITEMS = [
   ["available", "summaryAvailable"],
   ["unavailable", "summaryUnavailable"],
@@ -403,23 +433,43 @@ var STATUS_LABEL_KEYS = {
   skipped: "statusSkipped",
   unselected: "statusUnselected"
 };
+function sanitizeControlCharacters(value) {
+  let sanitized = "";
+  for (const character of value) {
+    const code = character.charCodeAt(0);
+    sanitized += code <= 31 || code === 127 ? " " : character;
+  }
+  return sanitized;
+}
 function safeDetail(value, max = 400) {
   if (typeof value !== "string") return "";
-  const text = value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  const text = sanitizeControlCharacters(value).replace(/\s+/g, " ").trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+function asRecord(value) {
+  return value !== null && typeof value === "object" ? value : void 0;
 }
 function normalizeUsage(value) {
   if (value === null || typeof value !== "object") return void 0;
   const source = value;
   const usage = {};
-  for (const field of ["inputTokens", "outputTokens", "totalTokens", "cacheReadTokens", "cacheWriteTokens", "reasoningTokens"]) {
+  for (const field of [
+    "inputTokens",
+    "outputTokens",
+    "totalTokens",
+    "cacheReadTokens",
+    "cacheWriteTokens",
+    "reasoningTokens"
+  ]) {
     const number = source[field];
     if (typeof number === "number" && Number.isFinite(number) && number >= 0) usage[field] = Math.round(number);
   }
   return Object.keys(usage).length === 0 ? void 0 : usage;
 }
 function normalizeProbePayload(payload) {
-  if (payload === null || typeof payload !== "object" || !STATUS_VALUES.has(payload.status)) {
+  const source = asRecord(payload);
+  const payloadStatus = source?.status;
+  if (!STATUS_VALUES.has(payloadStatus)) {
     return {
       status: "inconclusive",
       code: "INVALID_RESPONSE",
@@ -429,16 +479,20 @@ function normalizeProbePayload(payload) {
       latencyMs: 0
     };
   }
-  const detail = safeDetail(payload.detail);
-  const usage = normalizeUsage(payload.usage);
-  const status = payload.status;
-  const latencyMs = typeof payload.latencyMs === "number" && Number.isFinite(payload.latencyMs) && payload.latencyMs >= 0 ? Math.round(payload.latencyMs) : void 0;
-  const firstTokenMs = typeof payload.firstTokenMs === "number" && Number.isFinite(payload.firstTokenMs) && (status !== "available" || payload.firstTokenMs >= 0) ? Math.max(0, Math.round(payload.firstTokenMs)) : void 0;
+  const detail = safeDetail(source?.detail);
+  const usage = normalizeUsage(source?.usage);
+  const status = payloadStatus;
+  const reportedLatency = source?.latencyMs;
+  const latencyMs = typeof reportedLatency === "number" && Number.isFinite(reportedLatency) && reportedLatency >= 0 ? Math.round(reportedLatency) : void 0;
+  const reportedFirstToken = source?.firstTokenMs;
+  const firstTokenMs = typeof reportedFirstToken === "number" && Number.isFinite(reportedFirstToken) && (status !== "available" || reportedFirstToken >= 0) ? Math.max(0, Math.round(reportedFirstToken)) : void 0;
+  const reportedCode = source?.code;
+  const reportedAttempts = source?.attempts;
   return {
     status,
-    code: typeof payload.code === "string" && payload.code.length > 0 ? payload.code.slice(0, 80) : "UNKNOWN",
-    providerWide: status === "unavailable" && payload.providerWide === true,
-    attempts: Number.isInteger(payload.attempts) && payload.attempts > 0 ? payload.attempts : 1,
+    code: typeof reportedCode === "string" && reportedCode.length > 0 ? reportedCode.slice(0, 80) : "UNKNOWN",
+    providerWide: status === "unavailable" && source?.providerWide === true,
+    attempts: typeof reportedAttempts === "number" && Number.isInteger(reportedAttempts) && reportedAttempts > 0 ? reportedAttempts : 1,
     ...status === "available" ? latencyMs === void 0 ? {} : { latencyMs } : { latencyMs: latencyMs ?? 0 },
     ...firstTokenMs === void 0 ? {} : { firstTokenMs },
     ...detail.length === 0 ? {} : { detail },
@@ -450,28 +504,39 @@ function normalizeProviders(value) {
   const seen = /* @__PURE__ */ new Set();
   const providers = [];
   for (const raw of value) {
-    if (raw === null || typeof raw !== "object" || typeof raw.id !== "string" || raw.id.length === 0 || raw.savable !== true || seen.has(raw.id)) continue;
-    seen.add(raw.id);
+    const provider = asRecord(raw);
+    const id = provider?.id;
+    if (provider === void 0 || typeof id !== "string" || id.length === 0 || provider.savable !== true || seen.has(id))
+      continue;
+    seen.add(id);
     const models = [];
     const modelIds = /* @__PURE__ */ new Set();
-    if (Array.isArray(raw.models)) {
-      for (const model of raw.models) {
-        if (model === null || typeof model !== "object" || typeof model.id !== "string" || model.id.length === 0 || modelIds.has(model.id)) continue;
-        modelIds.add(model.id);
+    if (Array.isArray(provider.models)) {
+      for (const rawModel of provider.models) {
+        const model = asRecord(rawModel);
+        const modelId = model?.id;
+        if (model === void 0 || typeof modelId !== "string" || modelId.length === 0 || modelIds.has(modelId))
+          continue;
+        modelIds.add(modelId);
+        const modelName = model.name;
+        const modelDescription = model.description;
         models.push({
-          id: model.id,
-          name: typeof model.name === "string" && model.name.length > 0 ? model.name : model.id,
-          ...typeof model.description === "string" && model.description.length > 0 ? { description: safeDetail(model.description, 240) } : {},
+          id: modelId,
+          name: typeof modelName === "string" && modelName.length > 0 ? modelName : modelId,
+          ...typeof modelDescription === "string" && modelDescription.length > 0 ? { description: safeDetail(modelDescription, 240) } : {},
           nonChat: model.nonChat === true
         });
       }
     }
+    const name = provider.name;
+    const error = provider.error;
+    const namespace = provider.namespace;
     providers.push({
-      id: raw.id,
-      name: typeof raw.name === "string" && raw.name.length > 0 ? raw.name : raw.id,
+      id,
+      name: typeof name === "string" && name.length > 0 ? name : id,
       models,
-      ...typeof raw.error === "string" && raw.error.length > 0 ? { error: safeDetail(raw.error) } : {},
-      ...typeof raw.namespace === "string" && raw.namespace.length > 0 ? { namespace: safeDetail(raw.namespace, 128) } : {}
+      ...typeof error === "string" && error.length > 0 ? { error: safeDetail(error) } : {},
+      ...typeof namespace === "string" && namespace.length > 0 ? { namespace: safeDetail(namespace, 128) } : {}
     });
   }
   return providers;
@@ -510,7 +575,8 @@ function normalizeClientSettings(value) {
   for (const key of NUMERIC_SETTING_KEYS) {
     const candidate = raw[key];
     const limits = SETTING_LIMITS[key];
-    if (typeof candidate === "number" && Number.isInteger(candidate) && candidate >= limits.min && candidate <= limits.max) settings[key] = candidate;
+    if (typeof candidate === "number" && Number.isInteger(candidate) && candidate >= limits.min && candidate <= limits.max)
+      settings[key] = candidate;
   }
   if (typeof raw.embedInProviderCards === "boolean") settings.embedInProviderCards = raw.embedInProviderCards;
   if (typeof raw.collapseInProviderCards === "boolean") settings.collapseInProviderCards = raw.collapseInProviderCards;
@@ -528,7 +594,14 @@ function settingsDraftFrom(settings) {
 }
 function validateSettingsDraft(draft) {
   const errors = {};
-  const settings = { embedInProviderCards: draft.embedInProviderCards === true, collapseInProviderCards: draft.collapseInProviderCards === true, timeoutMs: DEFAULT_TIMEOUT_MS, retryDelayMs: DEFAULT_RETRY_DELAY_MS, maxTokens: DEFAULT_MAX_TOKENS, concurrency: DEFAULT_CONCURRENCY };
+  const settings = {
+    embedInProviderCards: draft.embedInProviderCards === true,
+    collapseInProviderCards: draft.collapseInProviderCards === true,
+    timeoutMs: DEFAULT_TIMEOUT_MS,
+    retryDelayMs: DEFAULT_RETRY_DELAY_MS,
+    maxTokens: DEFAULT_MAX_TOKENS,
+    concurrency: DEFAULT_CONCURRENCY
+  };
   for (const key of NUMERIC_SETTING_KEYS) {
     const raw = draft[key];
     const limits = SETTING_LIMITS[key];
@@ -540,8 +613,10 @@ function validateSettingsDraft(draft) {
 }
 function settingsOperations(current, next) {
   const operations = [];
-  if (current.embedInProviderCards !== next.embedInProviderCards) operations.push({ op: "set", path: ["embedInProviderCards"], value: next.embedInProviderCards });
-  if (current.collapseInProviderCards !== next.collapseInProviderCards) operations.push({ op: "set", path: ["collapseInProviderCards"], value: next.collapseInProviderCards });
+  if (current.embedInProviderCards !== next.embedInProviderCards)
+    operations.push({ op: "set", path: ["embedInProviderCards"], value: next.embedInProviderCards });
+  if (current.collapseInProviderCards !== next.collapseInProviderCards)
+    operations.push({ op: "set", path: ["collapseInProviderCards"], value: next.collapseInProviderCards });
   for (const key of NUMERIC_SETTING_KEYS) {
     if (current[key] !== next[key]) operations.push({ op: "set", path: [key], value: next[key] });
   }
@@ -564,7 +639,10 @@ async function writePluginSettings(form, snapshot, current, next) {
     const accepted = snapshot.revision === void 0 ? await form.mutate(operations) : await form.mutate(operations, snapshot.revision);
     return accepted ? { kind: "accepted" } : { kind: "rejected", snapshot: form.getSnapshot() };
   } catch (error) {
-    return { kind: "failed", detail: safeDetail(error?.message ?? String(error)) || "Unknown error" };
+    return {
+      kind: "failed",
+      detail: safeDetail(error?.message ?? String(error)) || "Unknown error"
+    };
   }
 }
 function defaultSelection(models) {
@@ -605,7 +683,13 @@ function availableModelIds(results) {
 function canSaveModels(providerReady, busy, loading, selectedCount) {
   return providerReady && !busy && !loading && selectedCount > 0;
 }
-function createProbeBatch({ providerId, models, fetchImpl, concurrency = DEFAULT_CONCURRENCY, onUpdate }) {
+function createProbeBatch({
+  providerId,
+  models,
+  fetchImpl,
+  concurrency = DEFAULT_CONCURRENCY,
+  onUpdate
+}) {
   const request = fetchImpl ?? globalThis.fetch;
   const controller = new AbortController();
   const queue = models.map((model) => model.id);
@@ -629,11 +713,15 @@ function createProbeBatch({ providerId, models, fetchImpl, concurrency = DEFAULT
       try {
         payload = await response.json();
       } catch {
-        throw Object.assign(new Error(`The plugin endpoint returned HTTP ${response.status}.`), { code: `HTTP_${response.status}` });
+        throw Object.assign(new Error(`The plugin endpoint returned HTTP ${response.status}.`), {
+          code: `HTTP_${response.status}`
+        });
       }
-      if (!response.ok || payload?.ok !== true) {
-        const code = typeof payload?.error?.code === "string" ? payload.error.code : `HTTP_${response.status}`;
-        const message = typeof payload?.error?.message === "string" ? payload.error.message : `The plugin endpoint returned HTTP ${response.status}.`;
+      const body = asRecord(payload);
+      const error = asRecord(body?.error);
+      if (!response.ok || body?.ok !== true) {
+        const code = typeof error?.code === "string" ? error.code : `HTTP_${response.status}`;
+        const message = typeof error?.message === "string" ? error.message : `The plugin endpoint returned HTTP ${response.status}.`;
         throw Object.assign(new Error(message), { code });
       }
       const next = normalizeProbePayload(payload);
@@ -702,9 +790,11 @@ function reasonForCode(result, t) {
   if (code === "SERVER" || /^HTTP_5\d\d$/.test(code)) return t("reasonServer");
   if (code === "TRANSPORT") return t("reasonTransport");
   if (code === "STREAM_CLOSED") return t("reasonStreamClosed");
-  if (code === "EMPTY_RESPONSE" || code === "MALFORMED_RESPONSE" || code === "INVALID_RESPONSE") return t("reasonMalformed");
+  if (code === "EMPTY_RESPONSE" || code === "MALFORMED_RESPONSE" || code === "INVALID_RESPONSE")
+    return t("reasonMalformed");
   if (MISSING_MODEL_CODES.has(code)) return t("reasonModelMissing");
-  if (REJECTED_CODES.has(code)) return detail.length > 0 ? t("reasonRejectedDetail", { detail }) : t("reasonRejected", { code });
+  if (REJECTED_CODES.has(code))
+    return detail.length > 0 ? t("reasonRejectedDetail", { detail }) : t("reasonRejected", { code });
   if (code === "REQUEST_FAILED") return t("reasonRequestFailed", { detail: detail || code });
   if (code === "ABORTED") return t("reasonCancelled");
   if (detail.length > 0) return detail;
@@ -728,7 +818,8 @@ function describeResultParts(result, t) {
     const parts = [];
     if (typeof result.firstTokenMs === "number") parts.push(latencyResultPart("firstTokenMs", result.firstTokenMs, t));
     if (result.latencyMs !== void 0) parts.push(latencyResultPart("latencyMs", result.latencyMs, t));
-    if ((result.attempts ?? 1) > 1) parts.push({ key: "attempts", text: t("attemptsUsed", { attempts: result.attempts ?? 1 }) });
+    if ((result.attempts ?? 1) > 1)
+      parts.push({ key: "attempts", text: t("attemptsUsed", { attempts: result.attempts ?? 1 }) });
     const usage = result.usage;
     if (usage !== void 0) {
       let tokens = usage.totalTokens;
@@ -739,8 +830,10 @@ function describeResultParts(result, t) {
     }
     return parts;
   }
-  if (result.status === "skipped") return [{ key: "skipped", text: t(result.reason === "stopped" ? "skippedStopped" : "skippedCancelled") }];
-  if (result.status === "unavailable" || result.status === "inconclusive") return [{ key: "reason", text: reasonForCode(result, t) }];
+  if (result.status === "skipped")
+    return [{ key: "skipped", text: t(result.reason === "stopped" ? "skippedStopped" : "skippedCancelled") }];
+  if (result.status === "unavailable" || result.status === "inconclusive")
+    return [{ key: "reason", text: reasonForCode(result, t) }];
   return [];
 }
 function describeResult(result, t) {
@@ -776,9 +869,12 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
   const reloadButtonRef = useRef(null);
   const startButtonRef = useRef(null);
   const focusAfterCancelRef = useRef(false);
-  useEffect(() => ctx.locale.subscribe(() => {
-    bumpLocale((value) => value + 1);
-  }), [ctx]);
+  useEffect(
+    () => ctx.locale.subscribe(() => {
+      bumpLocale((value) => value + 1);
+    }),
+    [ctx]
+  );
   useEffect(() => {
     const controller = new AbortController();
     let alive = true;
@@ -790,15 +886,21 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
       } catch {
         throw new Error(`HTTP ${response.status}`);
       }
-      if (!response.ok || payload?.ok !== true || !Array.isArray(payload.providers)) {
-        throw new Error(typeof payload?.error?.message === "string" ? payload.error.message : `HTTP ${response.status}`);
+      const body = asRecord(payload);
+      const error = asRecord(body?.error);
+      const message = error?.message;
+      if (body === void 0 || !response.ok || body.ok !== true || !Array.isArray(body.providers)) {
+        throw new Error(typeof message === "string" ? message : `HTTP ${response.status}`);
       }
-      return payload;
-    }).then((payload) => {
+      return body;
+    }).then((body) => {
       if (!alive) return;
-      const providers2 = normalizeProviders(payload.providers);
-      const concurrency = Number.isInteger(payload.limits?.concurrency) && payload.limits.concurrency > 0 ? payload.limits.concurrency : DEFAULT_CONCURRENCY;
-      const maxTokens = Number.isInteger(payload.limits?.maxTokens) && payload.limits.maxTokens > 0 ? payload.limits.maxTokens : DEFAULT_MAX_TOKENS;
+      const providers2 = normalizeProviders(body.providers);
+      const limits2 = asRecord(body.limits);
+      const concurrencyLimit = limits2?.concurrency;
+      const concurrency = typeof concurrencyLimit === "number" && Number.isInteger(concurrencyLimit) && concurrencyLimit > 0 ? concurrencyLimit : DEFAULT_CONCURRENCY;
+      const maxTokensLimit = limits2?.maxTokens;
+      const maxTokens = typeof maxTokensLimit === "number" && Number.isInteger(maxTokensLimit) && maxTokensLimit > 0 ? maxTokensLimit : DEFAULT_MAX_TOKENS;
       setLimits({ concurrency, maxTokens });
       const chosen = providers2.find((provider2) => provider2.id === targetProviderId) ?? null;
       setCatalogState({ status: "ready", providers: providers2, error: null });
@@ -812,22 +914,29 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
     }).catch((error) => {
       const failure = error ?? {};
       if (!alive || failure.name === "AbortError") return;
-      setCatalogState({ status: "error", providers: [], error: safeDetail(failure.message ?? String(error)) || "Unknown error" });
+      setCatalogState({
+        status: "error",
+        providers: [],
+        error: safeDetail(failure.message ?? String(error)) || "Unknown error"
+      });
     });
     return () => {
       alive = false;
       controller.abort();
     };
   }, [loadTick, targetProviderId]);
-  useEffect(() => () => {
-    runTokenRef.current += 1;
-    saveRunRef.current += 1;
-    focusAfterCancelRef.current = false;
-    refreshControllerRef.current?.abort();
-    refreshControllerRef.current = null;
-    batchRef.current?.cancel();
-    batchRef.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      runTokenRef.current += 1;
+      saveRunRef.current += 1;
+      focusAfterCancelRef.current = false;
+      refreshControllerRef.current?.abort();
+      refreshControllerRef.current = null;
+      batchRef.current?.cancel();
+      batchRef.current = null;
+    },
+    []
+  );
   const providers = catalogState.providers;
   const provider = providers.find((item) => item.id === targetProviderId) ?? null;
   const models = provider?.models ?? [];
@@ -848,16 +957,19 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
     const target = primary !== null && !primary.disabled ? primary : reloadButtonRef.current;
     target?.focus();
   }, [checking]);
-  const toggleModel = useCallback((id) => {
-    if (busy) return;
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-    setSaveState({ status: "idle" });
-  }, [busy]);
+  const toggleModel = useCallback(
+    (id) => {
+      if (busy) return;
+      setSelectedIds((current) => {
+        const next = new Set(current);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+      setSaveState({ status: "idle" });
+    },
+    [busy]
+  );
   const selectAll = useCallback(() => {
     if (busy) return;
     setSelectedIds(new Set(models.map((model) => model.id)));
@@ -891,7 +1003,14 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
           return next;
         });
         if (result.providerWide && result.status === "unavailable") {
-          setNotice((current) => current ?? { kind: "stopped", code: result.code ?? "UNKNOWN", detail: result.detail ?? "", providerWide: true });
+          setNotice(
+            (current) => current ?? {
+              kind: "stopped",
+              code: result.code ?? "UNKNOWN",
+              detail: result.detail ?? "",
+              providerWide: true
+            }
+          );
         }
       }
     });
@@ -921,9 +1040,9 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ provider: providerKey, models: ids })
           });
-        } catch (error) {
+        } catch (error2) {
           if (saveRunRef.current !== saveRun) return;
-          const message = safeDetail(error?.message ?? String(error)) || t("reasonUnknown", { code: "NETWORK" });
+          const message = safeDetail(error2?.message ?? String(error2)) || t("reasonUnknown", { code: "NETWORK" });
           throw new Error(message);
         }
         let payload;
@@ -933,15 +1052,22 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
           throw new Error(`HTTP ${response.status}`);
         }
         if (saveRunRef.current !== saveRun) return;
-        if (!response.ok || payload?.ok !== true) {
-          throw new Error(typeof payload?.error?.message === "string" && payload.error.message.length > 0 ? safeDetail(payload.error.message) : `HTTP ${response.status}`);
+        const body = asRecord(payload) ?? {};
+        const error = asRecord(body.error);
+        if (!response.ok || body.ok !== true) {
+          throw new Error(
+            typeof error?.message === "string" && error.message.length > 0 ? safeDetail(error.message) : `HTTP ${response.status}`
+          );
         }
-        const savedIds = Array.isArray(payload.models) ? payload.models.filter((id) => typeof id === "string") : ids;
+        const savedIds = Array.isArray(body.models) ? body.models.filter((id) => typeof id === "string") : ids;
         const savedSet = new Set(savedIds);
-        const count = typeof payload.count === "number" && Number.isInteger(payload.count) && payload.count >= 0 ? payload.count : savedIds.length;
+        const reportedCount = body.count;
+        const count = typeof reportedCount === "number" && Number.isInteger(reportedCount) && reportedCount >= 0 ? reportedCount : savedIds.length;
         setCatalogState((previous) => ({
           ...previous,
-          providers: previous.providers.map((item) => item.id === providerKey ? { ...item, models: item.models.filter((model) => savedSet.has(model.id)) } : item)
+          providers: previous.providers.map(
+            (item) => item.id === providerKey ? { ...item, models: item.models.filter((model) => savedSet.has(model.id)) } : item
+          )
         }));
         setSelectedIds(new Set(savedIds));
         setResults(/* @__PURE__ */ new Map());
@@ -974,9 +1100,9 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
             body: JSON.stringify({ provider: providerKey }),
             signal: controller.signal
           });
-        } catch (error) {
+        } catch (error2) {
           if (controller.signal.aborted) return;
-          const message = safeDetail(error?.message ?? String(error)) || t("reasonUnknown", { code: "NETWORK" });
+          const message = safeDetail(error2?.message ?? String(error2)) || t("reasonUnknown", { code: "NETWORK" });
           throw new Error(message);
         }
         let payload;
@@ -985,17 +1111,20 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
         } catch {
           throw new Error(`HTTP ${response.status}`);
         }
-        if (!response.ok || payload?.ok !== true) {
-          const code = typeof payload?.error?.code === "string" ? payload.error.code : "UNKNOWN";
-          const detail = typeof payload?.error?.message === "string" && payload.error.message.length > 0 ? safeDetail(payload.error.message) : `HTTP ${response.status}`;
-          if (code === "DISCOVERY_UNAVAILABLE" || code === "MODEL_LIST_UNSUPPORTED") throw new Error(t("refreshErrorUnavailable"));
+        const body = asRecord(payload) ?? {};
+        const error = asRecord(body.error);
+        if (!response.ok || body.ok !== true) {
+          const code = typeof error?.code === "string" ? error.code : "UNKNOWN";
+          const detail = typeof error?.message === "string" && error.message.length > 0 ? safeDetail(error.message) : `HTTP ${response.status}`;
+          if (code === "DISCOVERY_UNAVAILABLE" || code === "MODEL_LIST_UNSUPPORTED")
+            throw new Error(t("refreshErrorUnavailable"));
           if (code === "DISCOVERY_EMPTY") throw new Error(t("refreshErrorEmpty"));
           if (code === "SETTINGS_UNAVAILABLE") throw new Error(t("refreshErrorSettings"));
           if (code === "DISCOVERY_FAILED") throw new Error(t("refreshErrorFailed", { detail }));
           throw new Error(detail);
         }
-        if (!Array.isArray(payload.models)) throw new Error(t("invalidCatalog"));
-        const merged = mergeRefreshedModels(providerKey, providerName, existing, payload.models);
+        if (!Array.isArray(body.models)) throw new Error(t("invalidCatalog"));
+        const merged = mergeRefreshedModels(providerKey, providerName, existing, body.models);
         if (merged.length === 0) throw new Error(t("refreshErrorEmpty"));
         if (controller.signal.aborted || refreshControllerRef.current !== controller) return;
         setCatalogState((previous) => ({
@@ -1048,22 +1177,34 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
           h("h2", { id: titleId, className: "dmr-title" }, t("title")),
           h("p", { className: "dmr-intro" }, t("intro"))
         ),
-        h("button", {
-          ref: reloadButtonRef,
-          type: "button",
-          className: "dmr-btn",
-          "aria-describedby": toolbarHintId,
-          disabled: loading || busy,
-          onClick: () => {
-            setLoadTick((value) => value + 1);
-          }
-        }, t("refresh"))
+        h(
+          "button",
+          {
+            ref: reloadButtonRef,
+            type: "button",
+            className: "dmr-btn",
+            "aria-describedby": toolbarHintId,
+            disabled: loading || busy,
+            onClick: () => {
+              setLoadTick((value) => value + 1);
+            }
+          },
+          t("refresh")
+        )
       ),
       h("p", { className: "dmr-scope" }, t("scopeNote")),
       loading ? h("p", { className: "dmr-message", role: "status" }, t("loading")) : null,
-      catalogState.status === "error" ? h("p", { className: "dmr-message dmr-message--error", role: "alert" }, t("loadFailed", { message: catalogState.error || t("invalidCatalog") })) : null,
+      catalogState.status === "error" ? h(
+        "p",
+        { className: "dmr-message dmr-message--error", role: "alert" },
+        t("loadFailed", { message: catalogState.error || t("invalidCatalog") })
+      ) : null,
       providerUnavailable ? h("p", { className: "dmr-message" }, t("providerUnavailable")) : null,
-      provider !== null && !loading ? provider.error !== void 0 ? h("p", { className: "dmr-message dmr-message--error", role: "alert" }, t("providerLoadError", { message: provider.error })) : models.length === 0 ? h("p", { className: "dmr-message" }, t("providerEmpty")) : h(
+      provider !== null && !loading ? provider.error !== void 0 ? h(
+        "p",
+        { className: "dmr-message dmr-message--error", role: "alert" },
+        t("providerLoadError", { message: provider.error })
+      ) : models.length === 0 ? h("p", { className: "dmr-message" }, t("providerEmpty")) : h(
         React.Fragment,
         null,
         h(
@@ -1080,24 +1221,44 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
               setQuery(event.target.value);
             }
           }),
-          h("button", {
-            type: "button",
-            className: "dmr-btn dmr-btn--small",
-            "aria-describedby": toolbarHintId,
-            disabled: busy || loading,
-            onClick: refreshModels
-          }, refreshing ? t("refreshingModels") : t("refreshModels")),
-          h("button", { type: "button", className: "dmr-btn dmr-btn--small", disabled: busy, onClick: selectAll }, t("selectAll")),
-          h("button", { type: "button", className: "dmr-btn dmr-btn--small", disabled: busy, onClick: clearAll }, t("clearAll")),
-          h("span", { className: "dmr-count" }, t("selectedCount", { selected: selectedCount, total: models.length }))
+          h(
+            "button",
+            {
+              type: "button",
+              className: "dmr-btn dmr-btn--small",
+              "aria-describedby": toolbarHintId,
+              disabled: busy || loading,
+              onClick: refreshModels
+            },
+            refreshing ? t("refreshingModels") : t("refreshModels")
+          ),
+          h(
+            "button",
+            { type: "button", className: "dmr-btn dmr-btn--small", disabled: busy, onClick: selectAll },
+            t("selectAll")
+          ),
+          h(
+            "button",
+            { type: "button", className: "dmr-btn dmr-btn--small", disabled: busy, onClick: clearAll },
+            t("clearAll")
+          ),
+          h(
+            "span",
+            { className: "dmr-count" },
+            t("selectedCount", { selected: selectedCount, total: models.length })
+          )
         ),
         h("p", { id: toolbarHintId, className: "dmr-help" }, t("modelToolbarHint")),
         hasNonChatModels ? h("p", { className: "dmr-help" }, t("nonChatHint")) : null,
-        refreshMessageText.length > 0 ? h("p", {
-          className: `dmr-message ${refreshState.status === "error" ? "dmr-message--error" : "dmr-message--success"}`,
-          role: refreshState.status === "error" ? "alert" : "status",
-          "aria-live": "polite"
-        }, refreshMessageText) : null,
+        refreshMessageText.length > 0 ? h(
+          "p",
+          {
+            className: `dmr-message ${refreshState.status === "error" ? "dmr-message--error" : "dmr-message--success"}`,
+            role: refreshState.status === "error" ? "alert" : "status",
+            "aria-live": "polite"
+          },
+          refreshMessageText
+        ) : null,
         h(
           "ul",
           { className: "dmr-modelList", "aria-label": t("title") },
@@ -1137,13 +1298,23 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
                   detailParts.length > 0 || diagnostic.length > 0 ? h(
                     "span",
                     { className: "dmr-resultDetail" },
-                    detailParts.map((part, index) => h(
-                      React.Fragment,
-                      { key: part.key },
-                      index > 0 ? " · " : null,
-                      part.tier === void 0 ? part.text : h("span", { className: `dmr-latency dmr-latency--${part.tier}` }, part.text)
-                    )),
-                    diagnostic.length > 0 ? h("span", { className: "dmr-resultCode" }, `${detail.length > 0 ? " · " : ""}${diagnostic}`) : null
+                    detailParts.map(
+                      (part, index) => h(
+                        React.Fragment,
+                        { key: part.key },
+                        index > 0 ? " · " : null,
+                        part.tier === void 0 ? part.text : h(
+                          "span",
+                          { className: `dmr-latency dmr-latency--${part.tier}` },
+                          part.text
+                        )
+                      )
+                    ),
+                    diagnostic.length > 0 ? h(
+                      "span",
+                      { className: "dmr-resultCode" },
+                      `${detail.length > 0 ? " · " : ""}${diagnostic}`
+                    ) : null
                   ) : null
                 )
               ),
@@ -1155,19 +1326,27 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
         h(
           "div",
           { className: "dmr-actions" },
-          h("button", {
-            ref: startButtonRef,
-            type: "button",
-            className: "dmr-btn dmr-btn--primary",
-            disabled: busy || loading || selectedTargets.length === 0,
-            onClick: startBatch
-          }, checking ? t("running") : t(phase === "done" ? "restart" : "start")),
-          h("button", {
-            type: "button",
-            className: "dmr-btn",
-            disabled: !canSave,
-            onClick: saveModels
-          }, saving ? t("saving") : t("save")),
+          h(
+            "button",
+            {
+              ref: startButtonRef,
+              type: "button",
+              className: "dmr-btn dmr-btn--primary",
+              disabled: busy || loading || selectedTargets.length === 0,
+              onClick: startBatch
+            },
+            checking ? t("running") : t(phase === "done" ? "restart" : "start")
+          ),
+          h(
+            "button",
+            {
+              type: "button",
+              className: "dmr-btn",
+              disabled: !canSave,
+              onClick: saveModels
+            },
+            saving ? t("saving") : t("save")
+          ),
           checking ? h("button", { type: "button", className: "dmr-btn", onClick: cancelBatch }, t("cancel")) : null,
           checking ? h(
             "div",
@@ -1179,20 +1358,34 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
               "aria-label": t("progressLabel"),
               "aria-valuetext": t("progressText", { done: summary.done, total: summary.total })
             }),
-            h("span", { className: "dmr-progressText", "aria-live": "polite" }, t("progressText", { done: summary.done, total: summary.total }))
+            h(
+              "span",
+              { className: "dmr-progressText", "aria-live": "polite" },
+              t("progressText", { done: summary.done, total: summary.total })
+            )
           ) : null
         ),
-        saveMessageText.length > 0 ? h("p", {
-          className: `dmr-message ${saveState.status === "error" ? "dmr-message--error" : "dmr-message--success"}`,
-          role: saveState.status === "error" ? "alert" : "status",
-          "aria-live": "polite"
-        }, saveMessageText) : null,
+        saveMessageText.length > 0 ? h(
+          "p",
+          {
+            className: `dmr-message ${saveState.status === "error" ? "dmr-message--error" : "dmr-message--success"}`,
+            role: saveState.status === "error" ? "alert" : "status",
+            "aria-live": "polite"
+          },
+          saveMessageText
+        ) : null,
         saveGuidance.length > 0 ? h("p", { className: "dmr-saveHint" }, saveGuidance) : null,
         phase === "done" ? h(
           "div",
           { className: "dmr-summary", role: "status", "aria-live": "polite" },
           h("span", { className: "dmr-summaryTitle" }, t("summaryTitle")),
-          SUMMARY_ITEMS.map(([status, key]) => h("span", { key: status, className: `dmr-summaryItem dmr-tone--${status}` }, t(key, { count: summary[status] })))
+          SUMMARY_ITEMS.map(
+            ([status, key]) => h(
+              "span",
+              { key: status, className: `dmr-summaryItem dmr-tone--${status}` },
+              t(key, { count: summary[status] })
+            )
+          )
         ) : null
       ) : null,
       h("p", { className: "dmr-cost" }, t("costNote", { tokens: limits.maxTokens }))
@@ -1204,9 +1397,12 @@ function StandaloneWorkbench({ ctx, t, settingsKey }) {
   const [catalogState, setCatalogState] = useState({ status: "loading", providers: [], error: null });
   const [selectedProviderId, setSelectedProviderId] = useState("");
   const [loadTick, setLoadTick] = useState(0);
-  useEffect(() => ctx.locale.subscribe(() => {
-    bumpLocale((value) => value + 1);
-  }), [ctx]);
+  useEffect(
+    () => ctx.locale.subscribe(() => {
+      bumpLocale((value) => value + 1);
+    }),
+    [ctx]
+  );
   useEffect(() => {
     const controller = new AbortController();
     let alive = true;
@@ -1218,19 +1414,28 @@ function StandaloneWorkbench({ ctx, t, settingsKey }) {
       } catch {
         throw new Error(`HTTP ${response.status}`);
       }
-      if (!response.ok || payload?.ok !== true || !Array.isArray(payload.providers)) {
-        throw new Error(typeof payload?.error?.message === "string" ? payload.error.message : `HTTP ${response.status}`);
+      const body = asRecord(payload);
+      const error = asRecord(body?.error);
+      const message = error?.message;
+      if (body === void 0 || !response.ok || body.ok !== true || !Array.isArray(body.providers)) {
+        throw new Error(typeof message === "string" ? message : `HTTP ${response.status}`);
       }
-      return payload;
-    }).then((payload) => {
+      return body;
+    }).then((body) => {
       if (!alive) return;
-      const providers2 = normalizeProviders(payload.providers);
+      const providers2 = normalizeProviders(body.providers);
       setCatalogState({ status: "ready", providers: providers2, error: null });
-      setSelectedProviderId((previous) => providers2.some((provider) => provider.id === previous) ? previous : providers2[0]?.id ?? "");
+      setSelectedProviderId(
+        (previous) => providers2.some((provider) => provider.id === previous) ? previous : providers2[0]?.id ?? ""
+      );
     }).catch((error) => {
       if (!alive || error?.name === "AbortError") return;
       setSelectedProviderId("");
-      setCatalogState({ status: "error", providers: [], error: safeDetail(error?.message ?? String(error)) || "Unknown error" });
+      setCatalogState({
+        status: "error",
+        providers: [],
+        error: safeDetail(error?.message ?? String(error)) || "Unknown error"
+      });
     });
     return () => {
       alive = false;
@@ -1254,43 +1459,78 @@ function StandaloneWorkbench({ ctx, t, settingsKey }) {
       catalogState.status === "error" ? h(
         "div",
         { className: "dmr-inlineError" },
-        h("p", { className: "dmr-message dmr-message--error", role: "alert" }, t("standaloneLoadFailed", { message: catalogState.error || t("invalidCatalog") })),
-        h("button", { type: "button", className: "dmr-btn", onClick: () => {
-          setLoadTick((value) => value + 1);
-        } }, t("standaloneRetry"))
+        h(
+          "p",
+          { className: "dmr-message dmr-message--error", role: "alert" },
+          t("standaloneLoadFailed", { message: catalogState.error || t("invalidCatalog") })
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            className: "dmr-btn",
+            onClick: () => {
+              setLoadTick((value) => value + 1);
+            }
+          },
+          t("standaloneRetry")
+        )
       ) : null,
       catalogState.status === "ready" && providers.length === 0 ? h("p", { className: "dmr-message" }, t("standaloneEmpty")) : null,
       catalogState.status === "ready" && providers.length > 0 ? h(
         "div",
         { className: "dmr-settingField" },
         h("label", { htmlFor: "dmr-standalone-provider", className: "dmr-settingLabel" }, t("standaloneProvider")),
-        h("select", {
-          id: "dmr-standalone-provider",
-          className: "dmr-input dmr-standaloneSelect",
-          value: selectedProviderId,
-          onChange: (event) => {
-            setSelectedProviderId(event.target.value);
-          }
-        }, providers.map((provider) => h("option", { key: provider.id, value: provider.id }, provider.name !== provider.id ? `${provider.name} (${provider.id})` : provider.id)))
+        h(
+          "select",
+          {
+            id: "dmr-standalone-provider",
+            className: "dmr-input dmr-standaloneSelect",
+            value: selectedProviderId,
+            onChange: (event) => {
+              setSelectedProviderId(event.target.value);
+            }
+          },
+          providers.map(
+            (provider) => h(
+              "option",
+              { key: provider.id, value: provider.id },
+              provider.name !== provider.id ? `${provider.name} (${provider.id})` : provider.id
+            )
+          )
+        )
       ) : null
     ),
     selectedProviderId.length > 0 ? h(RollcallPanel, { key: `${selectedProviderId}:${settingsKey}`, ctx, t, targetProviderId: selectedProviderId }) : null
   );
 }
-function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }) {
+function RollcallSettingsPage({
+  ctx,
+  t,
+  form,
+  namespaceDiscovery
+}) {
   const [, bumpLocale] = useState(0);
   const [snapshot, setSnapshot] = useState(() => form.getSnapshot());
-  const [draft, setDraft] = useState(() => settingsDraftFrom(normalizeClientSettings(form.getSnapshot().value)));
+  const [draft, setDraft] = useState(
+    () => settingsDraftFrom(normalizeClientSettings(form.getSnapshot().value))
+  );
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
   const [discovery, setDiscovery] = useState(() => namespaceDiscovery.getSnapshot());
-  useEffect(() => ctx.locale.subscribe(() => {
-    bumpLocale((value) => value + 1);
-  }), [ctx]);
-  useEffect(() => namespaceDiscovery.subscribe(() => {
-    setDiscovery(namespaceDiscovery.getSnapshot());
-  }), [namespaceDiscovery]);
+  useEffect(
+    () => ctx.locale.subscribe(() => {
+      bumpLocale((value) => value + 1);
+    }),
+    [ctx]
+  );
+  useEffect(
+    () => namespaceDiscovery.subscribe(() => {
+      setDiscovery(namespaceDiscovery.getSnapshot());
+    }),
+    [namespaceDiscovery]
+  );
   useEffect(() => {
     const sync = () => {
       const next = form.getSnapshot();
@@ -1305,28 +1545,31 @@ function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }) {
   const writable = ready && snapshot.writable;
   const saved = normalizeClientSettings(snapshot.value);
   const restartWarning = settingsSaveRestartsWorkbench(snapshot, draft);
-  const commit = useCallback((candidate, success) => {
-    if (!writable || saving) return;
-    setSaving(true);
-    setErrors({});
-    setNotice(null);
-    void writePluginSettings(form, snapshot, saved, candidate).then((result) => {
-      if (result.kind === "unchanged") {
-        setDraft(settingsDraftFrom(candidate));
-        setNotice(success.kind === "defaults" ? success : { kind: "noChanges" });
-      } else if (result.kind === "accepted") {
-        setNotice(success);
-      } else if (result.kind === "rejected") {
-        setSnapshot(result.snapshot);
-        setDraft(settingsDraftFrom(normalizeClientSettings(result.snapshot.value)));
-        setNotice({ kind: "rejected" });
-      } else {
-        setNotice({ kind: "failed", detail: result.detail });
-      }
-    }).finally(() => {
-      setSaving(false);
-    });
-  }, [form, saved, saving, snapshot, writable]);
+  const commit = useCallback(
+    (candidate, success) => {
+      if (!writable || saving) return;
+      setSaving(true);
+      setErrors({});
+      setNotice(null);
+      void writePluginSettings(form, snapshot, saved, candidate).then((result) => {
+        if (result.kind === "unchanged") {
+          setDraft(settingsDraftFrom(candidate));
+          setNotice(success.kind === "defaults" ? success : { kind: "noChanges" });
+        } else if (result.kind === "accepted") {
+          setNotice(success);
+        } else if (result.kind === "rejected") {
+          setSnapshot(result.snapshot);
+          setDraft(settingsDraftFrom(normalizeClientSettings(result.snapshot.value)));
+          setNotice({ kind: "rejected" });
+        } else {
+          setNotice({ kind: "failed", detail: result.detail });
+        }
+      }).finally(() => {
+        setSaving(false);
+      });
+    },
+    [form, saved, saving, snapshot, writable]
+  );
   const updateDraft = (changes) => {
     setDraft((previous) => ({ ...previous, ...changes }));
     setNotice(null);
@@ -1374,10 +1617,14 @@ function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }) {
         snapshot.status === "unavailable" ? h("p", { className: "dmr-message dmr-message--error", role: "alert" }, t("settingsUnavailable")) : null,
         ready ? h(
           "form",
-          { className: "dmr-settingsForm", noValidate: true, onSubmit: (event) => {
-            event.preventDefault();
-            saveDraft();
-          } },
+          {
+            className: "dmr-settingsForm",
+            noValidate: true,
+            onSubmit: (event) => {
+              event.preventDefault();
+              saveDraft();
+            }
+          },
           ready && !snapshot.writable ? h("p", { className: "dmr-message", role: "status" }, t("settingsReadOnly")) : null,
           h(
             "fieldset",
@@ -1420,10 +1667,23 @@ function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }) {
             saved.embedInProviderCards && discovery.status === "error" ? h(
               "div",
               { className: "dmr-inlineError" },
-              h("p", { className: "dmr-notice", role: "alert" }, t("namespaceDiscoveryFailed", { message: discovery.message ?? "" })),
-              h("button", { type: "button", className: "dmr-btn", disabled: controlsDisabled, onClick: () => {
-                namespaceDiscovery.retry();
-              } }, t("standaloneRetry"))
+              h(
+                "p",
+                { className: "dmr-notice", role: "alert" },
+                t("namespaceDiscoveryFailed", { message: discovery.message ?? "" })
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  className: "dmr-btn",
+                  disabled: controlsDisabled,
+                  onClick: () => {
+                    namespaceDiscovery.retry();
+                  }
+                },
+                t("standaloneRetry")
+              )
             ) : null
           ),
           h(
@@ -1462,7 +1722,11 @@ function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }) {
                     "div",
                     { className: "dmr-settingHelp" },
                     h("p", { id: `dmr-setting-hint-${key}`, className: "dmr-help" }, t(hint)),
-                    invalid ? h("p", { id: `dmr-setting-error-${key}`, className: "dmr-fieldError", role: "alert" }, t("settingsRangeError", { min: limits.min, max: limits.max })) : null
+                    invalid ? h(
+                      "p",
+                      { id: `dmr-setting-error-${key}`, className: "dmr-fieldError", role: "alert" },
+                      t("settingsRangeError", { min: limits.min, max: limits.max })
+                    ) : null
                   )
                 );
               })
@@ -1471,17 +1735,34 @@ function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }) {
           h(
             "div",
             { className: "dmr-actions" },
-            h("button", { type: "submit", className: "dmr-btn dmr-btn--primary", disabled: controlsDisabled }, saving ? t("settingsSaving") : t("settingsSave")),
-            h("button", { type: "button", className: "dmr-btn", disabled: controlsDisabled, onClick: () => {
-              commit(DEFAULT_PLUGIN_SETTINGS, { kind: "defaults" });
-            } }, t("settingsReset"))
+            h(
+              "button",
+              { type: "submit", className: "dmr-btn dmr-btn--primary", disabled: controlsDisabled },
+              saving ? t("settingsSaving") : t("settingsSave")
+            ),
+            h(
+              "button",
+              {
+                type: "button",
+                className: "dmr-btn",
+                disabled: controlsDisabled,
+                onClick: () => {
+                  commit(DEFAULT_PLUGIN_SETTINGS, { kind: "defaults" });
+                }
+              },
+              t("settingsReset")
+            )
           ),
           restartWarning ? h("p", { className: "dmr-warning", role: "status" }, t("settingsRestartWarning")) : null,
-          noticeText.length > 0 ? h("p", {
-            className: noticeClass,
-            role: noticeError ? "alert" : "status",
-            "aria-live": "polite"
-          }, noticeText) : null
+          noticeText.length > 0 ? h(
+            "p",
+            {
+              className: noticeClass,
+              role: noticeError ? "alert" : "status",
+              "aria-live": "polite"
+            },
+            noticeText
+          ) : null
         ) : null
       ),
       ready && !saved.embedInProviderCards ? h(StandaloneWorkbench, {
@@ -1492,7 +1773,12 @@ function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }) {
     )
   );
 }
-function ProviderCardExtension({ ctx, t, form, owner }) {
+function ProviderCardExtension({
+  ctx,
+  t,
+  form,
+  owner
+}) {
   const providerId = providerCardTarget(owner);
   if (providerId === null) return null;
   return h(EmbeddedProviderPanel, { key: providerId, ctx, t, form, providerId });
@@ -1501,12 +1787,20 @@ function embeddedPanelView(value, expanded) {
   const collapsible = normalizeClientSettings(value).collapseInProviderCards;
   return { collapsible, expanded: collapsible ? expanded : true, mountPanel: !collapsible || expanded };
 }
-function EmbeddedProviderPanel({ ctx, t, form, providerId }) {
+function EmbeddedProviderPanel({
+  ctx,
+  t,
+  form,
+  providerId
+}) {
   const [, bumpSettings] = useState(0);
   const [expanded, setExpanded] = useState(false);
-  useEffect(() => form.subscribe(() => {
-    bumpSettings((value) => value + 1);
-  }), [form]);
+  useEffect(
+    () => form.subscribe(() => {
+      bumpSettings((value) => value + 1);
+    }),
+    [form]
+  );
   const view = embeddedPanelView(form.getSnapshot().value, expanded);
   useEffect(() => {
     if (view.collapsible) setExpanded(false);
@@ -1521,15 +1815,19 @@ function EmbeddedProviderPanel({ ctx, t, form, providerId }) {
       { className: "dmr-embedBar", "aria-label": t("title") },
       h("span", { className: "dmr-embedTitle" }, t("title")),
       h("span", { className: "dmr-embedHint" }, view.expanded ? t("collapseWarning") : t("collapseExpandHint")),
-      h("button", {
-        type: "button",
-        className: "dmr-btn dmr-btn--small",
-        "aria-expanded": view.expanded,
-        "aria-label": t("embedToggleAria", { action: view.expanded ? t("collapsePanel") : t("expandPanel") }),
-        onClick: () => {
-          setExpanded((value) => !value);
-        }
-      }, view.expanded ? t("collapsePanel") : t("expandPanel"))
+      h(
+        "button",
+        {
+          type: "button",
+          className: "dmr-btn dmr-btn--small",
+          "aria-expanded": view.expanded,
+          "aria-label": t("embedToggleAria", { action: view.expanded ? t("collapsePanel") : t("expandPanel") }),
+          onClick: () => {
+            setExpanded((value) => !value);
+          }
+        },
+        view.expanded ? t("collapsePanel") : t("expandPanel")
+      )
     ),
     view.mountPanel ? h(RollcallPanel, { ctx, t, targetProviderId: providerId }) : null
   );
@@ -1551,17 +1849,29 @@ function apply(ctx) {
   const t = ctx.locale.bind(NS);
   const form = ctx.configForms.get(SETTINGS_SECTION_ID);
   const namespaceDiscovery = createNamespaceDiscoveryController();
-  ctx.slots.inject(SETTINGS_SECTION_SLOT, () => ctx.slots.register({
-    name: SETTINGS_SECTION_SLOT,
-    id: SETTINGS_SECTION_ID,
-    order: 30,
-    label: () => t("settingsNav"),
-    locale: NS
-  }, () => h(RollcallSettingsPage, { ctx, t, form, namespaceDiscovery })));
-  ctx.slots.inject(SETTINGS_SECTION_ICON_SLOT, () => ctx.slots.register({
-    name: SETTINGS_SECTION_ICON_SLOT,
-    id: SETTINGS_SECTION_ID
-  }, SettingsSectionIcon));
+  ctx.slots.inject(
+    SETTINGS_SECTION_SLOT,
+    () => ctx.slots.register(
+      {
+        name: SETTINGS_SECTION_SLOT,
+        id: SETTINGS_SECTION_ID,
+        order: 30,
+        label: () => t("settingsNav"),
+        locale: NS
+      },
+      () => h(RollcallSettingsPage, { ctx, t, form, namespaceDiscovery })
+    )
+  );
+  ctx.slots.inject(
+    SETTINGS_SECTION_ICON_SLOT,
+    () => ctx.slots.register(
+      {
+        name: SETTINGS_SECTION_ICON_SLOT,
+        id: SETTINGS_SECTION_ID
+      },
+      SettingsSectionIcon
+    )
+  );
   let embedEnabled = false;
   let syncProviderCards = () => {
   };
@@ -1571,7 +1881,8 @@ function apply(ctx) {
     let enabled = false;
     let catalogController = null;
     const register = (namespace) => {
-      if (disposed || !enabled || typeof namespace !== "string" || namespace.length === 0 || namespace.length > 128 || disposers.has(namespace)) return;
+      if (disposed || !enabled || typeof namespace !== "string" || namespace.length === 0 || namespace.length > 128 || disposers.has(namespace))
+        return;
       const Slot = (props) => h(ProviderCardExtension, { ctx, t, form, owner: props });
       disposers.set(namespace, ctx.slots.register({ name: PROVIDER_CARD_SLOT, key: namespace }, Slot));
     };
@@ -1599,13 +1910,18 @@ function apply(ctx) {
         } catch {
           throw new Error(`HTTP ${response.status}`);
         }
-        if (!response.ok || payload?.ok !== true || !Array.isArray(payload.providers)) {
-          throw new Error(typeof payload?.error?.message === "string" && payload.error.message.length > 0 ? safeDetail(payload.error.message) : `HTTP ${response.status}`);
+        const body = asRecord(payload);
+        const error = asRecord(body?.error);
+        const message = error?.message;
+        if (body === void 0 || !response.ok || body.ok !== true || !Array.isArray(body.providers)) {
+          throw new Error(
+            typeof message === "string" && message.length > 0 ? safeDetail(message) : `HTTP ${response.status}`
+          );
         }
-        return payload;
-      }).then((payload) => {
+        return body;
+      }).then((body) => {
         if (disposed || !enabled || controller.signal.aborted) return;
-        for (const item of payload.providers) register(item?.namespace);
+        for (const item of body.providers) register(asRecord(item)?.namespace);
         namespaceDiscovery.publish({ status: "ready" });
       }).catch((error) => {
         if (disposed || !enabled || controller.signal.aborted) return;

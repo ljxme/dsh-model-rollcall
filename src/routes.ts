@@ -1,9 +1,25 @@
-import { readCatalog, type CatalogLlmService } from './catalog.js'
-import { DEFAULT_CONFIG, readConfig, type ConfigSource } from './config.js'
+import { type CatalogLlmService, readCatalog } from './catalog.js'
+import { type ConfigSource, DEFAULT_CONFIG, readConfig } from './config.js'
 import { discoverProviderModels, type ModelDiscoveryFailureCode, type ModelDiscoveryLlmService } from './discover.js'
-import { HttpError, readJsonBody, sendJson, validateProbeRequest, validateRefreshRequest, validateSaveRequest, type JsonResponse, type RequestWithHeaders } from './http.js'
-import { probeModel, type LlmProbeService, type ProbeOptions } from './probe.js'
-import { editableProviderIds, editableProviderNamespaces, saveProviderModels, type ModelSaveFailure, type ModelSaveLlmService, type SettingsService } from './save.js'
+import {
+  HttpError,
+  type JsonResponse,
+  type RequestWithHeaders,
+  readJsonBody,
+  sendJson,
+  validateProbeRequest,
+  validateRefreshRequest,
+  validateSaveRequest,
+} from './http.js'
+import { type LlmProbeService, type ProbeOptions, probeModel } from './probe.js'
+import {
+  editableProviderIds,
+  editableProviderNamespaces,
+  type ModelSaveFailure,
+  type ModelSaveLlmService,
+  type SettingsService,
+  saveProviderModels,
+} from './save.js'
 
 export interface RouteRequest extends RequestWithHeaders {
   method?: string
@@ -14,7 +30,11 @@ export interface RouteResponse extends JsonResponse {
   off?(event: string, listener: (...args: unknown[]) => void): unknown
 }
 
-export interface RouteLlmService extends CatalogLlmService, LlmProbeService, ModelSaveLlmService, ModelDiscoveryLlmService {}
+export interface RouteLlmService
+  extends CatalogLlmService,
+    LlmProbeService,
+    ModelSaveLlmService,
+    ModelDiscoveryLlmService {}
 
 export type ProbeOverrides = Partial<Pick<ProbeOptions, 'timeoutMs' | 'retryDelayMs' | 'maxTokens' | 'sleep' | 'now'>>
 
@@ -54,7 +74,12 @@ function errorPayload(code: string, message: string): { ok: false; error: { code
   return { ok: false, error: { code, message } }
 }
 
-export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions = {}, settings }: RouteHandlerOptions): RouteHandlers {
+export function createRouteHandlers({
+  llm,
+  config = DEFAULT_CONFIG,
+  probeOptions = {},
+  settings,
+}: RouteHandlerOptions): RouteHandlers {
   const getSettings = (): SettingsService | undefined => {
     if (settings === undefined) return undefined
     try {
@@ -75,8 +100,16 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
         const currentConfig = readConfig(config)
         sendJson(res, 200, {
           ok: true,
-          providers: providers.map(provider => ({ ...provider, savable: true, ...(namespaces.has(provider.id) ? { namespace: namespaces.get(provider.id) } : {}) })),
-          limits: { concurrency: currentConfig.concurrency, maxTokens: currentConfig.maxTokens, timeoutMs: currentConfig.timeoutMs },
+          providers: providers.map(provider => ({
+            ...provider,
+            savable: true,
+            ...(namespaces.has(provider.id) ? { namespace: namespaces.get(provider.id) } : {}),
+          })),
+          limits: {
+            concurrency: currentConfig.concurrency,
+            maxTokens: currentConfig.maxTokens,
+            timeoutMs: currentConfig.timeoutMs,
+          },
         })
       } catch {
         sendJson(res, 500, errorPayload('CATALOG_FAILED', 'Could not read the configured model catalog.'))
@@ -99,7 +132,12 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
           body = await readJsonBody(req)
         } catch (error: unknown) {
           if (error instanceof HttpError) {
-            sendJson(res, error.status, errorPayload(error.code, error.message), error.status === 413 ? { connection: 'close' } : {})
+            sendJson(
+              res,
+              error.status,
+              errorPayload(error.code, error.message),
+              error.status === 413 ? { connection: 'close' } : {},
+            )
             return
           }
           throw error
@@ -111,11 +149,22 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
         }
         const registered = llm.listProviders().some(provider => provider.id === validated.provider)
         if (!registered) {
-          sendJson(res, 404, errorPayload('PROVIDER_NOT_FOUND', `Provider "${validated.provider}" is not currently configured.`))
+          sendJson(
+            res,
+            404,
+            errorPayload('PROVIDER_NOT_FOUND', `Provider "${validated.provider}" is not currently configured.`),
+          )
           return
         }
         if (!editableProviderIds(llm, getSettings()).has(validated.provider)) {
-          sendJson(res, 409, errorPayload('PROVIDER_NOT_EDITABLE', 'Model Rollcall only checks providers whose model list is editable through DSH settings.'))
+          sendJson(
+            res,
+            409,
+            errorPayload(
+              'PROVIDER_NOT_EDITABLE',
+              'Model Rollcall only checks providers whose model list is editable through DSH settings.',
+            ),
+          )
           return
         }
         const currentConfig = readConfig(config)
@@ -143,7 +192,9 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
 
     async refresh(req, res) {
       if (req.method !== 'POST') {
-        sendJson(res, 405, errorPayload('METHOD_NOT_ALLOWED', 'Use POST to refresh the full model catalog.'), { allow: 'POST' })
+        sendJson(res, 405, errorPayload('METHOD_NOT_ALLOWED', 'Use POST to refresh the full model catalog.'), {
+          allow: 'POST',
+        })
         return
       }
       const controller = new AbortController()
@@ -157,7 +208,12 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
           body = await readJsonBody(req)
         } catch (error: unknown) {
           if (error instanceof HttpError) {
-            sendJson(res, error.status, errorPayload(error.code, error.message), error.status === 413 ? { connection: 'close' } : {})
+            sendJson(
+              res,
+              error.status,
+              errorPayload(error.code, error.message),
+              error.status === 413 ? { connection: 'close' } : {},
+            )
             return
           }
           throw error
@@ -168,7 +224,11 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
           return
         }
         if (!llm.listProviders().some(provider => provider.id === validated.provider)) {
-          sendJson(res, 404, errorPayload('PROVIDER_NOT_FOUND', `Provider "${validated.provider}" is not currently configured.`))
+          sendJson(
+            res,
+            404,
+            errorPayload('PROVIDER_NOT_FOUND', `Provider "${validated.provider}" is not currently configured.`),
+          )
           return
         }
         const result = await discoverProviderModels({
@@ -193,7 +253,9 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
 
     async save(req, res) {
       if (req.method !== 'POST') {
-        sendJson(res, 405, errorPayload('METHOD_NOT_ALLOWED', 'Use POST to save a provider model list.'), { allow: 'POST' })
+        sendJson(res, 405, errorPayload('METHOD_NOT_ALLOWED', 'Use POST to save a provider model list.'), {
+          allow: 'POST',
+        })
         return
       }
       try {
@@ -202,7 +264,12 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
           body = await readJsonBody(req)
         } catch (error: unknown) {
           if (error instanceof HttpError) {
-            sendJson(res, error.status, errorPayload(error.code, error.message), error.status === 413 ? { connection: 'close' } : {})
+            sendJson(
+              res,
+              error.status,
+              errorPayload(error.code, error.message),
+              error.status === 413 ? { connection: 'close' } : {},
+            )
             return
           }
           throw error

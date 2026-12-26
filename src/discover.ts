@@ -1,6 +1,12 @@
-import { isLikelyNonChatModel, type CatalogModel } from './catalog.js'
+import { type CatalogModel, isLikelyNonChatModel } from './catalog.js'
+import { hasControlCharacters } from './http.js'
 import { sanitizeDetail } from './probe.js'
-import { locateEditableProvider, type EditableProvider, type ModelSaveLlmService, type SettingsService } from './save.js'
+import {
+  type EditableProvider,
+  locateEditableProvider,
+  type ModelSaveLlmService,
+  type SettingsService,
+} from './save.js'
 
 export interface LlmModelDiscoveryRequest {
   provider?: string
@@ -24,11 +30,7 @@ export interface ModelDiscoveryRequest {
 }
 
 export type ModelDiscoveryFailureCode =
-  | 'SETTINGS_UNAVAILABLE'
-  | 'MODEL_LIST_UNSUPPORTED'
-  | 'DISCOVERY_UNAVAILABLE'
-  | 'DISCOVERY_EMPTY'
-  | 'DISCOVERY_FAILED'
+  'SETTINGS_UNAVAILABLE' | 'MODEL_LIST_UNSUPPORTED' | 'DISCOVERY_UNAVAILABLE' | 'DISCOVERY_EMPTY' | 'DISCOVERY_FAILED'
 
 export type ModelDiscoveryResult =
   | { ok: true; provider: string; models: CatalogModel[] }
@@ -57,7 +59,8 @@ function discoveryRequest(providerId: string, target: EditableProvider): LlmMode
 }
 
 function failureMessage(error: unknown): { code: string; message: string } {
-  if (error === null || typeof error !== 'object') return { code: 'UNKNOWN', message: sanitizeDetail(String(error ?? ''), 300) }
+  if (error === null || typeof error !== 'object')
+    return { code: 'UNKNOWN', message: sanitizeDetail(String(error ?? ''), 300) }
   const source = error as { code?: unknown; message?: unknown }
   return {
     code: typeof source.code === 'string' ? source.code.trim().toUpperCase() : 'UNKNOWN',
@@ -70,8 +73,9 @@ function normalizeDiscoveredModels(found: unknown): CatalogModel[] {
   const models: CatalogModel[] = []
   const seen = new Set<string>()
   for (const raw of found) {
-    if (!isRecord(raw) || typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 256 || seen.has(raw.id)) continue
-    if (/[\u0000-\u001f\u007f]/.test(raw.id)) continue
+    if (!isRecord(raw) || typeof raw.id !== 'string' || raw.id.length === 0 || raw.id.length > 256 || seen.has(raw.id))
+      continue
+    if (hasControlCharacters(raw.id)) continue
     seen.add(raw.id)
     const name = sanitizeDetail(raw.name, 160)
     const description = sanitizeDetail(raw.description, 240)
@@ -85,9 +89,18 @@ function normalizeDiscoveredModels(found: unknown): CatalogModel[] {
   return models
 }
 
-export async function discoverProviderModels({ llm, settings, providerId, signal }: ModelDiscoveryRequest): Promise<ModelDiscoveryResult> {
+export async function discoverProviderModels({
+  llm,
+  settings,
+  providerId,
+  signal,
+}: ModelDiscoveryRequest): Promise<ModelDiscoveryResult> {
   if (settings === undefined) {
-    return { ok: false, code: 'SETTINGS_UNAVAILABLE', message: 'The DSH settings service is unavailable in this profile.' }
+    return {
+      ok: false,
+      code: 'SETTINGS_UNAVAILABLE',
+      message: 'The DSH settings service is unavailable in this profile.',
+    }
   }
   if (typeof llm.discoverModels !== 'function') {
     return { ok: false, code: 'DISCOVERY_UNAVAILABLE', message: 'Model discovery is unavailable in this DSH version.' }
@@ -99,7 +112,11 @@ export async function discoverProviderModels({ llm, settings, providerId, signal
     return { ok: false, code: 'SETTINGS_UNAVAILABLE', message: 'The DSH settings service could not be read.' }
   }
   if (target === undefined) {
-    return { ok: false, code: 'MODEL_LIST_UNSUPPORTED', message: 'This provider does not expose an editable model list through DSH settings.' }
+    return {
+      ok: false,
+      code: 'MODEL_LIST_UNSUPPORTED',
+      message: 'This provider does not expose an editable model list through DSH settings.',
+    }
   }
   let found: readonly unknown[]
   try {
@@ -107,9 +124,17 @@ export async function discoverProviderModels({ llm, settings, providerId, signal
   } catch (error: unknown) {
     const failure = failureMessage(error)
     if (failure.code === 'NO_DISCOVERY' || failure.code === 'DISCOVERY_UNSUPPORTED') {
-      return { ok: false, code: 'DISCOVERY_UNAVAILABLE', message: failure.message || 'This provider does not support full model discovery.' }
+      return {
+        ok: false,
+        code: 'DISCOVERY_UNAVAILABLE',
+        message: failure.message || 'This provider does not support full model discovery.',
+      }
     }
-    return { ok: false, code: 'DISCOVERY_FAILED', message: failure.message || 'The provider did not return its model catalog.' }
+    return {
+      ok: false,
+      code: 'DISCOVERY_FAILED',
+      message: failure.message || 'The provider did not return its model catalog.',
+    }
   }
   const models = normalizeDiscoveredModels(found)
   if (models.length === 0) {

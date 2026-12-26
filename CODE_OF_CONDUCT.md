@@ -19,6 +19,7 @@ Maintainers may edit or remove content that violates these expectations and may 
 - Build: esbuild transpiles Host modules to `lib/*.js` and bundles the browser client into `client.js` with the DSH module-loader wrapper. Imported CSS is loaded as text, so the standalone stylesheet is inlined into the browser bundle at build time.
 - Generated artifacts: `lib/*.js` and `client.js` are committed for direct installation. Do not edit them by hand; change `src/**/*.ts` or `src/client/styles.css` and rebuild.
 - Runtime dependency: only `@deepseek-ai/schemastery ~3.20.1` for the exported `Config` schema. TypeScript, esbuild, and type declarations are development dependencies pinned by `package-lock.json`.
+- Formatting and lint: Biome `2.6.12` is pinned exactly for TypeScript, Node.js scripts, tests, CSS, and maintained JSON. The formatter uses two spaces, LF line endings, single quotes, as-needed semicolons, trailing commas, and a 120-column target. `.editorconfig` and `.gitattributes` provide the same UTF-8/LF/indentation baseline for other editors. Generated `client.js` and `lib/*.js` are excluded because they must be rebuilt from source, `package-lock.json` stays under npm ownership, and vendored skills under `.agents/**` are out of scope. Import ordering and the recommended lint rules are enforced as failures. `noDescendingSpecificity` is disabled because CSS rules are grouped by component rather than global selector specificity; `noAdjacentSpacesInRegex` and `noTemplateCurlyInString` are disabled only for `test/**` because those tests intentionally assert whitespace-sensitive configuration text or literal template markers.
 
 ### Repository layout
 
@@ -44,10 +45,13 @@ Maintainers may edit or remove content that violates these expectations and may 
 
 ```powershell
 npm ci --ignore-scripts       # Install dev tooling from the lockfile without dependency lifecycle scripts.
+npm run format                 # Apply Biome formatting, import ordering, and safe fixes.
+npm run format:check           # Verify formatting, import ordering, and lint without writes; warnings fail.
+npm run lint                   # Run Biome recommended lint rules; warnings fail.
 npm run typecheck             # tsc --noEmit in strict mode.
 npm run build                 # Regenerate lib/*.js and client.js.
 npm test                      # pretest rebuilds, then runs node:test.
-npm run check                 # typecheck + build + syntax checks for entry and generated modules.
+npm run check                 # format check + lint + typecheck + build + syntax checks.
 ```
 
 Changes to runtime behavior require tests that demonstrate both the new outcome and the relevant error or boundary path. A change to user-visible behavior or configuration must update both README languages. Give every release-impacting PR the repository labels used by auto-generated release notes; do not handwrite new release notes files. Keep generated artifacts in sync with source in the same commit.
@@ -79,7 +83,7 @@ The client reads deployment limits from `/catalog` (`concurrency`, `maxTokens`, 
 The job performs three checks:
 
 1. `npm ci --ignore-scripts --no-audit --no-fund` installs locked dependencies.
-2. `npm run check` and `npm test` run strict type checks, esbuild, syntax checks, and the full suite.
+2. `npm run check` and `npm test` run Biome formatting and lint checks (with warnings treated as failures), strict type checks, esbuild, syntax checks, and the full suite.
 3. `git diff --exit-code -- client.js lib index.js` rejects commits whose generated artifacts are stale.
 
 The release workflow calls this same reusable CI on the tagged commit. To make the check mandatory before merging into `main`, a maintainer must configure it as a required check in GitHub Rules or Branch protection; workflow files cannot enforce remote protection rules.

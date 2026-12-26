@@ -1,8 +1,8 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = relative => readFileSync(path.join(root, relative), 'utf8')
@@ -47,10 +47,35 @@ test('every exported runtime path exists and package files include the complete 
   }
   assert.equal(manifest.exports['./icon'], './assets/icon.svg')
   assert.equal(manifest.exports['./locale/*.json'], './locale/*.json')
-  for (const required of ['index.js', 'client.js', 'lib', 'cordis.patch.yml', 'locale/*.json', 'assets/icon.svg', 'LICENSE', 'README.md']) {
+  for (const required of [
+    'index.js',
+    'client.js',
+    'lib',
+    'cordis.patch.yml',
+    'locale/*.json',
+    'assets/icon.svg',
+    'LICENSE',
+    'README.md',
+  ]) {
     assert.ok(manifest.files.includes(required), required)
   }
-  for (const relative of ['index.js', 'client.js', 'cordis.patch.yml', 'assets/icon.svg', 'LICENSE', 'README.md', 'lib/host.js', 'lib/probe.js', 'lib/catalog.js', 'lib/discover.js', 'lib/http.js', 'lib/routes.js', 'lib/save.js', 'locale/zh.json', 'locale/en.json']) {
+  for (const relative of [
+    'index.js',
+    'client.js',
+    'cordis.patch.yml',
+    'assets/icon.svg',
+    'LICENSE',
+    'README.md',
+    'lib/host.js',
+    'lib/probe.js',
+    'lib/catalog.js',
+    'lib/discover.js',
+    'lib/http.js',
+    'lib/routes.js',
+    'lib/save.js',
+    'locale/zh.json',
+    'locale/en.json',
+  ]) {
     assert.equal(existsSync(path.join(root, relative)), true, relative)
   }
 })
@@ -59,30 +84,33 @@ test('project is MIT licensed with the standard unmodified permission and warran
   assert.equal(manifest.license, 'MIT')
   assert.ok(manifest.files.includes('LICENSE'))
   const license = read('LICENSE').replace(/\r\n/g, '\n')
-  assert.equal(license, [
-    'MIT License',
-    '',
-    'Copyright (c) 2026 ljxme',
-    '',
-    'Permission is hereby granted, free of charge, to any person obtaining a copy',
-    'of this software and associated documentation files (the "Software"), to deal',
-    'in the Software without restriction, including without limitation the rights',
-    'to use, copy, modify, merge, publish, distribute, sublicense, and/or sell',
-    'copies of the Software, and to permit persons to whom the Software is',
-    'furnished to do so, subject to the following conditions:',
-    '',
-    'The above copyright notice and this permission notice shall be included in all',
-    'copies or substantial portions of the Software.',
-    '',
-    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR',
-    'IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,',
-    'FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE',
-    'AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER',
-    'LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,',
-    'OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE',
-    'SOFTWARE.',
-    '',
-  ].join('\n'))
+  assert.equal(
+    license,
+    [
+      'MIT License',
+      '',
+      'Copyright (c) 2026 ljxme',
+      '',
+      'Permission is hereby granted, free of charge, to any person obtaining a copy',
+      'of this software and associated documentation files (the "Software"), to deal',
+      'in the Software without restriction, including without limitation the rights',
+      'to use, copy, modify, merge, publish, distribute, sublicense, and/or sell',
+      'copies of the Software, and to permit persons to whom the Software is',
+      'furnished to do so, subject to the following conditions:',
+      '',
+      'The above copyright notice and this permission notice shall be included in all',
+      'copies or substantial portions of the Software.',
+      '',
+      'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR',
+      'IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,',
+      'FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE',
+      'AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER',
+      'LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,',
+      'OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE',
+      'SOFTWARE.',
+      '',
+    ].join('\n'),
+  )
   const readme = read('README.md')
   assert.match(readme, /## License/)
   assert.match(readme, /\[MIT\]\(LICENSE\)/)
@@ -102,7 +130,10 @@ test('display metadata is localized, plain text, and includes usage, cost, and p
   assert.equal(en.meta.title, 'Model Rollcall')
   assert.equal(zh.meta.detail, undefined)
   assert.equal(en.meta.detail, undefined)
-  for (const [locale, meta] of [['zh', zh.meta], ['en', en.meta]]) {
+  for (const [locale, meta] of [
+    ['zh', zh.meta],
+    ['en', en.meta],
+  ]) {
     assert.ok(meta.description.length > 100, locale)
     assert.equal(/https?:\/\//.test(meta.description), false, locale)
     assert.equal(/[<>]/.test(meta.description), false, locale)
@@ -124,7 +155,10 @@ test('display metadata is localized, plain text, and includes usage, cost, and p
   assert.match(en.meta.description, /edit timeout, retry delay, output-cap, and concurrency options/)
   assert.match(en.meta.description, /only saved, routable providers whose model lists are editable in DSH settings/i)
   assert.match(en.meta.description, /only truly available models remain checked and every other model is unchecked/)
-  assert.match(en.meta.description, /Refresh models uses DSH model discovery to retrieve the provider's complete catalog/)
+  assert.match(
+    en.meta.description,
+    /Refresh models uses DSH model discovery to retrieve the provider's complete catalog/,
+  )
   assert.match(en.meta.description, /WorkBuddy.*remain managed by those plugins/)
   assert.match(en.meta.description, /Only Save to provider updates the selected provider's model list/)
   assert.match(en.meta.description, /charges/)
@@ -139,22 +173,52 @@ test('icon is a small self-contained original SVG sized for plugin rows', () => 
   assert.ok(bytes > 200 && bytes <= 256 * 1024, `icon size ${bytes}`)
   const svg = read(icon)
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="36" height="36" viewBox="0 0 36 36"/)
-  for (const forbidden of ['<script', '<style', '<image', '<foreignObject', '<text', 'onload=', 'javascript:', 'href=']) {
+  for (const forbidden of [
+    '<script',
+    '<style',
+    '<image',
+    '<foreignObject',
+    '<text',
+    'onload=',
+    'javascript:',
+    'href=',
+  ]) {
     assert.equal(svg.includes(forbidden), false, forbidden)
   }
 })
 
 test('icon uses a minimal pure black-and-white checkmark badge', () => {
   const svg = read('assets/icon.svg').trimEnd()
-  assert.equal(svg, [
-    '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">',
-    '  <rect x="1.75" y="1.75" width="32.5" height="32.5" rx="8.25" fill="#000000" stroke="#FFFFFF" stroke-width="1.5"/>',
-    '  <path d="M11 18.5 15.5 23 25.5 13" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
-    '</svg>',
-  ].join('\n'))
-  assert.deepEqual([...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(match => match[0].toUpperCase()), ['#000000', '#FFFFFF', '#FFFFFF'])
-  assert.equal(svg.includes('stroke="#FFFFFF"'), true, 'white keyline and check keep the black badge legible on dark surfaces')
-  for (const forbidden of ['<defs', '<linearGradient', '<radialGradient', '<filter', 'opacity=', 'fill="url', 'stroke="url', 'currentColor', 'rgb(', 'hsl(']) {
+  assert.equal(
+    svg,
+    [
+      '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">',
+      '  <rect x="1.75" y="1.75" width="32.5" height="32.5" rx="8.25" fill="#000000" stroke="#FFFFFF" stroke-width="1.5"/>',
+      '  <path d="M11 18.5 15.5 23 25.5 13" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+      '</svg>',
+    ].join('\n'),
+  )
+  assert.deepEqual(
+    [...svg.matchAll(/#[0-9a-f]{3,8}\b/gi)].map(match => match[0].toUpperCase()),
+    ['#000000', '#FFFFFF', '#FFFFFF'],
+  )
+  assert.equal(
+    svg.includes('stroke="#FFFFFF"'),
+    true,
+    'white keyline and check keep the black badge legible on dark surfaces',
+  )
+  for (const forbidden of [
+    '<defs',
+    '<linearGradient',
+    '<radialGradient',
+    '<filter',
+    'opacity=',
+    'fill="url',
+    'stroke="url',
+    'currentColor',
+    'rgb(',
+    'hsl(',
+  ]) {
     assert.equal(svg.includes(forbidden), false, forbidden)
   }
   assert.equal((svg.match(/<path /g) ?? []).length, 1)
@@ -166,10 +230,28 @@ test('user READMEs stay concise while covering usage, costs, safety, and setting
   const readme = read('README.md')
   const zh = read('README-zh-CN.md')
   const developer = read('CODE_OF_CONDUCT.md')
-  for (const heading of ['## Requirements', '## Installation', '## Usage', '### Settings', '### Result statuses', '### Good to know', '## Configuration', '## License']) {
+  for (const heading of [
+    '## Requirements',
+    '## Installation',
+    '## Usage',
+    '### Settings',
+    '### Result statuses',
+    '### Good to know',
+    '## Configuration',
+    '## License',
+  ]) {
     assert.ok(readme.includes(heading), heading)
   }
-  for (const heading of ['## 环境要求', '## 安装', '## 使用方法', '### 设置', '### 结果状态', '### 注意事项', '## 配置', '## 许可证']) {
+  for (const heading of [
+    '## 环境要求',
+    '## 安装',
+    '## 使用方法',
+    '### 设置',
+    '### 结果状态',
+    '### 注意事项',
+    '## 配置',
+    '## 许可证',
+  ]) {
     assert.ok(zh.includes(heading), heading)
   }
   assert.match(readme, /Model Rollcall checks whether your configured models actually respond/)
@@ -268,7 +350,10 @@ test('user READMEs stay concise while covering usage, costs, safety, and setting
   ]) {
     assert.ok(zh.includes(row), row)
   }
-  assert.match(readme, /≤ 1000 ms is green \*\*fast\*\*, 1001–3000 ms is amber \*\*medium\*\*, and > 3000 ms is red \*\*slow\*\*/)
+  assert.match(
+    readme,
+    /≤ 1000 ms is green \*\*fast\*\*, 1001–3000 ms is amber \*\*medium\*\*, and > 3000 ms is red \*\*slow\*\*/,
+  )
   assert.match(readme, /First-token and total latency are colored independently using the same thresholds/)
   assert.match(zh, /≤ 1000 ms 为绿色的 \*\*快\*\*，1001–3000 ms 为黄色的 \*\*一般\*\*，> 3000 ms 为红色的 \*\*偏慢\*\*/)
   assert.match(zh, /首字延迟和总耗时分别按同一组阈值着色并附文字档位/)
@@ -277,14 +362,47 @@ test('user READMEs stay concise while covering usage, costs, safety, and setting
   assert.equal(zh.includes('Reply with OK.'), false)
   assert.ok(readme.trim().split(/\s+/).length <= 1600, 'English README stays concise')
   assert.ok(zh.replace(/\s/g, '').length <= 5200, 'Chinese README stays concise')
-  for (const [name, content] of [['README.md', readme], ['README-zh-CN.md', zh]]) {
-    assert.equal(content.includes('CODE_OF_CONDUCT'), false, `${name} must not link developer policy because GitHub surfaces it automatically`)
+  for (const [name, content] of [
+    ['README.md', readme],
+    ['README-zh-CN.md', zh],
+  ]) {
+    assert.equal(
+      content.includes('CODE_OF_CONDUCT'),
+      false,
+      `${name} must not link developer policy because GitHub surfaces it automatically`,
+    )
     assert.equal(content.includes('.github/workflows'), false, `${name} must stay user-facing`)
-    assert.equal(/npm test|npm run|npm ci|TypeScript|esbuild|NPM_TOKEN|workflow_dispatch/.test(content), false, `${name} must not contain developer workflow details`)
+    assert.equal(
+      /npm test|npm run|npm ci|TypeScript|esbuild|NPM_TOKEN|workflow_dispatch/.test(content),
+      false,
+      `${name} must not contain developer workflow details`,
+    )
     assert.match(content, /SHA256SUMS\.txt/, `${name} keeps the user-facing checksum instruction`)
   }
   assert.match(developer, /# Code of Conduct and Developer Guide/)
-  for (const topic of [/## Code of Conduct/, /## Runtime and Tooling/, /## Local Development/, /## Continuous Integration/, /## Release Process/, /npm test/, /npm ci --ignore-scripts/, /strict/, /src\/discover\.ts/, /settings\.models\.provider-card/, /POST \/dsh-model-rollcall\/refresh/, /Every terminal check outcome/, /configForms/, /embedInProviderCards/, /collapseInProviderCards/, /issue #14/, /host DOM classes/, /volatileForm/, /\.volatile\(\)/, /readConfig\(\)/, /configure\(\{ auto: false \}/]) {
+  for (const topic of [
+    /## Code of Conduct/,
+    /## Runtime and Tooling/,
+    /## Local Development/,
+    /## Continuous Integration/,
+    /## Release Process/,
+    /npm test/,
+    /npm ci --ignore-scripts/,
+    /strict/,
+    /src\/discover\.ts/,
+    /settings\.models\.provider-card/,
+    /POST \/dsh-model-rollcall\/refresh/,
+    /Every terminal check outcome/,
+    /configForms/,
+    /embedInProviderCards/,
+    /collapseInProviderCards/,
+    /issue #14/,
+    /host DOM classes/,
+    /volatileForm/,
+    /\.volatile\(\)/,
+    /readConfig\(\)/,
+    /configure\(\{ auto: false \}/,
+  ]) {
     assert.match(developer, topic)
   }
 })
@@ -293,7 +411,11 @@ test('README badges sit directly below the language switcher and reflect live pr
   const readme = read('README.md').replace(/\r\n/g, '\n')
   const zh = read('README-zh-CN.md').replace(/\r\n/g, '\n')
   const lines = readme.split('\n')
-  assert.equal(lines[0], '<img src="assets/icon.svg" alt="logo" align="right" width="100" height="100">', 'the decorated icon floats to the right of the README heading')
+  assert.equal(
+    lines[0],
+    '<img src="assets/icon.svg" alt="logo" align="right" width="100" height="100">',
+    'the decorated icon floats to the right of the README heading',
+  )
   assert.equal(lines[1], '')
   assert.equal(lines[2], '# dsh-model-rollcall')
   assert.equal(lines[3], '')
@@ -314,9 +436,17 @@ test('README badges sit directly below the language switcher and reflect live pr
   for (const url of badgeImages) {
     assert.match(url, /[?&]style=flat-square(?:&|$)/, `badge must match the flat-square style: ${url}`)
   }
-  assert.equal(readme.includes('github.com/ljxme/dsh-model-rollcall/actions/workflows'), false, 'workflow status belongs to developer documentation, not the user README')
+  assert.equal(
+    readme.includes('github.com/ljxme/dsh-model-rollcall/actions/workflows'),
+    false,
+    'workflow status belongs to developer documentation, not the user README',
+  )
   assert.equal(lines[7], '')
-  assert.equal(readme.trimEnd().endsWith(')](https://github.com/deepseek-ai/deepseek-harness)'), false, 'the attribution badge must not be repeated at the bottom')
+  assert.equal(
+    readme.trimEnd().endsWith(')](https://github.com/deepseek-ai/deepseek-harness)'),
+    false,
+    'the attribution badge must not be repeated at the bottom',
+  )
   assert.equal((readme.match(/powered_by-dsh/g) ?? []).length, 1)
   assert.equal(manifest.license, 'MIT', 'license badge must stay aligned with package metadata')
   assert.equal(manifest.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0', 'DSH badge must stay aligned with engines.dsh')
