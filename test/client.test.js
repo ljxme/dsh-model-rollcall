@@ -8,7 +8,7 @@ function loadClientPlugin() {
   const run = new Function('window', readFileSync(new URL('../client.js', import.meta.url), 'utf8'))
   run(browserWindow)
   const ReactLike = {
-    createElement: () => null,
+    createElement: (type, props) => type === 'img' ? { type, props } : null,
     Fragment: 'Fragment',
     useState() {},
     useEffect() {},
@@ -25,7 +25,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, catalogMembershipChanged, retainedSelection, providerCardTarget, embeddedPanelView, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, settingsSaveRestartsWorkbench, writePluginSettings, providerCardsEnabled, createNamespaceDiscoveryController, canSaveModels, reasonForCode, describeResultParts, describeResult, latencyTier, dictionaries, PANEL_STYLES, LATENCY_TIER_LIMITS, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ID, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, catalogMembershipChanged, retainedSelection, providerCardTarget, embeddedPanelView, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, settingsSaveRestartsWorkbench, writePluginSettings, providerCardsEnabled, createNamespaceDiscoveryController, canSaveModels, reasonForCode, describeResultParts, describeResult, latencyTier, dictionaries, PANEL_STYLES, LATENCY_TIER_LIMITS, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ICON_SLOT, SETTINGS_SECTION_ID, PLUGIN_ICON_SRC, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -50,7 +50,7 @@ test('panel styles live in a standalone stylesheet imported by the client entry 
   assert.equal((source.match(/h\('style', null, PANEL_STYLES\)/g) ?? []).length, 1)
   assert.equal(source.includes('.dmr-card {'), false, 'component logic keeps CSS rules out of the source module')
   assert.equal(source.includes('@keyframes'), false)
-  assert.match(build, /loader: \{ '\.css': 'text' \}/)
+  assert.match(build, /loader: \{ '\.css': 'text', '\.svg': 'text' \}/)
   for (const rule of ['.dmr-card {', '.dmr-input:focus-visible', '@keyframes dmr-pulse', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 560px)']) {
     assert.ok(stylesheet.includes(rule), rule)
   }
@@ -61,6 +61,16 @@ test('panel styles live in a standalone stylesheet imported by the client entry 
   }
   assert.match(source, /setSelectedIds\(availableModelIds\(finalResults\)\)/, 'every terminal batch applies the available-only selection')
   assert.equal(source.includes('completedAvailableSelection'), false)
+})
+
+test('settings navigation icon embeds assets/icon.svg without rewriting it', () => {
+  const icon = readFileSync(new URL('../assets/icon.svg', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const prefix = 'data:image/svg+xml;charset=utf-8,'
+  assert.match(source, /^import PLUGIN_ICON_SVG from '\.\.\/\.\.\/assets\/icon\.svg'$/m)
+  assert.match(source, /^const PLUGIN_ICON_SRC = `data:image\/svg\+xml;charset=utf-8,\$\{encodeURIComponent\(PLUGIN_ICON_SVG\)\}`$/m)
+  assert.equal(PLUGIN_ICON_SRC.startsWith(prefix), true)
+  assert.equal(decodeURIComponent(PLUGIN_ICON_SRC.slice(prefix.length)), icon, 'the bundled icon keeps the packaged SVG source byte for byte')
 })
 
 test('zh and en dictionaries have identical, non-empty keys', () => {
@@ -166,12 +176,25 @@ test('apply registers the settings page and mounts provider-card slots only for 
     assert.equal(localeRegistrations[0][0], 'dsh-model-rollcall')
     assert.equal(localeRegistrations[0][1].zh, dictionaries.zh)
     assert.equal(localeRegistrations[0][1].en, dictionaries.en)
-    assert.deepEqual(injectedSlots.sort(), [PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT].sort())
+    assert.deepEqual(injectedSlots.sort(), [PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ICON_SLOT].sort())
     const settingsEntries = slotRegistrations.filter(entry => entry.options.name === SETTINGS_SECTION_SLOT)
     assert.equal(settingsEntries.length, 1)
     assert.equal(settingsEntries[0].options.id, SETTINGS_SECTION_ID)
     assert.equal(settingsEntries[0].options.label(), dictionaries.zh.settingsNav)
     assert.equal(typeof settingsEntries[0].component, 'function')
+    const iconEntries = slotRegistrations.filter(entry => entry.options.name === SETTINGS_SECTION_ICON_SLOT)
+    assert.equal(SETTINGS_SECTION_ICON_SLOT, 'settings.section.icon')
+    assert.equal(iconEntries.length, 1)
+    assert.equal(iconEntries[0].options.id, SETTINGS_SECTION_ID, 'the navigation icon addresses this plugin section')
+    const icon = iconEntries[0].component({ size: 16, active: true })
+    assert.equal(icon.type, 'img')
+    assert.equal(icon.props.src, PLUGIN_ICON_SRC)
+    assert.equal(icon.props.width, 16)
+    assert.equal(icon.props.height, 16)
+    assert.equal(icon.props.alt, '')
+    assert.equal(icon.props['aria-hidden'], 'true')
+    assert.equal(icon.props.draggable, false)
+    assert.equal(iconEntries[0].component({ active: false }).props.width, 16, 'a missing requested size falls back to the navigation size')
     const providerEntries = () => slotRegistrations.filter(entry => entry.options.name === PROVIDER_CARD_SLOT)
     assert.equal(PROVIDER_CARD_SLOT, 'settings.models.provider-card')
     assert.equal(SETTINGS_SECTION_SLOT, 'settings.section')
@@ -189,6 +212,7 @@ test('apply registers the settings page and mounts provider-card slots only for 
     form.publish({ status: 'ready', value: { embedInProviderCards: false }, writable: true, revision: 8 })
     assert.equal(providerEntries().every(entry => entry.disposed), true, 'disabling integration disposes every embedded registrant')
     assert.equal(settingsEntries[0].disposed, false, 'standalone settings page remains registered')
+    assert.equal(iconEntries[0].disposed, false, 'the settings navigation icon remains registered while integration is disabled')
     assert.equal(catalogFetches, 1, 'no provider catalog is fetched while integration is disabled')
 
     const callsBeforeDisabledEmit = catalogFetches

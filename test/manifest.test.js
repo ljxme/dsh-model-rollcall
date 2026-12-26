@@ -176,6 +176,8 @@ test('user READMEs stay concise while covering usage, costs, safety, and setting
   assert.match(readme, /saved, currently routable providers whose model lists are editable in DSH settings/)
   assert.match(readme, /WorkBuddy stay with their own provider plugins or accounts/)
   assert.match(readme, /\*\*Settings → Model Rollcall\*\*/)
+  assert.match(readme, /entry in the Settings navigation uses the plugin's `assets\/icon\.svg` artwork/)
+  assert.match(zh, /设置在导航中的入口使用插件自带的 `assets\/icon\.svg` 图标/)
   assert.match(readme, /one-line \*\*Model Rollcall\*\* entry in its card/)
   assert.match(readme, /Click \*\*Expand\*\* to show the panel and load its catalog/)
   assert.match(readme, /\*\*Collapse\*\* hides it, cancels any check in progress, and discards unsaved results/)
