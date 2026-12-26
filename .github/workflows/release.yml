@@ -103,7 +103,7 @@ jobs:
             'README.md',
             'client.js',
             'cordis.patch.yml',
-            'icon.svg',
+            'assets/icon.svg',
             'index.js',
             'lib/catalog.js',
             'lib/config.js',
