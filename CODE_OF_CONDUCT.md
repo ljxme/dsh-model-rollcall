@@ -91,7 +91,7 @@ A release tag must be `v<version>` and match `package.json` `version` exactly. R
 
 ### `publish-npm.yml`
 
-[.github/workflows/publish-npm.yml](.github/workflows/publish-npm.yml) is a separate workflow supporting reusable `workflow_call` from release and manual `workflow_dispatch` with a `tag` input. To retry only the npm stage, run **Actions → Publish npm → Run workflow** and provide the full tag, such as `v0.2.0`. Concurrency is grouped by tag and never cancels an active publish.
+[.github/workflows/publish-npm.yml](.github/workflows/publish-npm.yml) is a separate workflow supporting reusable `workflow_call` from release and manual `workflow_dispatch` with a `tag` input. To retry only the npm stage, run **Actions → Publish npm → Run workflow** and provide the full tag, such as `v0.3.0`. Concurrency is grouped by tag and never cancels an active publish.
 
 The job checks out the tag, proves HEAD matches the tag commit and package version, downloads the `.tgz` and `SHA256SUMS.txt` from that GitHub Release, and runs `sha256sum -c SHA256SUMS.txt`. It never rebuilds the package.
 
@@ -99,4 +99,4 @@ Publishing uses the pinned `npm@11.16.0` CLI and explicitly targets the local pa
 
 The publish step receives the encrypted repository secret `NPM_TOKEN` as `NODE_AUTH_TOKEN`; no token is stored in repository files or command arguments. Use a granular npm token limited to this package, with publish permission and a defined expiry. The bootstrap release used this secret because Trusted Publishing requires an existing package. After configuring the package on npmjs.com under **Settings → Trusted publishing** for GitHub user `ljxme`, repository `dsh-model-rollcall`, workflow filename `publish-npm.yml`, and allowed action `npm publish`, the job can be migrated to OIDC `id-token: write` and the long-lived secret revoked.
 
-All third-party Actions must be official GitHub Actions pinned to a full verified commit SHA. `GH_TOKEN` is scoped to the job that needs it; `NPM_TOKEN` is exposed only to the publish step. See [release verification notes](docs/releases/0.2.0.md) for the current release evidence.
+All third-party Actions must be official GitHub Actions pinned to a full verified commit SHA. `GH_TOKEN` is scoped to the job that needs it; `NPM_TOKEN` is exposed only to the publish step. See [release verification notes](docs/releases/0.3.0.md) for the current release evidence.
