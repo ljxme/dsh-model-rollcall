@@ -1,0 +1,106 @@
+name: "缺陷报告 / Bug report"
+description: "报告模型点名中可复现的问题；请先移除任何密钥或私有提供商信息。 / Report a reproducible Model Rollcall problem without secrets or private provider data."
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 中文
+
+        感谢反馈。请用中文或英文任选一种填写，无需重复翻译。提交前请移除 API Key、token、Cookie、账号标识、私有 base URL，以及未脱敏的配置、日志或截图。安全漏洞请按[行为准则与开发指南](https://github.com/ljxme/dsh-model-rollcall/blob/main/CODE_OF_CONDUCT.md)私下报告，不要提交公开 issue。
+
+        ## English
+
+        Thanks for reporting. Answer in either Chinese or English; there is no need to duplicate. Before submitting, remove API keys, tokens, cookies, account identifiers, private base URLs, and unredacted configuration, logs, or screenshots. Report security vulnerabilities privately as described in the [Code of Conduct and Developer Guide](https://github.com/ljxme/dsh-model-rollcall/blob/main/CODE_OF_CONDUCT.md); do not open a public issue for them.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: "提交前确认 / Before submitting"
+      description: "请勾选全部项目。 / Check every item."
+      options:
+        - label: "我已搜索现有 issue，并确认这不是重复问题。 / I searched existing issues and this is not a duplicate."
+          required: true
+        - label: "我已阅读 README 的环境要求，并确认使用的是受支持的 DSH 与插件版本。 / I checked the README requirements and am using a supported DSH and plugin version."
+          required: true
+        - label: "我已移除所有密钥、令牌、Cookie、账号标识、私有地址及敏感日志或截图。 / I removed all secrets, tokens, cookies, account identifiers, private addresses, and sensitive logs or screenshots."
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "问题区域 / Affected area"
+      description: "可以选择多个区域。 / You can select more than one area."
+      multiple: true
+      options:
+        - "目录与提供商列表 / Catalog and provider list"
+        - "检测与结果 / Checks and results"
+        - "保存到提供商 / Saving to provider"
+        - "界面、文案或无障碍 / UI, copy, or accessibility"
+        - "安装、升级或兼容性 / Installation, upgrade, or compatibility"
+        - "文档 / Documentation"
+        - "其他 / Other"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: "环境 / Environment"
+      description: "请填写版本、DSH profile 与操作系统；如从源码运行，也请注明 Node.js 版本。 / Include versions, DSH profile, and OS. If running from source, also include the Node.js version."
+      value: |
+        - DSH 版本 / DSH version:
+        - dsh-model-rollcall 版本 / version:
+        - DSH profile（desktop / web / other）:
+        - 操作系统 / OS:
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: provider-context
+    attributes:
+      label: "相关提供商上下文（可选） / Provider context (optional)"
+      description: |
+        只说明复现所需的适配器或设置类型，例如模型列表可在 DSH 设置中编辑的 pi-ai 提供商，或自定义提供商行。不要提供 API Key、令牌、账号标识、私有 base URL 或完整配置文件。
+        Describe only the adapter or settings type needed to reproduce the problem, such as a pi-ai provider whose model list is editable in DSH settings or a custom provider row. Never include API keys, tokens, account identifiers, private base URLs, or full configuration files.
+      placeholder: |
+        提供商类型或设置位置 / Provider type or settings location:
+        相关模型数量或名称（可选）/ Relevant model count or names (optional):
+      render: text
+  - type: textarea
+    id: steps
+    attributes:
+      label: "复现步骤 / Steps to reproduce"
+      description: "请给出最小且稳定的操作顺序，并说明复现频率。 / Give the smallest reliable sequence and how often it reproduces."
+      placeholder: |
+        1. 打开设置 → 模型……
+        2. 选择……
+        3. 点击……
+
+        1. Open Settings → Models...
+        2. Select...
+        3. Click...
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "预期行为 / Expected behavior"
+      description: "你原本期望发生什么？ / What did you expect to happen?"
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "实际行为 / Actual behavior"
+      description: "实际发生了什么？如有报错，请只提供脱敏后的错误码、提示或状态。 / What happened instead? For errors, include only redacted codes, messages, or statuses."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: "补充信息（可选） / Additional context (optional)"
+      description: "可附脱敏后的日志、时间线或截图说明。请遮盖密钥、令牌、Cookie、账号信息、私有地址与敏感配置；不要粘贴完整 profile 文件。 / Add redacted logs, a timeline, or a description of screenshots. Mask secrets, tokens, cookies, account data, private addresses, and sensitive settings; do not paste full profile files."
+      render: text
