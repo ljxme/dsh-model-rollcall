@@ -59,7 +59,7 @@ Prerelease versions are marked as prereleases on GitHub and are not stable relea
 
 ### Settings
 
-**Settings → Model Rollcall** uses DSH's configuration form to save this plugin's own settings. It does not rewrite profile files, credentials, or other providers' models.
+**Settings → Model Rollcall** uses DSH's configuration form to save this plugin's own settings. Its entry in the Settings navigation uses the plugin's `assets/icon.svg` artwork. It does not rewrite profile files, credentials, or other providers' models.
 
 - **Integrate into provider surfaces** (default on): show the embedded panel in supported provider cards. Turn it off and save to remove embedded panels and use the standalone workbench on this settings page instead. Switching providers there discards unsaved work for the previous one. If extra embedded entries fail to load, the page shows an error with retry while built-in entries still work.
 - **Collapse embedded panels by default** (default on): show a one-line entry with **Expand** until you open it. Turn this off to keep embedded panels expanded. Applies only while embedding is on.

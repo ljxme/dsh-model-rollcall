@@ -1,5 +1,6 @@
 import * as React from 'react'
 import PANEL_STYLES from './styles.css'
+import PLUGIN_ICON_SVG from '../../assets/icon.svg'
 
 const { useCallback, useEffect, useId, useRef, useState } = React
 const h = React.createElement
@@ -221,7 +222,9 @@ interface ProviderCardOwnerProps {
 
 const PROVIDER_CARD_SLOT = 'settings.models.provider-card'
 const SETTINGS_SECTION_SLOT = 'settings.section'
+const SETTINGS_SECTION_ICON_SLOT = 'settings.section.icon'
 const SETTINGS_SECTION_ID = NS
+const PLUGIN_ICON_SRC = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(PLUGIN_ICON_SVG)}`
 const KNOWN_PROVIDER_NAMESPACES = ['llm-pi-ai', 'llm-deepseek-api-key'] as const
 const SETTING_LIMITS: Readonly<Record<NumericSettingKey, { min: number; max: number; fallback: number }>> = {
   timeoutMs: { min: 1_000, max: 600_000, fallback: DEFAULT_TIMEOUT_MS },
@@ -1664,6 +1667,18 @@ function EmbeddedProviderPanel({ ctx, t, form, providerId }: { ctx: ClientContex
   )
 }
 
+function SettingsSectionIcon({ size }: { size?: unknown }) {
+  const edge = typeof size === 'number' && Number.isFinite(size) && size > 0 ? size : 16
+  return h('img', {
+    src: PLUGIN_ICON_SRC,
+    width: edge,
+    height: edge,
+    alt: '',
+    'aria-hidden': 'true',
+    draggable: false,
+  })
+}
+
 export const inject = ['slots', 'locale', 'configForms'] as const
 
 export function apply(ctx: ClientContext): void {
@@ -1678,6 +1693,10 @@ export function apply(ctx: ClientContext): void {
     label: () => t('settingsNav'),
     locale: NS,
   }, () => h(RollcallSettingsPage, { ctx, t, form, namespaceDiscovery })))
+  ctx.slots.inject(SETTINGS_SECTION_ICON_SLOT, () => ctx.slots.register({
+    name: SETTINGS_SECTION_ICON_SLOT,
+    id: SETTINGS_SECTION_ID,
+  }, SettingsSectionIcon))
   let embedEnabled = false
   let syncProviderCards = (): void => {}
   ctx.slots.inject(PROVIDER_CARD_SLOT, () => {
@@ -1789,7 +1808,9 @@ export const __testing = {
   LATENCY_TIER_LIMITS,
   PROVIDER_CARD_SLOT,
   SETTINGS_SECTION_SLOT,
+  SETTINGS_SECTION_ICON_SLOT,
   SETTINGS_SECTION_ID,
+  PLUGIN_ICON_SRC,
   SETTING_LIMITS,
   DEFAULT_PLUGIN_SETTINGS,
   KNOWN_PROVIDER_NAMESPACES,
