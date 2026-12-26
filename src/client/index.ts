@@ -40,6 +40,14 @@ interface ProbeResult {
   usage?: ProbeUsage
 }
 
+type LatencyTier = 'fast' | 'medium' | 'slow'
+
+interface ResultPart {
+  key: string
+  text: string
+  tier?: LatencyTier
+}
+
 interface ModelInfo {
   id: string
   name: string
@@ -228,6 +236,12 @@ const NUMERIC_SETTING_FIELDS: readonly { key: NumericSettingKey; label: string; 
   { key: 'maxTokens', label: 'maxTokensLabel', hint: 'maxTokensHint' },
   { key: 'concurrency', label: 'concurrencyLabel', hint: 'concurrencyHint' },
 ]
+const LATENCY_TIER_LIMITS = { fastMaxMs: 1_000, mediumMaxMs: 3_000 } as const
+const LATENCY_TIER_KEYS: Readonly<Record<LatencyTier, string>> = {
+  fast: 'latencyFast',
+  medium: 'latencyMedium',
+  slow: 'latencySlow',
+}
 const DEFAULT_PLUGIN_SETTINGS: Readonly<PluginSettings> = Object.freeze({
   timeoutMs: DEFAULT_TIMEOUT_MS,
   retryDelayMs: DEFAULT_RETRY_DELAY_MS,
@@ -345,6 +359,10 @@ const ZH = {
   stoppedNotice: '检测已中止：{reason} 其余模型未继续检测。',
   latencyMs: '总耗时 {ms} ms',
   firstTokenMs: '首字延迟 {ms} ms',
+  latencyFast: '快',
+  latencyMedium: '一般',
+  latencySlow: '偏慢',
+  latencyTierText: '{latency}（{tier}）',
   attemptsUsed: '经过 {attempts} 次尝试',
   tokensUsed: '{tokens} tokens',
   reasonAuth: '认证失败，请检查该提供商的 API Key 或登录状态。',
@@ -474,6 +492,10 @@ const EN = {
   stoppedNotice: 'Check stopped: {reason} The remaining models were not checked.',
   latencyMs: 'Total {ms} ms',
   firstTokenMs: 'First token {ms} ms',
+  latencyFast: 'fast',
+  latencyMedium: 'medium',
+  latencySlow: 'slow',
+  latencyTierText: '{latency} ({tier})',
   attemptsUsed: '{attempts} attempts',
   tokensUsed: '{tokens} tokens',
   reasonAuth: 'Authentication failed. Check the API key or sign-in state for this provider.',
@@ -548,13 +570,21 @@ function normalizeProbePayload(payload: any): ProbeResult {
   const detail = safeDetail(payload.detail)
   const usage = normalizeUsage(payload.usage)
   const status = payload.status as ProbeStatus
+  const latencyMs = typeof payload.latencyMs === 'number' && Number.isFinite(payload.latencyMs) && payload.latencyMs >= 0
+    ? Math.round(payload.latencyMs)
+    : undefined
+  const firstTokenMs = typeof payload.firstTokenMs === 'number' && Number.isFinite(payload.firstTokenMs) && (status !== 'available' || payload.firstTokenMs >= 0)
+    ? Math.max(0, Math.round(payload.firstTokenMs))
+    : undefined
   return {
     status,
     code: typeof payload.code === 'string' && payload.code.length > 0 ? payload.code.slice(0, 80) : 'UNKNOWN',
     providerWide: status === 'unavailable' && payload.providerWide === true,
     attempts: Number.isInteger(payload.attempts) && payload.attempts > 0 ? payload.attempts : 1,
-    latencyMs: typeof payload.latencyMs === 'number' && Number.isFinite(payload.latencyMs) ? Math.max(0, Math.round(payload.latencyMs)) : 0,
-    ...(typeof payload.firstTokenMs === 'number' && Number.isFinite(payload.firstTokenMs) ? { firstTokenMs: Math.max(0, Math.round(payload.firstTokenMs)) } : {}),
+    ...(status === 'available'
+      ? (latencyMs === undefined ? {} : { latencyMs })
+      : { latencyMs: latencyMs ?? 0 }),
+    ...(firstTokenMs === undefined ? {} : { firstTokenMs }),
     ...(detail.length === 0 ? {} : { detail }),
     ...(usage === undefined ? {} : { usage }),
   }
@@ -854,25 +884,43 @@ function reasonForCode(result: Pick<ProbeResult, 'code' | 'detail' | 'providerWi
   return t('reasonUnknown', { code })
 }
 
-function describeResult(result: ProbeResult, t: Translate): string {
+function latencyTier(ms: number | undefined): LatencyTier | null {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return null
+  if (ms <= LATENCY_TIER_LIMITS.fastMaxMs) return 'fast'
+  if (ms <= LATENCY_TIER_LIMITS.mediumMaxMs) return 'medium'
+  return 'slow'
+}
+
+function latencyResultPart(key: 'firstTokenMs' | 'latencyMs', ms: number, t: Translate): ResultPart {
+  const text = t(key, { ms })
+  const tier = latencyTier(ms)
+  if (tier === null) return { key, text }
+  return { key, text: t('latencyTierText', { latency: text, tier: t(LATENCY_TIER_KEYS[tier]) }), tier }
+}
+
+function describeResultParts(result: ProbeResult, t: Translate): ResultPart[] {
   if (result.status === 'available') {
-    const parts: string[] = []
-    if (typeof result.firstTokenMs === 'number') parts.push(t('firstTokenMs', { ms: result.firstTokenMs }))
-    parts.push(t('latencyMs', { ms: result.latencyMs ?? 0 }))
-    if ((result.attempts ?? 1) > 1) parts.push(t('attemptsUsed', { attempts: result.attempts ?? 1 }))
+    const parts: ResultPart[] = []
+    if (typeof result.firstTokenMs === 'number') parts.push(latencyResultPart('firstTokenMs', result.firstTokenMs, t))
+    if (result.latencyMs !== undefined) parts.push(latencyResultPart('latencyMs', result.latencyMs, t))
+    if ((result.attempts ?? 1) > 1) parts.push({ key: 'attempts', text: t('attemptsUsed', { attempts: result.attempts ?? 1 }) })
     const usage = result.usage
     if (usage !== undefined) {
       let tokens = usage.totalTokens
       if (tokens === undefined && (usage.inputTokens !== undefined || usage.outputTokens !== undefined)) {
         tokens = (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)
       }
-      if (tokens !== undefined && tokens > 0) parts.push(t('tokensUsed', { tokens }))
+      if (tokens !== undefined && tokens > 0) parts.push({ key: 'tokens', text: t('tokensUsed', { tokens }) })
     }
-    return parts.join(' · ')
+    return parts
   }
-  if (result.status === 'skipped') return t(result.reason === 'stopped' ? 'skippedStopped' : 'skippedCancelled')
-  if (result.status === 'unavailable' || result.status === 'inconclusive') return reasonForCode(result, t)
-  return ''
+  if (result.status === 'skipped') return [{ key: 'skipped', text: t(result.reason === 'stopped' ? 'skippedStopped' : 'skippedCancelled') }]
+  if (result.status === 'unavailable' || result.status === 'inconclusive') return [{ key: 'reason', text: reasonForCode(result, t) }]
+  return []
+}
+
+function describeResult(result: ProbeResult, t: Translate): string {
+  return describeResultParts(result, t).map(part => part.text).join(' · ')
 }
 
 function StatusBadge({ status, t }: { status: UiStatus; t: Translate }) {
@@ -1246,7 +1294,8 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                     const checked = selectedIds.has(model.id)
                     const tested = results.get(model.id)
                     const outcome: ProbeResult | null = phase === 'idle' ? null : tested ?? { status: 'unselected' }
-                    const detail = outcome === null ? '' : describeResult(outcome, t)
+                    const detailParts = outcome === null ? [] : describeResultParts(outcome, t)
+                    const detail = detailParts.map(part => part.text).join(' · ')
                     const diagnostic = outcome !== null && outcome.status !== 'available' && typeof outcome.code === 'string' && outcome.code.length > 0 && !detail.includes(outcome.code) ? outcome.code : ''
                     return h('li', { key: model.id, className: 'dmr-modelRow' },
                       h('label', { className: 'dmr-modelLabel' },
@@ -1264,7 +1313,13 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                             model.nonChat ? h('span', { className: 'dmr-tag' }, t('nonChatBadge')) : null,
                           ),
                           model.description ? h('span', { className: 'dmr-modelDescription' }, model.description) : null,
-                          detail.length > 0 || diagnostic.length > 0 ? h('span', { className: 'dmr-resultDetail' }, detail, diagnostic.length > 0 ? h('span', { className: 'dmr-resultCode' }, `${detail.length > 0 ? ' · ' : ''}${diagnostic}`) : null) : null,
+                          detailParts.length > 0 || diagnostic.length > 0 ? h('span', { className: 'dmr-resultDetail' },
+                            detailParts.map((part, index) => h(React.Fragment, { key: part.key },
+                              index > 0 ? ' · ' : null,
+                              part.tier === undefined ? part.text : h('span', { className: `dmr-latency dmr-latency--${part.tier}` }, part.text),
+                            )),
+                            diagnostic.length > 0 ? h('span', { className: 'dmr-resultCode' }, `${detail.length > 0 ? ' · ' : ''}${diagnostic}`) : null,
+                          ) : null,
                         ),
                       ),
                       outcome === null ? null : h('span', { className: 'dmr-rowStatus' }, h(StatusBadge, { status: outcome.status, t })),
@@ -1726,9 +1781,12 @@ export const __testing = {
   createNamespaceDiscoveryController,
   canSaveModels,
   reasonForCode,
+  describeResultParts,
   describeResult,
+  latencyTier,
   dictionaries: { zh: ZH, en: EN },
   PANEL_STYLES,
+  LATENCY_TIER_LIMITS,
   PROVIDER_CARD_SLOT,
   SETTINGS_SECTION_SLOT,
   SETTINGS_SECTION_ID,
