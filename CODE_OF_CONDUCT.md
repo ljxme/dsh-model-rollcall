@@ -96,7 +96,7 @@ The release workflow calls this same reusable CI on the tagged commit. To make t
 - The `1.0.0` stabilization train follows exactly `1.0.0-alpha` → `1.0.0-beta` → `1.0.0-rc1` → `1.0.0-rc2` → `1.0.0`. Do not skip, reorder, or reuse a candidate identifier. Prereleases use the npm `next` tag and GitHub prerelease flag; only the final `1.0.0` is stable `latest`.
 - An explicit user instruction for a particular version still governs, but any later strict-versioning rule from the user supersedes an earlier version number. If release metadata was merged but not yet tagged or published and the rule exposes a wrong increment, stop before tagging, correct it through a new PR, and never rewrite published versions.
 
-A release tag must be `v<version>` and match `package.json` `version` exactly. Stable versions omit a prerelease suffix; versions with `-` use the npm `next` tag and GitHub prerelease flag. Never rewrite published tags or overwrite published versions; ship corrections in a new version. Release preparation no longer requires a handwritten `docs/releases/<version>.md`; existing files under `docs/releases/` are archived historical notes and must remain available.
+A release tag must be `v<version>` and match `package.json` `version` exactly. Stable versions omit a prerelease suffix; versions with `-` use the npm `next` tag and GitHub prerelease flag. Never rewrite published tags or overwrite published versions; ship corrections in a new version. Handwritten `docs/releases/<version>.md` files are not required for release preparation; existing files under `docs/releases/` are archived historical notes and must remain available.
 
 ### Auto-generated release notes
 

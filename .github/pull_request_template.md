@@ -95,3 +95,7 @@ Describe any impact on supported DSH versions, provider scope, checking semantic
 - [ ] 变更范围集中，没有无关重构或格式噪声 / The change is focused and contains no unrelated refactors or formatting noise
 - [ ] 测试覆盖了新的行为结果及相关错误或边界路径（如适用）/ Tests cover the new outcome and relevant error or boundary paths where applicable
 - [ ] 未包含密钥、令牌、私有提供商信息、账号数据或未脱敏日志 / No secrets, tokens, private provider information, account data, or unredacted logs are included
+
+<!-- 请保留下方 DSH attribution badge。 / Keep the DSH attribution badge below. -->
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
