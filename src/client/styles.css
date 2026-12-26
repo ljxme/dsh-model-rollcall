@@ -74,6 +74,10 @@
 .dmr-modelDescription { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
 .dmr-tag { padding: 0 6px; color: var(--dsw-alias-label-secondary); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; font-size: 11px; line-height: 17px; white-space: nowrap; }
 .dmr-resultDetail { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.dmr-latency { font-weight: 500; }
+.dmr-latency--fast { color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 60%, var(--dsw-alias-label-primary)); }
+.dmr-latency--medium { color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 60%, var(--dsw-alias-label-primary)); }
+.dmr-latency--slow { color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 60%, var(--dsw-alias-label-primary)); }
 .dmr-resultCode { color: var(--dsw-alias-label-secondary); font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; }
 .dmr-rowStatus { flex: none; padding-top: 1px; }
 .dmr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; color: var(--dsw-alias-label-secondary); border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }

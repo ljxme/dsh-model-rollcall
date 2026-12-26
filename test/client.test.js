@@ -25,7 +25,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, catalogMembershipChanged, retainedSelection, providerCardTarget, embeddedPanelView, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, settingsSaveRestartsWorkbench, writePluginSettings, providerCardsEnabled, createNamespaceDiscoveryController, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ID, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, catalogMembershipChanged, retainedSelection, providerCardTarget, embeddedPanelView, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, settingsSaveRestartsWorkbench, writePluginSettings, providerCardsEnabled, createNamespaceDiscoveryController, canSaveModels, reasonForCode, describeResultParts, describeResult, latencyTier, dictionaries, PANEL_STYLES, LATENCY_TIER_LIMITS, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ID, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -820,11 +820,11 @@ test('reasonForCode explains common results without exposing the raw provider er
   assert.equal(reasonForCode({ status: 'unavailable', code: 'UNKNOWN', providerWide: false }, t), dictionaries.zh.reasonModelMissing)
 })
 
-test('describeResult shows first-token latency, total latency, retries, and token usage only when meaningful', () => {
+test('describeResult shows tiered first-token latency, total latency, retries, and token usage only when meaningful', () => {
   const t = (key, params = {}) => dictionaries.zh[key].replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''))
-  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 842, attempts: 1 }, t), '总耗时 842 ms')
-  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 320, latencyMs: 1200, attempts: 2, usage: { inputTokens: 8, outputTokens: 1, totalTokens: 9 } }, t), '首字延迟 320 ms · 总耗时 1200 ms · 经过 2 次尝试 · 9 tokens')
-  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 0, latencyMs: 300, attempts: 1, usage: { inputTokens: 5, outputTokens: 1 } }, t), '首字延迟 0 ms · 总耗时 300 ms · 6 tokens')
+  assert.equal(describeResult({ status: 'available', code: 'OK', latencyMs: 842, attempts: 1 }, t), '总耗时 842 ms（快）')
+  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 320, latencyMs: 1200, attempts: 2, usage: { inputTokens: 8, outputTokens: 1, totalTokens: 9 } }, t), '首字延迟 320 ms（快） · 总耗时 1200 ms（一般） · 经过 2 次尝试 · 9 tokens')
+  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 0, latencyMs: 300, attempts: 1, usage: { inputTokens: 5, outputTokens: 1 } }, t), '首字延迟 0 ms（快） · 总耗时 300 ms（快） · 6 tokens')
   assert.equal(describeResult({ status: 'unavailable', code: 'CONTENT_REFUSED', providerWide: false, latencyMs: 300, attempts: 1 }, t), dictionaries.zh.reasonContentRefused)
   assert.equal(describeResult({ status: 'unavailable', code: 'UNEXPECTED_CONTENT', providerWide: false, latencyMs: 300, attempts: 1 }, t), dictionaries.zh.reasonUnexpectedContent)
   assert.equal(describeResult({ status: 'skipped', reason: 'stopped' }, t), dictionaries.zh.skippedStopped)
@@ -835,9 +835,52 @@ test('describeResult shows first-token latency, total latency, retries, and toke
   assert.equal(describeResult({ status: 'unselected' }, t), '')
 })
 
+test('latency tiers classify fast, medium, and slow observations without coloring invalid values', () => {
+  assert.deepEqual(LATENCY_TIER_LIMITS, { fastMaxMs: 1000, mediumMaxMs: 3000 })
+  for (const [ms, expected] of [[0, 'fast'], [999, 'fast'], [1000, 'fast'], [1001, 'medium'], [3000, 'medium'], [3001, 'slow'], [60000, 'slow']]) {
+    assert.equal(latencyTier(ms), expected, `latencyTier(${ms})`)
+  }
+  for (const invalid of [undefined, -1, -0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    assert.equal(latencyTier(invalid), null, `latencyTier(${String(invalid)})`)
+  }
+  const t = (key, params = {}) => dictionaries.zh[key].replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''))
+  assert.deepEqual(describeResultParts({ status: 'available', code: 'OK', firstTokenMs: 1000, latencyMs: 3001, attempts: 1, usage: { totalTokens: 9 } }, t), [
+    { key: 'firstTokenMs', text: '首字延迟 1000 ms（快）', tier: 'fast' },
+    { key: 'latencyMs', text: '总耗时 3001 ms（偏慢）', tier: 'slow' },
+    { key: 'tokens', text: '9 tokens' },
+  ])
+  assert.deepEqual(describeResultParts({ status: 'available', code: 'OK', firstTokenMs: -1, latencyMs: Number.POSITIVE_INFINITY, attempts: 1 }, t), [
+    { key: 'firstTokenMs', text: '首字延迟 -1 ms' },
+    { key: 'latencyMs', text: '总耗时 Infinity ms' },
+  ], 'invalid observations stay readable without receiving a speed tier')
+  assert.deepEqual(describeResultParts({ status: 'unavailable', code: 'QUOTA', latencyMs: 3001 }, t), [{ key: 'reason', text: dictionaries.zh.reasonQuota }], 'failed probes are not latency-color coded')
+})
+
+test('result rows attach latency tier classes to matching parts and keep DSH theme token colors', () => {
+  const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
+  assert.match(source, /const detailParts = outcome === null \? \[\] : describeResultParts\(outcome, t\)/)
+  assert.equal((source.match(/className: `dmr-latency dmr-latency--\$\{part\.tier\}`/g) ?? []).length, 1, 'only tiered result parts receive a latency color class')
+  assert.match(source, /part\.tier === undefined \? part\.text : h\('span', \{ className: `dmr-latency dmr-latency--\$\{part\.tier\}` \}, part\.text\)/)
+  assert.equal(dictionaries.zh.latencyFast, '快')
+  assert.equal(dictionaries.zh.latencyMedium, '一般')
+  assert.equal(dictionaries.zh.latencySlow, '偏慢')
+  assert.equal(dictionaries.zh.latencyTierText, '{latency}（{tier}）')
+  assert.equal(dictionaries.en.latencyFast, 'fast')
+  assert.equal(dictionaries.en.latencyMedium, 'medium')
+  assert.equal(dictionaries.en.latencySlow, 'slow')
+  assert.equal(dictionaries.en.latencyTierText, '{latency} ({tier})')
+  assert.equal(stylesheet.includes('.dmr-latency { font-weight: 500; }'), true)
+  for (const [tier, token] of [['fast', 'success'], ['medium', 'warn'], ['slow', 'error']]) {
+    assert.ok(stylesheet.includes(`.dmr-latency--${tier} { color: color-mix(in srgb, var(--dsw-alias-state-${token}-primary) 60%, var(--dsw-alias-label-primary)); }`), `${tier} uses the ${token} theme token with primary-label contrast`)
+  }
+})
+
 test('English result text reports the same latency metrics and content failures', () => {
   const t = (key, params = {}) => dictionaries.en[key].replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''))
-  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 125, latencyMs: 410, attempts: 1 }, t), 'First token 125 ms · Total 410 ms')
+  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 125, latencyMs: 410, attempts: 1 }, t), 'First token 125 ms (fast) · Total 410 ms (fast)')
+  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 320, latencyMs: 1200, attempts: 1 }, t), 'First token 320 ms (fast) · Total 1200 ms (medium)')
+  assert.equal(describeResult({ status: 'available', code: 'OK', firstTokenMs: 3001, latencyMs: 5200, attempts: 1 }, t), 'First token 3001 ms (slow) · Total 5200 ms (slow)')
   assert.match(describeResult({ status: 'unavailable', code: 'CONTENT_REFUSED', providerWide: false }, t), /refused/)
   assert.match(describeResult({ status: 'unavailable', code: 'UNEXPECTED_CONTENT', providerWide: false }, t), /ROLLCALL_OK/)
 })
