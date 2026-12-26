@@ -24,7 +24,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, completedAvailableSelection, reasonForCode, describeResult, dictionaries, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, completedAvailableSelection, canSaveModels, reasonForCode, describeResult, dictionaries, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -154,8 +154,17 @@ test('completed probe results check only available models and uncheck every othe
   assert.deepEqual([...availableModelIds(results)], ['a', 'd'])
   assert.deepEqual([...availableModelIds(new Map())], [])
   assert.deepEqual([...completedAvailableSelection(results, null)], ['a', 'd'])
-  assert.equal(completedAvailableSelection(results, 'user'), null, 'cancelled batches do not rewrite selection for saving')
-  assert.equal(completedAvailableSelection(results, 'provider'), null, 'provider-aborted batches do not enable saving')
+  assert.equal(completedAvailableSelection(results, 'user'), null, 'cancelled batches leave the current selection untouched')
+  assert.equal(completedAvailableSelection(results, 'provider'), null, 'provider-aborted batches leave the current selection untouched')
+})
+
+test('save eligibility depends only on a loaded provider, an idle panel, and a nonempty selection', () => {
+  assert.equal(canSaveModels(true, false, false, 3), true, 'a completed check is not required')
+  assert.equal(canSaveModels(true, false, false, 1), true)
+  assert.equal(canSaveModels(true, false, false, 0), false, 'DSH cannot persist a truly empty model list')
+  assert.equal(canSaveModels(false, false, false, 3), false, 'no provider is selected')
+  assert.equal(canSaveModels(true, true, false, 3), false, 'a probe or save is in flight')
+  assert.equal(canSaveModels(true, false, true, 3), false, 'the catalog is still loading')
 })
 
 test('save UI copy is localized, scoped to settings-editable providers, and warns that saving replaces the list', () => {
@@ -164,6 +173,18 @@ test('save UI copy is localized, scoped to settings-editable providers, and warn
   assert.match(dictionaries.zh.saveSuccess, /已保存 \{count\} 个模型/)
   assert.match(dictionaries.zh.saveSummary, /未勾选的模型会从此列表移除/)
   assert.match(dictionaries.en.saveSummary, /unchecked models will be removed/)
+  assert.match(dictionaries.zh.saveHint, /随时将当前勾选的模型保存/)
+  assert.match(dictionaries.zh.saveHint, /检测只用于辅助筛选/)
+  assert.match(dictionaries.en.saveHint, /at any time/)
+  assert.match(dictionaries.en.saveHint, /never save automatically/)
+  assert.match(dictionaries.zh.saveNeedOne, /DSH 不支持保存真正的空模型列表/)
+  assert.match(dictionaries.zh.saveNeedOne, /pi-ai 会将空列表恢复为内置目录/)
+  assert.match(dictionaries.en.saveNeedOne, /DSH cannot save a truly empty model list/)
+  assert.match(dictionaries.en.saveNeedOne, /pi-ai treats an empty list as restoring its built-in catalog/)
+  for (const retired of ['saveUnavailable', 'saveNeedsComplete', 'noSelection']) {
+    assert.equal(retired in dictionaries.zh, false, retired)
+    assert.equal(retired in dictionaries.en, false, retired)
+  }
   assert.match(dictionaries.zh.scopeNote, /模型列表可在 DSH 设置中编辑/)
   assert.match(dictionaries.zh.scopeNote, /WorkBuddy/)
   assert.match(dictionaries.zh.scopeNote, /不会检测或修改它们/)
@@ -172,8 +193,6 @@ test('save UI copy is localized, scoped to settings-editable providers, and warn
   assert.match(dictionaries.en.scopeNote, /never checked or changed/)
   assert.match(dictionaries.zh.empty, /模型列表可在 DSH 设置中编辑/)
   assert.match(dictionaries.en.empty, /model lists are editable in DSH settings/)
-  assert.equal('saveUnavailable' in dictionaries.zh, false)
-  assert.equal('saveUnavailable' in dictionaries.en, false)
   assert.match(dictionaries.zh.reasonUnexpectedContent, /ROLLCALL_OK/)
   assert.match(dictionaries.en.reasonUnexpectedContent, /ROLLCALL_OK/)
 })

@@ -132,11 +132,9 @@ const ZH = {
   saving: '正在保存…',
   saveSuccess: '已保存 {count} 个模型到该提供商。',
   saveFailed: '保存失败：{message}',
-  saveHint: '完成整轮检测后，可将自动勾选的可用模型保存为该提供商的模型列表。',
+  saveHint: '可随时将当前勾选的模型保存为该提供商的模型列表；检测只用于辅助筛选，不会自动保存。',
   saveSummary: '将把已勾选的 {count} 个模型保存到该提供商；未勾选的模型会从此列表移除。',
-  saveNeedOne: '没有可用模型被勾选；至少保留一个可用模型才能保存。',
-  saveNeedsComplete: '整轮检测已中断，本次结果不能保存；请重新检测并等待全部完成。',
-  noSelection: '请至少勾选一个模型。',
+  saveNeedOne: '当前没有勾选模型。DSH 不支持保存真正的空模型列表：pi-ai 会将空列表恢复为内置目录，自定义路由也可能拒绝；至少勾选一个模型才能保存。',
   progressLabel: '模型检测进度',
   progressText: '已完成 {done} / {total}',
   costNote: '每个模型会发送一条真实生成请求，只有可见回复严格匹配指定口令 ROLLCALL_OK 才算可用（输出上限 {tokens} token；限流、超时或上游异常最多重试一次），可能产生少量费用。',
@@ -206,11 +204,9 @@ const EN = {
   saving: 'Saving…',
   saveSuccess: 'Saved {count} models to this provider.',
   saveFailed: 'Could not save: {message}',
-  saveHint: 'After a complete check, save the automatically checked available models as this provider\'s model list.',
+  saveHint: 'You can save the currently checked models as this provider\'s model list at any time. Checks only help you choose and never save automatically.',
   saveSummary: '{count} checked models will replace this provider\'s model list; unchecked models will be removed from it.',
-  saveNeedOne: 'No available model is checked. At least one available model is required to save.',
-  saveNeedsComplete: 'The check was interrupted, so these results cannot be saved. Run a complete check and wait for it to finish.',
-  noSelection: 'Select at least one model.',
+  saveNeedOne: 'No models are checked. DSH cannot save a truly empty model list: pi-ai treats an empty list as restoring its built-in catalog, and custom routes may reject it. Check at least one model to save.',
   progressLabel: 'Model check progress',
   progressText: '{done} / {total} finished',
   costNote: 'Each model receives one real generation request and is available only when its visible reply matches ROLLCALL_OK exactly (output cap {tokens} tokens; rate limits, timeouts, or upstream errors are retried at most once). Small usage charges may apply.',
@@ -389,6 +385,10 @@ function completedAvailableSelection(results: ReadonlyMap<string, Pick<ProbeResu
   return stopKind === null ? availableModelIds(results) : null
 }
 
+function canSaveModels(providerReady: boolean, busy: boolean, loading: boolean, selectedCount: number): boolean {
+  return providerReady && !busy && !loading && selectedCount > 0
+}
+
 function createProbeBatch({ providerId, models, fetchImpl, concurrency = DEFAULT_CONCURRENCY, onUpdate }: ProbeBatchOptions): BatchHandle {
   const request = fetchImpl ?? globalThis.fetch
   const controller = new AbortController()
@@ -539,7 +539,6 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   const [phase, setPhase] = useState<'idle' | 'running' | 'done'>('idle')
   const [results, setResults] = useState<Map<string, ProbeResult>>(() => new Map())
   const [notice, setNotice] = useState<ProbeNotice | null>(null)
-  const [saveReady, setSaveReady] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' })
   const [loadTick, setLoadTick] = useState<number>(0)
   const [limits, setLimits] = useState({ concurrency: DEFAULT_CONCURRENCY, maxTokens: DEFAULT_MAX_TOKENS })
@@ -584,7 +583,6 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
         setQuery('')
         setResults(new Map())
         setNotice(null)
-        setSaveReady(false)
         setSaveState({ status: 'idle' })
         setPhase('idle')
       })
@@ -620,7 +618,6 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   const clearOutcome = useCallback(() => {
     setResults(new Map())
     setNotice(null)
-    setSaveReady(false)
     setSaveState({ status: 'idle' })
     setPhase('idle')
   }, [])
@@ -643,20 +640,20 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
       else next.add(id)
       return next
     })
-    clearOutcome()
-  }, [busy, clearOutcome])
+    setSaveState({ status: 'idle' })
+  }, [busy])
 
   const selectAll = useCallback(() => {
     if (busy) return
     setSelectedIds(new Set(models.map(model => model.id)))
-    clearOutcome()
-  }, [busy, clearOutcome, models])
+    setSaveState({ status: 'idle' })
+  }, [busy, models])
 
   const clearAll = useCallback(() => {
     if (busy) return
     setSelectedIds(new Set())
-    clearOutcome()
-  }, [busy, clearOutcome])
+    setSaveState({ status: 'idle' })
+  }, [busy])
 
   const startBatch = useCallback(() => {
     if (busy || provider === null || selectedTargets.length === 0) return
@@ -666,7 +663,6 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
     setResults(new Map<string, ProbeResult>(targets.map(model => [model.id, { status: 'queued' }])))
     setPhase('running')
     setNotice(null)
-    setSaveReady(false)
     setSaveState({ status: 'idle' })
     const batch = createProbeBatch({
       providerId: provider.id,
@@ -689,19 +685,14 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
       if (runTokenRef.current !== token) return
       setResults(finalResults)
       const availableSelection = completedAvailableSelection(finalResults, batch.stopKind)
-      if (availableSelection !== null) {
-        setSelectedIds(availableSelection)
-        setSaveReady(true)
-      } else {
-        setSaveReady(false)
-      }
+      if (availableSelection !== null) setSelectedIds(availableSelection)
       setPhase('done')
       if (batchRef.current === batch) batchRef.current = null
     })
   }, [busy, limits.concurrency, provider, selectedTargets])
 
   const saveModels = useCallback(() => {
-    if (busy || provider === null || phase !== 'done' || !saveReady || selectedTargets.length === 0) return
+    if (provider === null || !canSaveModels(true, busy, loading, selectedTargets.length)) return
     const providerKey = provider.id
     const ids = selectedTargets.map(model => model.id)
     setSaveState({ status: 'saving' })
@@ -739,14 +730,13 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
         setNotice(null)
         setQuery('')
         setPhase('idle')
-        setSaveReady(false)
         setSaveState({ status: 'saved', count })
       } catch (error: unknown) {
         const message = safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || 'Unknown error'
         setSaveState({ status: 'error', message })
       }
     })()
-  }, [busy, phase, provider, saveReady, selectedTargets, t])
+  }, [busy, loading, provider, selectedTargets, t])
 
   const cancelBatch = useCallback(() => {
     batchRef.current?.cancel()
@@ -755,16 +745,15 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   const titleId = 'dmr-title'
   const noticeText = notice?.kind === 'stopped' ? t('stoppedNotice', { reason: reasonForCode(notice, t) }) : ''
   const showEmptyProviders = catalogState.status === 'ready' && providers.length === 0
-  const canSave = phase === 'done' && saveReady && !busy && selectedTargets.length > 0
+  const canSave = canSaveModels(provider !== null, busy, loading, selectedTargets.length)
   const saveMessageText = saveState.status === 'saved'
     ? t('saveSuccess', { count: saveState.count ?? 0 })
     : saveState.status === 'error' ? t('saveFailed', { message: saveState.message ?? '' }) : ''
   const saveGuidance = saveState.status === 'saved'
     ? ''
-    : phase !== 'done' ? t('saveHint')
-      : !saveReady ? t('saveNeedsComplete')
-        : selectedTargets.length === 0 ? t('saveNeedOne')
-          : t('saveSummary', { count: selectedTargets.length })
+    : selectedTargets.length === 0 ? t('saveNeedOne')
+      : phase === 'idle' && saveState.status === 'idle' ? t('saveHint')
+        : t('saveSummary', { count: selectedTargets.length })
 
   return h(React.Fragment, null,
     h('style', null, CSS),
@@ -880,7 +869,6 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
                 'aria-live': 'polite',
               }, saveMessageText) : null,
               saveGuidance.length > 0 ? h('p', { className: 'dmr-saveHint' }, saveGuidance) : null,
-              !busy && selectedTargets.length === 0 && !(phase === 'done' && saveReady) ? h('p', { className: 'dmr-inlineHint' }, t('noSelection')) : null,
               phase === 'done' ? h('div', { className: 'dmr-summary', role: 'status', 'aria-live': 'polite' },
                 h('span', { className: 'dmr-summaryTitle' }, t('summaryTitle')),
                 SUMMARY_ITEMS.map(([status, key]) => h('span', { key: status, className: `dmr-summaryItem dmr-tone--${status}` }, t(key, { count: summary[status] }))),
@@ -962,7 +950,6 @@ const CSS = `
 .dmr-progressWrap { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 140px; }
 .dmr-progress { flex: 1 1 auto; height: 6px; accent-color: var(--dsw-alias-brand-primary); }
 .dmr-progressText { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }
-.dmr-inlineHint { margin: -6px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .dmr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 2px; font-size: 12px; line-height: 18px; }
 .dmr-summaryTitle { color: var(--dsw-alias-label-secondary); font-weight: 500; }
 .dmr-summaryItem { font-weight: 500; }
@@ -998,6 +985,7 @@ export const __testing = {
   countResults,
   availableModelIds,
   completedAvailableSelection,
+  canSaveModels,
   reasonForCode,
   describeResult,
   dictionaries: { zh: ZH, en: EN },
