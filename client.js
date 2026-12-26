@@ -44,7 +44,7 @@ module.exports = __toCommonJS(index_exports);
 var React = __toESM(require("react"), 1);
 
 // src/client/styles.css
-var styles_default = ".dmr-card {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-card *, .dmr-card *::before, .dmr-card *::after { box-sizing: border-box; }\n.dmr-embedBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; width: 100%; margin-top: 12px; padding: 10px 12px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 12px; font: inherit; font-size: 13px; line-height: 20px; }\n.dmr-embedTitle { font-weight: 600; }\n.dmr-embedHint { flex: 1 1 180px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }\n.dmr-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.dmr-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--dsw-alias-label-primary); }\n.dmr-intro { margin: 0; color: var(--dsw-alias-label-secondary); }\n.dmr-scope { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-input { width: 100%; height: 34px; padding: 0 10px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; accent-color: var(--dsw-alias-brand-primary); flex: 1 1 180px; min-width: 120px; }\n.dmr-settingsPage { display: flex; flex-direction: column; gap: 14px; width: 100%; color: var(--dsw-alias-label-primary); }\n.dmr-settingsForm { display: flex; flex-direction: column; gap: 14px; }\n.dmr-fieldset { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 12px 14px; border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 10px; }\n.dmr-legend { padding: 0 4px; color: var(--dsw-alias-label-primary); font-weight: 600; }\n.dmr-toggleRow { display: inline-flex; align-items: center; gap: 10px; width: fit-content; cursor: pointer; }\n.dmr-toggleRow .dmr-check { margin: 0; }\n.dmr-toggleLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-help { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modeNote { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-settingsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; }\n.dmr-settingField { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n.dmr-settingField .dmr-input { flex: none; min-width: 0; }\n.dmr-settingLabel { flex: 1 0 auto; color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-fieldError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }\n.dmr-inlineError { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-standaloneSelect { cursor: pointer; }\n.dmr-standaloneSelect:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:focus-visible, .dmr-btn:focus-visible, .dmr-check:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:disabled { opacity: 0.55; cursor: default; }\n.dmr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 34px; padding: 0 13px; color: var(--dsw-alias-label-primary); background: transparent; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }\n.dmr-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }\n.dmr-btn:disabled { opacity: 0.5; cursor: default; }\n.dmr-btn--small { height: 30px; padding: 0 10px; font-size: 12px; }\n.dmr-btn--primary { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }\n.dmr-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }\n.dmr-message { margin: 0; padding: 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-message--error { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); }\n.dmr-message--success { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent); }\n.dmr-saveHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modelToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-count { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-modelList { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-modelRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }\n.dmr-modelRow:first-child { border-top: none; }\n.dmr-modelLabel { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto; cursor: pointer; }\n.dmr-check { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }\n.dmr-check:disabled { cursor: default; }\n.dmr-modelText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n.dmr-modelIdentity { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }\n.dmr-modelId { min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.dmr-modelName { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }\n.dmr-tag { padding: 0 6px; color: var(--dsw-alias-label-secondary); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; font-size: 11px; line-height: 17px; white-space: nowrap; }\n.dmr-resultDetail { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }\n.dmr-rowStatus { flex: none; padding-top: 1px; }\n.dmr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; color: var(--dsw-alias-label-secondary); border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }\n.dmr-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n.dmr-tone--available { color: var(--dsw-alias-state-success-primary); }\n.dmr-tone--unavailable { color: var(--dsw-alias-state-error-primary); }\n.dmr-tone--inconclusive { color: var(--dsw-alias-state-warn-primary); }\n.dmr-tone--running { color: var(--dsw-alias-brand-primary); }\n.dmr-tone--running .dmr-dot { animation: dmr-pulse 1.1s ease-in-out infinite; }\n.dmr-tone--queued, .dmr-tone--skipped, .dmr-tone--unselected { color: var(--dsw-alias-label-secondary); }\n@keyframes dmr-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (prefers-reduced-motion: reduce) { .dmr-tone--running .dmr-dot { animation: none; } }\n.dmr-noMatches { padding: 14px 12px; color: var(--dsw-alias-label-secondary); text-align: center; }\n.dmr-notice { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-progressWrap { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 140px; }\n.dmr-progress { flex: 1 1 auto; height: 6px; accent-color: var(--dsw-alias-brand-primary); }\n.dmr-progressText { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 2px; font-size: 12px; line-height: 18px; }\n.dmr-summaryTitle { color: var(--dsw-alias-label-secondary); font-weight: 500; }\n.dmr-summaryItem { font-weight: 500; }\n.dmr-cost { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n@media (max-width: 560px) {\n  .dmr-card { padding: 16px; }\n  .dmr-modelRow { flex-wrap: wrap; gap: 6px; }\n  .dmr-rowStatus { padding-left: 26px; }\n  .dmr-count { margin-left: 0; width: 100%; }\n  .dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }\n}\n";
+var styles_default = ".dmr-card {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-card *, .dmr-card *::before, .dmr-card *::after { box-sizing: border-box; }\n.dmr-embedBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; width: 100%; margin-top: 12px; padding: 10px 12px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 12px; font: inherit; font-size: 13px; line-height: 20px; }\n.dmr-embedTitle { font-weight: 600; }\n.dmr-embedHint { flex: 1 1 180px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }\n.dmr-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }\n.dmr-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--dsw-alias-label-primary); }\n.dmr-intro { margin: 0; color: var(--dsw-alias-label-secondary); }\n.dmr-scope { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-input { width: 100%; height: 34px; padding: 0 10px; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; accent-color: var(--dsw-alias-brand-primary); flex: 1 1 180px; min-width: 120px; }\n.dmr-settingsPage { display: flex; flex-direction: column; gap: 14px; width: 100%; color: var(--dsw-alias-label-primary); }\n.dmr-settingsForm { display: flex; flex-direction: column; gap: 14px; }\n.dmr-fieldset { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 12px 14px; border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 10px; }\n.dmr-legend { padding: 0 4px; color: var(--dsw-alias-label-primary); font-weight: 600; }\n.dmr-toggleRow { display: inline-flex; align-items: center; gap: 10px; width: fit-content; cursor: pointer; }\n.dmr-toggleRow .dmr-check { margin: 0; }\n.dmr-toggleLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-help { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modeNote { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-warning { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-settingsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; }\n.dmr-settingField { display: flex; flex-direction: column; gap: 6px; min-width: 0; }\n.dmr-settingField .dmr-input { flex: none; min-width: 0; }\n.dmr-settingLabel { flex: 1 0 auto; color: var(--dsw-alias-label-primary); font-weight: 500; }\n.dmr-fieldError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }\n.dmr-inlineError { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-standaloneSelect { cursor: pointer; }\n.dmr-standaloneSelect:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:focus-visible, .dmr-btn:focus-visible, .dmr-check:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }\n.dmr-input:disabled { opacity: 0.55; cursor: default; }\n.dmr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 34px; padding: 0 13px; color: var(--dsw-alias-label-primary); background: transparent; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 8px; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }\n.dmr-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }\n.dmr-btn:disabled { opacity: 0.5; cursor: default; }\n.dmr-btn--small { height: 30px; padding: 0 10px; font-size: 12px; }\n.dmr-btn--primary { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }\n.dmr-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent); }\n.dmr-message { margin: 0; padding: 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-message--error { color: var(--dsw-alias-state-error-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); }\n.dmr-message--success { color: var(--dsw-alias-state-success-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent); }\n.dmr-saveHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n.dmr-modelToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-count { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-modelList { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; }\n.dmr-modelRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 12px; border-top: 0.5px solid var(--dsw-alias-border-l1); }\n.dmr-modelRow:first-child { border-top: none; }\n.dmr-modelLabel { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 auto; cursor: pointer; }\n.dmr-check { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }\n.dmr-check:disabled { cursor: default; }\n.dmr-modelText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n.dmr-modelIdentity { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }\n.dmr-modelId { min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 12px; line-height: 20px; font-weight: 500; color: var(--dsw-alias-label-primary); }\n.dmr-modelName { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }\n.dmr-tag { padding: 0 6px; color: var(--dsw-alias-label-secondary); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; font-size: 11px; line-height: 17px; white-space: nowrap; }\n.dmr-resultDetail { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }\n.dmr-rowStatus { flex: none; padding-top: 1px; }\n.dmr-badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; color: var(--dsw-alias-label-secondary); border: 1px solid color-mix(in srgb, currentColor 36%, transparent); border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 12px; line-height: 18px; font-weight: 500; white-space: nowrap; }\n.dmr-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n.dmr-tone--available { color: var(--dsw-alias-state-success-primary); }\n.dmr-tone--unavailable { color: var(--dsw-alias-state-error-primary); }\n.dmr-tone--inconclusive { color: var(--dsw-alias-state-warn-primary); }\n.dmr-tone--running { color: var(--dsw-alias-brand-primary); }\n.dmr-tone--running .dmr-dot { animation: dmr-pulse 1.1s ease-in-out infinite; }\n.dmr-tone--queued, .dmr-tone--skipped, .dmr-tone--unselected { color: var(--dsw-alias-label-secondary); }\n@keyframes dmr-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }\n@media (prefers-reduced-motion: reduce) { .dmr-tone--running .dmr-dot { animation: none; } }\n.dmr-noMatches { padding: 14px 12px; color: var(--dsw-alias-label-secondary); text-align: center; }\n.dmr-notice { margin: 0; padding: 10px 12px; color: var(--dsw-alias-state-error-primary); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent); border-radius: 8px; font-size: 12px; line-height: 18px; }\n.dmr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }\n.dmr-progressWrap { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 140px; }\n.dmr-progress { flex: 1 1 auto; height: 6px; accent-color: var(--dsw-alias-brand-primary); }\n.dmr-progressText { color: var(--dsw-alias-label-secondary); font-size: 12px; white-space: nowrap; }\n.dmr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 2px; font-size: 12px; line-height: 18px; }\n.dmr-summaryTitle { color: var(--dsw-alias-label-secondary); font-weight: 500; }\n.dmr-summaryItem { font-weight: 500; }\n.dmr-cost { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }\n@media (max-width: 560px) {\n  .dmr-card { padding: 16px; }\n  .dmr-modelRow { flex-wrap: wrap; gap: 6px; }\n  .dmr-rowStatus { padding-left: 26px; }\n  .dmr-count { margin-left: 0; width: 100%; }\n  .dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }\n}\n";
 
 // src/client/index.ts
 var { useCallback, useEffect, useRef, useState } = React;
@@ -57,6 +57,31 @@ var DEFAULT_RETRY_DELAY_MS = 750;
 var DEFAULT_TIMEOUT_MS = 3e4;
 var DEFAULT_EMBED_IN_PROVIDER_CARDS = true;
 var DEFAULT_COLLAPSE_IN_PROVIDER_CARDS = true;
+function createNamespaceDiscoveryController() {
+  let snapshot = { status: "idle" };
+  let retry = () => {
+  };
+  const listeners = /* @__PURE__ */ new Set();
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    retry: () => {
+      retry();
+    },
+    publish(next) {
+      snapshot = next;
+      for (const listener of [...listeners]) listener();
+    },
+    setRetry(callback) {
+      retry = callback;
+    }
+  };
+}
 var PROVIDER_CARD_SLOT = "settings.models.provider-card";
 var SETTINGS_SECTION_SLOT = "settings.section";
 var SETTINGS_SECTION_ID = NS;
@@ -101,7 +126,8 @@ var ZH = {
   collapseExpandHint: "展开后读取模型目录并开始新的检测会话。",
   embedToggleAria: "{action}模型点名",
   settingsParamsLegend: "检测参数",
-  settingsParamsHint: "保存后影响后续检测。每次请求在浏览器与 DSH 宿主中均使用这里保存的值。",
+  settingsParamsHint: "保存后的参数用于后续检测；在独立工作台进行检测时保存数值参数会重启工作台、取消当前检测并丢弃未保存结果。每次请求在浏览器与 DSH 宿主中均使用这里保存的值。",
+  settingsRestartWarning: "保存检测参数会重启下方的独立工作台，取消正在进行的检测并丢弃未保存结果。",
   timeoutLabel: "单次尝试超时（毫秒）",
   retryDelayLabel: "重试等待时间（毫秒）",
   maxTokensLabel: "每次请求输出上限（token）",
@@ -130,6 +156,7 @@ var ZH = {
   standaloneLoadFailed: "无法读取可编辑提供商：{message}",
   standaloneEmpty: "当前没有可选的已保存且可编辑提供商。",
   standaloneRetry: "重试",
+  namespaceDiscoveryFailed: "未能加载全部嵌入式提供商入口：{message}。内置入口仍可使用，可重试刷新",
   scopeNote: "只处理当前提供商中模型列表可在 DSH 设置中编辑、已保存且当前可路由的模型；检测本身只读；只有点击“保存到提供商”才会更新该提供商的模型列表，不会改动其他设置。",
   refresh: "重新载入",
   refreshHint: "重新读取 DSH 当前已保存的模型列表，不会恢复已移除的模型。",
@@ -226,7 +253,8 @@ var EN = {
   collapseExpandHint: "Expanding loads the model catalog and starts a fresh check session.",
   embedToggleAria: "{action} Model Rollcall",
   settingsParamsLegend: "Check parameters",
-  settingsParamsHint: "Saved values apply to later checks. Each request uses the saved values in both the browser and the DSH Host.",
+  settingsParamsHint: "Saved values apply to later checks. Saving numeric parameters while the standalone workbench is running restarts it, cancels the active check, and discards unsaved results. Each request uses the saved values in both the browser and the DSH Host.",
+  settingsRestartWarning: "Saving check parameters restarts the standalone workbench below, cancels any check in progress, and discards unsaved results.",
   timeoutLabel: "Timeout per attempt (ms)",
   retryDelayLabel: "Retry delay (ms)",
   maxTokensLabel: "Output cap per request (tokens)",
@@ -255,6 +283,7 @@ var EN = {
   standaloneLoadFailed: "Could not load editable providers: {message}",
   standaloneEmpty: "No saved, editable provider is available right now.",
   standaloneRetry: "Retry",
+  namespaceDiscoveryFailed: "Could not load every embedded provider entry: {message}. Built-in entries remain available; you can retry",
   scopeNote: "Only this provider's saved, currently routable models whose list is editable in DSH settings are handled here. Checks are read-only. Only Save to provider updates this provider's model list; other settings are left unchanged.",
   refresh: "Reload",
   refreshHint: "Reload the model list currently saved in DSH; this does not restore removed models.",
@@ -444,6 +473,9 @@ function retainedSelection(current, models) {
   const present = new Set(models.map((model) => model.id));
   return new Set([...current].filter((id) => present.has(id)));
 }
+function catalogMembershipChanged(existing, merged) {
+  return existing.length !== merged.length || existing.some((model, index) => model.id !== merged[index]?.id);
+}
 function providerCardTarget(owner) {
   if (owner === null || owner === void 0 || owner.configured !== true) return null;
   const id = owner.provider?.provider;
@@ -491,6 +523,13 @@ function settingsOperations(current, next) {
     if (current[key] !== next[key]) operations.push({ op: "set", path: [key], value: next[key] });
   }
   return operations;
+}
+function settingsSaveRestartsWorkbench(snapshot, draft) {
+  if (snapshot.status !== "ready") return false;
+  const current = normalizeClientSettings(snapshot.value);
+  if (current.embedInProviderCards || draft.embedInProviderCards !== false) return false;
+  const validated = validateSettingsDraft(draft);
+  return validated.ok && NUMERIC_SETTING_KEYS.some((key) => current[key] !== validated.settings[key]);
 }
 function providerCardsEnabled(snapshot) {
   return snapshot?.status === "ready" && normalizeClientSettings(snapshot.value).embedInProviderCards;
@@ -693,6 +732,7 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
   const [loadTick, setLoadTick] = useState(0);
   const [limits, setLimits] = useState({ concurrency: DEFAULT_CONCURRENCY, maxTokens: DEFAULT_MAX_TOKENS });
   const runTokenRef = useRef(0);
+  const saveRunRef = useRef(0);
   const batchRef = useRef(null);
   const refreshControllerRef = useRef(null);
   useEffect(() => ctx.locale.subscribe(() => {
@@ -740,6 +780,7 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
   }, [loadTick, targetProviderId]);
   useEffect(() => () => {
     runTokenRef.current += 1;
+    saveRunRef.current += 1;
     refreshControllerRef.current?.abort();
     refreshControllerRef.current = null;
     batchRef.current?.cancel();
@@ -816,6 +857,8 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
     if (provider === null || !canSaveModels(true, busy, loading, selectedTargets.length)) return;
     const providerKey = provider.id;
     const ids = selectedTargets.map((model) => model.id);
+    const saveRun = saveRunRef.current + 1;
+    saveRunRef.current = saveRun;
     setSaveState({ status: "saving" });
     setRefreshState({ status: "idle" });
     void (async () => {
@@ -828,6 +871,7 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
             body: JSON.stringify({ provider: providerKey, models: ids })
           });
         } catch (error) {
+          if (saveRunRef.current !== saveRun) return;
           const message = safeDetail(error?.message ?? String(error)) || t("reasonUnknown", { code: "NETWORK" });
           throw new Error(message);
         }
@@ -837,6 +881,7 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
         } catch {
           throw new Error(`HTTP ${response.status}`);
         }
+        if (saveRunRef.current !== saveRun) return;
         if (!response.ok || payload?.ok !== true) {
           throw new Error(typeof payload?.error?.message === "string" && payload.error.message.length > 0 ? safeDetail(payload.error.message) : `HTTP ${response.status}`);
         }
@@ -854,6 +899,7 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
         setPhase("idle");
         setSaveState({ status: "saved", count });
       } catch (error) {
+        if (saveRunRef.current !== saveRun) return;
         const message = safeDetail(error?.message ?? String(error)) || "Unknown error";
         setSaveState({ status: "error", message });
       }
@@ -906,6 +952,11 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
           providers: previous.providers.map((item) => item.id === providerKey ? { ...item, models: merged } : item)
         }));
         setSelectedIds((current) => retainedSelection(current, merged));
+        if (catalogMembershipChanged(existing, merged)) {
+          setResults(/* @__PURE__ */ new Map());
+          setPhase("idle");
+          setNotice(null);
+        }
         setRefreshState({ status: "success", count: merged.length });
       } catch (error) {
         if (controller.signal.aborted || refreshControllerRef.current !== controller) return;
@@ -1155,16 +1206,20 @@ function StandaloneWorkbench({ ctx, t, settingsKey }) {
     selectedProviderId.length > 0 ? h(RollcallPanel, { key: `${selectedProviderId}:${settingsKey}`, ctx, t, targetProviderId: selectedProviderId }) : null
   );
 }
-function RollcallSettingsPage({ ctx, t, form }) {
+function RollcallSettingsPage({ ctx, t, form, namespaceDiscovery }) {
   const [, bumpLocale] = useState(0);
   const [snapshot, setSnapshot] = useState(() => form.getSnapshot());
   const [draft, setDraft] = useState(() => settingsDraftFrom(normalizeClientSettings(form.getSnapshot().value)));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [discovery, setDiscovery] = useState(() => namespaceDiscovery.getSnapshot());
   useEffect(() => ctx.locale.subscribe(() => {
     bumpLocale((value) => value + 1);
   }), [ctx]);
+  useEffect(() => namespaceDiscovery.subscribe(() => {
+    setDiscovery(namespaceDiscovery.getSnapshot());
+  }), [namespaceDiscovery]);
   useEffect(() => {
     const sync = () => {
       const next = form.getSnapshot();
@@ -1178,6 +1233,7 @@ function RollcallSettingsPage({ ctx, t, form }) {
   const ready = snapshot.status === "ready";
   const writable = ready && snapshot.writable;
   const saved = normalizeClientSettings(snapshot.value);
+  const restartWarning = settingsSaveRestartsWorkbench(snapshot, draft);
   const commit = useCallback((candidate, success) => {
     if (!writable || saving) return;
     setSaving(true);
@@ -1289,7 +1345,15 @@ function RollcallSettingsPage({ ctx, t, form }) {
               h("span", { className: "dmr-toggleLabel" }, t("collapseLabel"))
             ),
             h("p", { id: "dmr-setting-collapse-hint", className: "dmr-help" }, t("collapseHint")),
-            h("p", { className: "dmr-modeNote" }, t(saved.embedInProviderCards ? "embedOnNote" : "embedOffNote"))
+            h("p", { className: "dmr-modeNote" }, t(saved.embedInProviderCards ? "embedOnNote" : "embedOffNote")),
+            saved.embedInProviderCards && discovery.status === "error" ? h(
+              "div",
+              { className: "dmr-inlineError" },
+              h("p", { className: "dmr-notice", role: "alert" }, t("namespaceDiscoveryFailed", { message: discovery.message ?? "" })),
+              h("button", { type: "button", className: "dmr-btn", disabled: controlsDisabled, onClick: () => {
+                namespaceDiscovery.retry();
+              } }, t("standaloneRetry"))
+            ) : null
           ),
           h(
             "fieldset",
@@ -1337,6 +1401,7 @@ function RollcallSettingsPage({ ctx, t, form }) {
               commit(DEFAULT_PLUGIN_SETTINGS, { kind: "defaults" });
             } }, t("settingsReset"))
           ),
+          restartWarning ? h("p", { className: "dmr-warning", role: "status" }, t("settingsRestartWarning")) : null,
           noticeText.length > 0 ? h("p", {
             className: noticeClass,
             role: noticeError ? "alert" : "status",
@@ -1399,13 +1464,14 @@ function apply(ctx) {
   ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), "dsh-model-rollcall: dictionaries");
   const t = ctx.locale.bind(NS);
   const form = ctx.configForms.get(SETTINGS_SECTION_ID);
+  const namespaceDiscovery = createNamespaceDiscoveryController();
   ctx.slots.inject(SETTINGS_SECTION_SLOT, () => ctx.slots.register({
     name: SETTINGS_SECTION_SLOT,
     id: SETTINGS_SECTION_ID,
     order: 30,
     label: () => t("settingsNav"),
     locale: NS
-  }, () => h(RollcallSettingsPage, { ctx, t, form })));
+  }, () => h(RollcallSettingsPage, { ctx, t, form, namespaceDiscovery })));
   let embedEnabled = false;
   let syncProviderCards = () => {
   };
@@ -1426,18 +1492,43 @@ function apply(ctx) {
       catalogController = null;
       for (const dispose of [...disposers.values()].reverse()) dispose();
       disposers.clear();
+      namespaceDiscovery.setRetry(() => {
+      });
+      namespaceDiscovery.publish({ status: "idle" });
+    };
+    const discover = () => {
+      if (disposed || !enabled) return;
+      catalogController?.abort();
+      const controller = new AbortController();
+      catalogController = controller;
+      namespaceDiscovery.publish({ status: "loading" });
+      void fetch(`${API_ROOT}/catalog`, { signal: controller.signal }).then(async (response) => {
+        let payload;
+        try {
+          payload = await response.json();
+        } catch {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        if (!response.ok || payload?.ok !== true || !Array.isArray(payload.providers)) {
+          throw new Error(typeof payload?.error?.message === "string" && payload.error.message.length > 0 ? safeDetail(payload.error.message) : `HTTP ${response.status}`);
+        }
+        return payload;
+      }).then((payload) => {
+        if (disposed || !enabled || controller.signal.aborted) return;
+        for (const item of payload.providers) register(item?.namespace);
+        namespaceDiscovery.publish({ status: "ready" });
+      }).catch((error) => {
+        if (disposed || !enabled || controller.signal.aborted) return;
+        const message = safeDetail(error?.message ?? String(error)) || "Unknown error";
+        namespaceDiscovery.publish({ status: "error", message });
+      });
     };
     const enable = () => {
       if (disposed || enabled) return;
       enabled = true;
       for (const namespace of KNOWN_PROVIDER_NAMESPACES) register(namespace);
-      const controller = new AbortController();
-      catalogController = controller;
-      void fetch(`${API_ROOT}/catalog`, { signal: controller.signal }).then(async (response) => response.ok ? response.json() : null).then((payload) => {
-        if (disposed || !enabled || controller.signal.aborted || payload?.ok !== true || !Array.isArray(payload.providers)) return;
-        for (const item of payload.providers) register(item?.namespace);
-      }).catch(() => {
-      });
+      namespaceDiscovery.setRetry(discover);
+      discover();
     };
     syncProviderCards = () => {
       if (embedEnabled) enable();
@@ -1449,6 +1540,8 @@ function apply(ctx) {
       syncProviderCards = () => {
       };
       disable();
+      namespaceDiscovery.setRetry(() => {
+      });
     };
   });
   const syncMode = () => {
@@ -1468,6 +1561,7 @@ var __testing = {
   countResults,
   availableModelIds,
   mergeRefreshedModels,
+  catalogMembershipChanged,
   retainedSelection,
   providerCardTarget,
   embeddedPanelView,
@@ -1475,8 +1569,10 @@ var __testing = {
   settingsDraftFrom,
   validateSettingsDraft,
   settingsOperations,
+  settingsSaveRestartsWorkbench,
   writePluginSettings,
   providerCardsEnabled,
+  createNamespaceDiscoveryController,
   canSaveModels,
   reasonForCode,
   describeResult,
