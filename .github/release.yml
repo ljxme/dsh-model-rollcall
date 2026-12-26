@@ -1,0 +1,26 @@
+changelog:
+  exclude:
+    labels:
+      - skip-release-notes
+      - duplicate
+      - invalid
+      - wontfix
+  categories:
+    - title: "破坏性变更 / Breaking Changes"
+      labels:
+        - breaking-change
+    - title: "新功能 / Features"
+      labels:
+        - enhancement
+    - title: "错误修复 / Bug Fixes"
+      labels:
+        - bug
+    - title: "无障碍 / Accessibility"
+      labels:
+        - accessibility
+    - title: "文档 / Documentation"
+      labels:
+        - documentation
+    - title: "其他变更 / Other Changes"
+      labels:
+        - "*"

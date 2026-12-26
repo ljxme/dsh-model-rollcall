@@ -61,7 +61,7 @@ test('release job validates, packs, and creates GitHub Release before calling th
   assert.equal(workflow.includes('npm publish'), false, 'npm publishing is delegated to publish-npm.yml')
   const steps = [
     'Install locked dependencies',
-    'Verify tag, version, and release notes',
+    'Verify tag and version',
     'Pack versioned tarball and checksums',
     'Publish GitHub Release',
   ]
@@ -84,52 +84,73 @@ test('release job validates, packs, and creates GitHub Release before calling th
   assert.match(workflow, /"dist\/\$\{TGZ\}" \\\n\s+"dist\/SHA256SUMS\.txt"/)
   assert.match(workflow, /--repo "\$GITHUB_REPOSITORY"/)
   assert.match(workflow, /--verify-tag/)
-  assert.match(workflow, /--notes-file "\$NOTES_FILE"/)
+  assert.match(workflow, /--title "\$TAG" \\\n\s+--generate-notes \\\n\s+"\$\{flags\[@\]\}"/)
+  assert.equal(workflow.includes('--notes-file'), false, 'release notes are generated natively instead of read from a handwritten file')
+  assert.equal(workflow.includes('NOTES_FILE'), false)
   assert.match(workflow, /--prerelease/)
   assert.match(workflow, /--latest/)
   assert.equal(/softprops|create-release|action-gh-release/.test(workflow), false, 'release creation uses the runner-provided gh CLI, not third-party Actions')
   assert.equal(workflow.includes('set -euo pipefail'), true)
 })
 
-test('tag guard requires v-prefixed SemVer matching package.json and an existing notes file', () => {
+test('tag guard requires v-prefixed SemVer matching package.json without handwritten release notes', () => {
   assert.equal(pkg.version, '0.4.0')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0')
   assert.match(pkg.version, /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/)
   assert.match(workflow, /\[\[ "\$TAG" != "v\$\{VERSION\}" \]\]/)
-  assert.match(workflow, /NOTES_FILE="docs\/releases\/\$\{VERSION\}\.md"/)
-  assert.match(workflow, /\[\[ ! -s "\$NOTES_FILE" \]\]/)
-  for (const version of ['0.1.0', '0.1.1', '0.1.2', '0.1.3', '0.1.4', '0.2.0', '0.3.0']) {
-    assert.equal(existsSync(path.join(root, `docs/releases/${version}.md`)), true, `${version} release notes remain available`)
+  assert.equal(workflow.includes('NOTES_FILE="docs/releases/${VERSION}.md"'), false, 'new releases no longer require a handwritten notes file')
+  assert.equal(workflow.includes('Missing release notes'), false)
+  assert.equal(workflow.includes('notes_file='), false)
+  for (const version of ['0.1.0', '0.1.1', '0.1.2', '0.1.3', '0.1.4', '0.2.0', '0.3.0', '0.4.0']) {
+    assert.equal(existsSync(path.join(root, `docs/releases/${version}.md`)), true, `${version} historical handwritten release notes remain available`)
   }
-  const notes = read(`docs/releases/${pkg.version}.md`)
-  assert.equal(notes.split('\n')[0], `# dsh-model-rollcall v${pkg.version}`)
-  assert.match(notes, /2026-12-26/)
-  assert.match(notes, new RegExp(`dsh-model-rollcall-${pkg.version.replaceAll('.', '\\.')}\\.tgz`))
-  assert.match(notes, /SHA256SUMS\.txt/)
-  assert.match(notes, />=0\.4\.0-alpha\.1 <=0\.5\.0/)
-  assert.match(notes, /0\.5\.1/)
-  assert.match(notes, /dsh-model-rollcall@0\.4\.0/)
-  assert.match(notes, /120 项测试/)
-  assert.match(notes, /从 `0\.3\.0` 升至 `0\.4\.0`/)
-  assert.match(notes, /MINOR|向后兼容功能版本|非破坏性/)
-  assert.match(notes, /SemVer/)
-  assert.equal(notes.includes('0.3.1'), false, 'the unpublished wrong version is not presented as release history')
-  assert.match(notes, /settings\.section/)
-  assert.match(notes, /configForms/)
-  assert.match(notes, /embedInProviderCards/)
-  assert.match(notes, /Standalone workbench/)
-  assert.match(notes, /仅点击提供商“编辑”后才展示插件的要求尚未包含在本版/)
-  assert.match(notes, /issue #14/)
-  assert.match(notes, /settings\.models\.provider-card/)
-  assert.match(notes, /POST \/dsh-model-rollcall\/refresh/)
-  assert.match(notes, /lib\/discover\.js/)
-  assert.match(notes, /17 个运行时文件/)
-  assert.match(notes, /WorkBuddy/)
-  assert.match(notes, /PROVIDER_NOT_EDITABLE/)
-  assert.match(notes, /Trusted Publishing/)
-  assert.match(notes, /npm publish --dry-run --access public/)
-  assert.ok(notes.trimEnd().endsWith('[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)'))
+})
+
+test('GitHub native release-note generation is configured by merged-PR labels in priority order', () => {
+  const configPath = '.github/release.yml'
+  assert.equal(existsSync(path.join(root, configPath)), true)
+  const config = read(configPath)
+  assert.equal(config.includes('\t'), false, 'release.yml uses spaces for YAML indentation')
+  assert.match(config, /^changelog:\n/m)
+  const excludeMatch = config.match(/^  exclude:\n    labels:\n((?:      - .+\n)+)  categories:\n/m)
+  assert.ok(excludeMatch, 'excluded maintenance labels are declared before categories')
+  const excluded = [...excludeMatch[1].matchAll(/^      - (.+)$/gm)].map(match => match[1])
+  assert.deepEqual(excluded, ['skip-release-notes', 'duplicate', 'invalid', 'wontfix'])
+  const categories = [...config.matchAll(/^    - title: "([^"]+)"\n      labels:\n((?:        - .+\n)+)/gm)].map(match => ({
+    title: match[1],
+    labels: [...match[2].matchAll(/^        - (.+)$/gm)].map(label => label[1]),
+  }))
+  assert.deepEqual(categories, [
+    { title: '破坏性变更 / Breaking Changes', labels: ['breaking-change'] },
+    { title: '新功能 / Features', labels: ['enhancement'] },
+    { title: '错误修复 / Bug Fixes', labels: ['bug'] },
+    { title: '无障碍 / Accessibility', labels: ['accessibility'] },
+    { title: '文档 / Documentation', labels: ['documentation'] },
+    { title: '其他变更 / Other Changes', labels: ['"*"'] },
+  ])
+  assert.equal(categories.at(-1).labels[0], '"*"', 'the wildcard catch-all must be last')
+  assert.match(workflow, /--generate-notes/)
+  assert.equal(workflow.includes('--notes-file'), false)
+  const developer = read('CODE_OF_CONDUCT.md')
+  assert.match(developer, /### Auto-generated release notes/)
+  assert.match(developer, /gh release create --generate-notes/)
+  assert.match(developer, /summarizes merged pull requests and contributors since the previous release/)
+  assert.match(developer, /Category order matters/)
+  assert.match(developer, /breaking changes \(`breaking-change`\), features \(`enhancement`\), bug fixes \(`bug`\), accessibility \(`accessibility`\), documentation \(`documentation`\), then everything else through `"\*"`/)
+  assert.match(developer, /PRs labeled `skip-release-notes`, `duplicate`, `invalid`, or `wontfix` are excluded/)
+  assert.match(developer, /existing files under `docs\/releases\/` are archived historical notes and must remain available/)
+  assert.equal(developer.includes('Release notes must exist at `docs/releases/'), false)
+  const agents = read('AGENTS.md')
+  assert.match(agents, /同时给 PR 设置实际类型标签/)
+  assert.match(agents, /纯发布准备或其他不应进入用户变更列表的 PR 在合并前加 `skip-release-notes`/)
+  assert.match(agents, /不要为新版本手写 `docs\/releases\/<version>\.md`/)
+  assert.match(agents, /gh release create --generate-notes/)
+  assert.match(agents, /发布后核对正文非空、分类正确、预期合并 PR 与贡献者齐全/)
+  const prTemplate = read('.github/pull_request_template.md')
+  assert.match(prTemplate, /bug \/ enhancement \/ documentation \/ accessibility/)
+  assert.match(prTemplate, /破坏性变更额外加 breaking-change/)
+  assert.match(prTemplate, /skip-release-notes/)
 })
 
 test('user READMEs document installation while the developer guide owns release policy', () => {

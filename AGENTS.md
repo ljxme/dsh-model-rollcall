@@ -37,7 +37,7 @@
 1. 从最新 `main` 创建独立分支，先确认工作区没有会混入的未提交改动。分支名体现目的，例如 `fix/save-partial-selection`、`docs/bilingual-github-templates`、`chore/release-v0.2.0`。
 2. 同一需求已有开放 PR 时优先在对应分支补充；新需求另开 PR。不要把无关重构、版本发布和功能修复塞进同一 PR，除非它们是解决同一组关联 issue 所必需的协调变更。
 3. 实现前读清相关源码、测试、模板和 DSH 契约。行为变化必须补测试，覆盖新结果及错误或边界路径；用户可见行为或配置变化要同步两份 README、locale 文案和相关说明；运行时源码变化要重建 `client.js` 与 `lib/*.js`，禁止手改生成物。
-4. 提交 PR 时遵循[双语 PR 模板](.github/pull_request_template.md)，保留双语分节标题。正文写清摘要、改动类型、关键实现、真实验证结果、兼容性与风险、文档与生成物状态，并附项目要求的 DSH attribution badge。
+4. 提交 PR 时遵循[双语 PR 模板](.github/pull_request_template.md)，保留双语分节标题。正文写清摘要、改动类型、关键实现、真实验证结果、兼容性与风险、文档与生成物状态，并附项目要求的 DSH attribution badge。同时给 PR 设置实际类型标签：缺陷用 `bug`，新功能用 `enhancement`，文档用 `documentation`，无障碍改进用 `accessibility`；包含破坏性变更或迁移要求时额外加 `breaking-change`。纯发布准备或其他不应进入用户变更列表的 PR 在合并前加 `skip-release-notes`。这些标签是 GitHub 自动生成发布说明的分类依据，不能只勾选模板而不加标签。
 5. 使用 GitHub 关闭关键字关联 issue，例如每个已完整解决的 issue 各写一行 `Closes #N`。只部分解决时改用 `Refs #N` 或 `Related to #N` 并说明剩余项，不虚假承诺关闭。
 6. 推送后等待必需 CI。PR 的 `npm run check`、`npm test`、生成物一致性和文档/模板测试都通过且 `mergeStateStatus` 允许合并，才进入验收。
 
@@ -70,8 +70,8 @@
    - **PATCH**：仅用于向后兼容的缺陷修复或安全补丁。`1.5.3` 修 Bug 升级为 `1.5.4`。
    - 走向 `1.0.0` 的稳定化预发布严格按 `1.0.0-alpha` → `1.0.0-beta` → `1.0.0-rc1` → `1.0.0-rc2` → `1.0.0` 推进，不跳级、不换序、不重用候选标识。预发布使用 `next` 与 GitHub prerelease；只有最终 `1.0.0` 使用稳定版 `latest`。
    - 用户对某次版本号的明确指令优先于 AI 自行判断；用户后来给出的严格版本规则优于先前指定的版本号。发布元数据已合并但标签和包都尚未发布时若发现递增选错，必须在打标签前停止，经新 PR 纠正版本、发布说明和断言，不将错就错，也不改写任何已发布标签或版本。例如从 `0.3.0` 发布设置页这种兼容新功能必须选择 `0.4.0`，不能因为之前提过 `0.3.1` 就作为补丁发布。
-2. 发布准备单独建分支和 PR。同步检查 `package.json`、`package-lock.json` 顶层与根包版本、两份 README 的精确安装版本与 Release 示例、开发指南中的当前发布证据链接、`docs/releases/<version>.md`，以及 `test/manifest.test.js`、`test/release.test.js` 的版本/说明断言。
-3. 发布说明要说明新增、变更、破坏性与迁移、兼容范围、发布资产和实际验证证据；历史发布说明保持可用，不删除旧版本证据。
+2. 发布准备单独建分支和 PR。同步检查 `package.json`、`package-lock.json` 顶层与根包版本、两份 README 的精确安装版本与 Release 示例，以及 `test/manifest.test.js`、`test/release.test.js` 的版本/说明断言。不要为新版本手写 `docs/releases/<version>.md`；现有该目录文件是已发布版本的历史档案，保持可读，不把它们恢复为发布必填项。发布准备 PR 应带 `skip-release-notes` 标签，其他已合并 PR 必须带真实类型标签，否则自动生成会落入未分类项或分类错误。
+3. 新版本的 GitHub Release 正文由 GitHub 原生自动生成，工作流使用 `gh release create --generate-notes` 汇总自上一发布以来的合并 PR 与贡献者，`.github/release.yml` 按 `breaking-change`、`enhancement`、`bug`、`accessibility`、`documentation` 顺序分类，其他归入 `"*"`，`skip-release-notes` 等维护标签排除。不要用 `--notes-file` 替代，也不要手写自动生成正文；发布后核对正文非空、分类正确、预期合并 PR 与贡献者齐全，若错误先修 PR 标签和 `.github/release.yml`，不为修正说明而改写已发布标签或重发版本。
 4. 更新检查还要确认构建与发布工作流仍覆盖新增运行时文件、`lib/discover.js` 等生成物已列入发布清单，测试与说明中的测试数量、包内容和实际一致。
 
 ## 7. 发包前检查
@@ -87,14 +87,14 @@ npm pack --dry-run --json
 npm publish --dry-run --access public
 ```
 
-- 确认版本、标签名 `v<version>`、发布说明文件、README 安装命令和工作流断言一致；目标是稳定版时发布到 `latest`，预发布才使用 `next` 与 prerelease。
+- 确认版本、标签名 `v<version>`、README 安装命令、工作流断言和 PR 类型标签一致；未来版本不要求手写发布说明文件，自动生成配置 `.github/release.yml` 仍有效。目标是稳定版时发布到 `latest`，预发布才使用 `next` 与 prerelease。
 - 核对打包列表只含预期运行时文件，含全部必需生成物且不含测试、工作流、发布说明或临时 tarball。核对 npm/GitHub 当前最新版本，避免覆盖或重复发布。
 - 检查工作流权限仍最小化、第三方 Action 固定完整提交 SHA、凭证仅以 secrets 名称引用。只读查看 secret 名称与存在性，不读取、打印或写入值。
 - 发包前确认用户已明确授权本次版本发布。只被要求准备版本或提 PR 时，停在已通过 CI 的发布准备 PR，不创建标签或发包。
 
 ## 8. 最终发包与发布后核对
 
-1. 发布准备 PR 经 CI 合并后，在同步的 `main` 合并提交上创建 annotated tag `v<version>` 并只推送该标签。推送标签会触发 `Release`：先重跑完整 CI，再打包、校验运行时清单、生成 `SHA256SUMS.txt`、创建 GitHub Release，最后调用独立的 `Publish npm` 工作流。
+1. 发布准备 PR 经 CI 合并后，在同步的 `main` 合并提交上创建 annotated tag `v<version>` 并只推送该标签。推送标签会触发 `Release`：先重跑完整 CI，再校验标签/版本、打包并生成 `SHA256SUMS.txt`，由工作流调用 `gh release create --generate-notes` 让 GitHub 自动生成发布说明、创建 GitHub Release，最后调用独立的 `Publish npm` 工作流。
 2. 监视工作流到终态。只有实际成功才报告完成；若 npm 已收到版本但可见性延迟导致验证超时，按开发指南使用 `Publish npm` 的 `workflow_dispatch` 重试并传入完整标签。工作流会验证已发布的精确版本，不重复发布；之后可重跑原 `Release` 的失败任务以消除红色记录。
-3. 发布后核对 npm 精确版本的 `version`、`dist-tags`、`dist.tarball`、`dist.integrity`，核对 GitHub Release 非草稿、非预发布、为最新版本且包含版本化 `.tgz` 与 `SHA256SUMS.txt`。
+3. 发布后核对 npm 精确版本的 `version`、`dist-tags`、`dist.tarball`、`dist.integrity`，核对 GitHub Release 非草稿、非预发布、为最新版本且包含版本化 `.tgz` 与 `SHA256SUMS.txt`。同时检查 GitHub 自动生成的 Release 正文非空，包含预期分类与合并 PR、贡献者信息，且没有因标签缺失而落入“其他变更”；不把自动生成正文抄写成手写发布说明文件。
 4. 最后确认 `Release`、`Publish npm` 和 `main` 推送 CI 的实际结论，本地保持 `main` 与远端同步且干净。汇报合并提交、版本、发布链接、验证结果，以及未执行的事项，例如未替换桌面 profile 中已安装副本。

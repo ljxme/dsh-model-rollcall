@@ -15,7 +15,12 @@ Read the Code of Conduct and Developer Guide first: CODE_OF_CONDUCT.md
 
 ## 改动类型 / Type of Change
 
-<!-- 在适用项前填 x；破坏性变更请同时说明迁移方式。 / Mark applicable items with x. For breaking changes, also describe migration. -->
+<!--
+在适用项前填 x；破坏性变更请同时说明迁移方式。
+除了勾选，还必须给 PR 设置仓库类型标签：bug / enhancement / documentation / accessibility；破坏性变更额外加 breaking-change；纯发布准备或其他不应进入变更列表的改动加 skip-release-notes。自动生成的 Release Notes 按这些标签分类。
+Mark applicable items with x. For breaking changes, also describe migration.
+Check the boxes AND apply repository labels: bug / enhancement / documentation / accessibility; add breaking-change for incompatible changes; add skip-release-notes for release preparation or other changes that should not appear in the generated changelog. Auto-generated Release Notes use these labels.
+-->
 
 - [ ] 缺陷修复 / Bug fix
 - [ ] 新功能或改进 / Feature or enhancement

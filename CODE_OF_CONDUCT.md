@@ -34,6 +34,7 @@ Maintainers may edit or remove content that violates these expectations and may 
 | `src/client/styles.css` | Standalone plugin stylesheet with DSH theme tokens, status tones, settings and standalone-workbench layout, focus rings, reduced-motion handling, and the narrow-layout breakpoint. `styles.d.ts` types its text import. |
 | `scripts/build.mjs`, `tsconfig.json` | Reproducible build and strict type checking. |
 | `lib/*.js` | Generated Host modules; never hand edit. |
+| `.github/release.yml`, `.github/workflows/release.yml` | Native GitHub release-note categories based on merged-PR labels, and the trusted tag-triggered release workflow that requests generated notes. |
 | `test/*.test.js` | Probe classification, configuration, routes, client batching, documentation, and release policy tests. |
 | `locale/*.json`, `assets/icon.svg`, `cordis.patch.yml` | Localized display metadata, original icon, bundle patch row. |
 | `README.md`, `README-zh-CN.md` | User documentation; keep both languages aligned on behavior, limits, configuration, and installation. |
@@ -49,7 +50,7 @@ npm test                      # pretest rebuilds, then runs node:test.
 npm run check                 # typecheck + build + syntax checks for entry and generated modules.
 ```
 
-Changes to runtime behavior require tests that demonstrate both the new outcome and the relevant error or boundary path. A change to user-visible behavior or configuration must update both README languages and, when applicable, release notes. Keep generated artifacts in sync with source in the same commit.
+Changes to runtime behavior require tests that demonstrate both the new outcome and the relevant error or boundary path. A change to user-visible behavior or configuration must update both README languages. Give every release-impacting PR the repository labels used by auto-generated release notes; do not handwrite new release notes files. Keep generated artifacts in sync with source in the same commit.
 
 ### Runtime boundaries
 
@@ -93,14 +94,20 @@ The release workflow calls this same reusable CI on the tagged commit. To make t
 - The `1.0.0` stabilization train follows exactly `1.0.0-alpha` → `1.0.0-beta` → `1.0.0-rc1` → `1.0.0-rc2` → `1.0.0`. Do not skip, reorder, or reuse a candidate identifier. Prereleases use the npm `next` tag and GitHub prerelease flag; only the final `1.0.0` is stable `latest`.
 - An explicit user instruction for a particular version still governs, but any later strict-versioning rule from the user supersedes an earlier version number. If release metadata was merged but not yet tagged or published and the rule exposes a wrong increment, stop before tagging, correct it through a new PR, and never rewrite published versions.
 
-A release tag must be `v<version>` and match `package.json` `version` exactly. Release notes must exist at `docs/releases/<version>.md` and be non-empty. Stable versions omit a prerelease suffix; versions with `-` use the npm `next` tag and GitHub prerelease flag. Never rewrite published tags or overwrite published versions; ship corrections in a new version.
+A release tag must be `v<version>` and match `package.json` `version` exactly. Stable versions omit a prerelease suffix; versions with `-` use the npm `next` tag and GitHub prerelease flag. Never rewrite published tags or overwrite published versions; ship corrections in a new version. Release preparation no longer requires a handwritten `docs/releases/<version>.md`; existing files under `docs/releases/` are archived historical notes and must remain available.
+
+### Auto-generated release notes
+
+New GitHub Releases use GitHub's native release-note generation, not a hand-maintained changelog. The release job creates a new release with `gh release create --generate-notes`, so GitHub summarizes merged pull requests and contributors since the previous release. Do not replace that flag with `--notes-file` or require a new versioned Markdown note in CI.
+
+[.github/release.yml](.github/release.yml) configures the native generator. Category order matters because GitHub places a merged PR in the first matching category: breaking changes (`breaking-change`), features (`enhancement`), bug fixes (`bug`), accessibility (`accessibility`), documentation (`documentation`), then everything else through `"*"`. PRs labeled `skip-release-notes`, `duplicate`, `invalid`, or `wontfix` are excluded. Maintainers and AI agents must label each release-impacting PR with its actual type plus `breaking-change` when migration is required; label release-preparation and other excluded housekeeping PRs with `skip-release-notes` before merge. The generated body is still checked after publication for expected categories, merged PRs, and contributors, but it is not edited into a handwritten file.
 
 ### `release.yml`
 
 [.github/workflows/release.yml](.github/workflows/release.yml) runs only for pushed `v*` tags and is serialized per tag. It has three jobs:
 
 1. `verify` calls the reusable CI workflow with `contents: read`.
-2. `release`, gated by `needs: verify`, holds only `contents: write`. It installs locked dependencies, validates tag/version/notes, runs `npm pack --pack-destination dist --json`, verifies package identity plus the runtime file allowlist, and writes `SHA256SUMS.txt`. It creates a GitHub Release with the versioned `.tgz` and checksum file, or verifies an existing release has both expected assets instead of recreating it. The release-creation job has no npm credentials.
+2. `release`, gated by `needs: verify`, holds only `contents: write`. It installs locked dependencies, validates the tag and package version, runs `npm pack --pack-destination dist --json`, verifies package identity plus the runtime file allowlist, and writes `SHA256SUMS.txt`. It creates a GitHub Release with the versioned `.tgz`, checksum file, and notes generated by GitHub from merged-PR labels and contributors, or verifies an existing release has both expected assets instead of recreating it. The release-creation job has no npm credentials.
 3. `npm` needs both `verify` and `release`, receives `NPM_TOKEN`, and has only `contents: read`. It delegates to the standalone npm workflow only after GitHub Release creation/verification succeeds.
 
 ### `publish-npm.yml`
@@ -113,4 +120,4 @@ Publishing uses the pinned `npm@11.16.0` CLI and explicitly targets the local pa
 
 The publish step receives the encrypted repository secret `NPM_TOKEN` as `NODE_AUTH_TOKEN`; no token is stored in repository files or command arguments. Use a granular npm token limited to this package, with publish permission and a defined expiry. The bootstrap release used this secret because Trusted Publishing requires an existing package. After configuring the package on npmjs.com under **Settings → Trusted publishing** for GitHub user `ljxme`, repository `dsh-model-rollcall`, workflow filename `publish-npm.yml`, and allowed action `npm publish`, the job can be migrated to OIDC `id-token: write` and the long-lived secret revoked.
 
-All third-party Actions must be official GitHub Actions pinned to a full verified commit SHA. `GH_TOKEN` is scoped to the job that needs it; `NPM_TOKEN` is exposed only to the publish step. See [release verification notes](docs/releases/0.4.0.md) for the current release evidence.
+All third-party Actions must be official GitHub Actions pinned to a full verified commit SHA. `GH_TOKEN` is scoped to the job that needs it; `NPM_TOKEN` is exposed only to the publish step. See the historical [v0.4.0 verification notes](docs/releases/0.4.0.md) for the hand-authored evidence used before native release-note generation.
