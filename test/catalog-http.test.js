@@ -8,6 +8,20 @@ import { createRouteHandlers } from '../lib/routes.js'
 import { EXPECTED_REPLY } from '../lib/probe.js'
 import { ROUTES, Config, apply, inject, name } from '../index.js'
 
+async function waitForWithTimeout(promise, message, timeoutMs = 1_000) {
+  let timer
+  try {
+    await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), timeoutMs)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 test('non-chat heuristic skips obvious embedding and media utility models without hiding multimodal chat models', () => {
   for (const id of ['text-embedding-3-small', 'qwen3-embedding', 'bge-reranker-v2-m3', 'rerank-v1', 'whisper-1', 'tts-1', 'gpt-4o-mini-tts', 'dall-e-3', 'omni-moderation-latest', 'gemini-2.5-flash-veo']) {
     assert.equal(isLikelyNonChatModel(id), true, id)
@@ -334,7 +348,9 @@ test('probe route reports model-specific and provider-wide failures as ordinary 
 test('closing the HTTP response cancels the upstream probe signal', async () => {
   let upstreamSignal
   let startedResolve
+  let abortedResolve
   const started = new Promise(resolve => { startedResolve = resolve })
+  const aborted = new Promise(resolve => { abortedResolve = resolve })
   const llm = {
     listProviders: () => [{ id: 'demo', name: 'Demo' }],
     listConfigurableProviders: () => demoDirectory(),
@@ -343,7 +359,10 @@ test('closing the HTTP response cancels the upstream probe signal', async () => 
       startedResolve()
       return (async function* () {
         await new Promise((resolve, reject) => {
-          options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true })
+          options.signal.addEventListener('abort', () => {
+            abortedResolve()
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+          }, { once: true })
         })
       })()
     },
@@ -362,7 +381,7 @@ test('closing the HTTP response cancels the upstream probe signal', async () => 
     controller.abort()
     const settled = await pending
     assert.equal(settled.name, 'AbortError')
-    await new Promise(resolve => setTimeout(resolve, 20))
+    await waitForWithTimeout(aborted, 'Upstream probe was not aborted after the client cancelled')
     assert.equal(upstreamSignal.aborted, true)
   })
 })
