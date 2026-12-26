@@ -8,6 +8,9 @@ const NS = 'dsh-model-rollcall'
 const API_ROOT = '/dsh-model-rollcall'
 const DEFAULT_CONCURRENCY = 3
 const DEFAULT_MAX_TOKENS = 16
+const DEFAULT_RETRY_DELAY_MS = 750
+const DEFAULT_TIMEOUT_MS = 30_000
+const DEFAULT_EMBED_IN_PROVIDER_CARDS = true
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 type ProbeStatus = 'available' | 'unavailable' | 'inconclusive'
@@ -104,6 +107,45 @@ interface SlotRegistrationOptions {
   key?: string
   id?: string
   order?: number
+  label?: string | (() => string)
+  locale?: string
+}
+
+interface SettingsPathOperation {
+  op: 'set'
+  path: readonly string[]
+  value: unknown
+}
+
+interface PluginSettings {
+  timeoutMs: number
+  retryDelayMs: number
+  maxTokens: number
+  concurrency: number
+  embedInProviderCards: boolean
+}
+
+interface SettingsDraft {
+  timeoutMs: string
+  retryDelayMs: string
+  maxTokens: string
+  concurrency: string
+  embedInProviderCards: boolean
+}
+
+type NumericSettingKey = 'timeoutMs' | 'retryDelayMs' | 'maxTokens' | 'concurrency'
+
+interface ConfigFormSnapshot<T> {
+  status: 'loading' | 'ready' | 'unavailable'
+  value: T | undefined
+  revision?: number | undefined
+  writable: boolean
+}
+
+interface ConfigForm<T> {
+  getSnapshot(): ConfigFormSnapshot<T>
+  subscribe(listener: () => void): () => void
+  mutate(operations: readonly SettingsPathOperation[], expectedRevision?: number): Promise<boolean>
 }
 
 interface ClientContext {
@@ -116,6 +158,9 @@ interface ClientContext {
   slots: {
     inject(name: string, callback: () => (() => void) | void): void
     register(options: SlotRegistrationOptions, component: (props?: any) => unknown): () => void
+  }
+  configForms: {
+    get<T = unknown>(entryId: string): ConfigForm<T>
   }
 }
 
@@ -130,11 +175,71 @@ interface ProviderCardOwnerProps {
 }
 
 const PROVIDER_CARD_SLOT = 'settings.models.provider-card'
+const SETTINGS_SECTION_SLOT = 'settings.section'
+const SETTINGS_SECTION_ID = NS
 const KNOWN_PROVIDER_NAMESPACES = ['llm-pi-ai', 'llm-deepseek-api-key'] as const
+const SETTING_LIMITS: Readonly<Record<NumericSettingKey, { min: number; max: number; fallback: number }>> = {
+  timeoutMs: { min: 1_000, max: 600_000, fallback: DEFAULT_TIMEOUT_MS },
+  retryDelayMs: { min: 0, max: 60_000, fallback: DEFAULT_RETRY_DELAY_MS },
+  maxTokens: { min: 1, max: 4_096, fallback: DEFAULT_MAX_TOKENS },
+  concurrency: { min: 1, max: 16, fallback: DEFAULT_CONCURRENCY },
+}
+const NUMERIC_SETTING_KEYS: readonly NumericSettingKey[] = ['timeoutMs', 'retryDelayMs', 'maxTokens', 'concurrency']
+const NUMERIC_SETTING_FIELDS: readonly { key: NumericSettingKey; label: string; hint: string }[] = [
+  { key: 'timeoutMs', label: 'timeoutLabel', hint: 'timeoutHint' },
+  { key: 'retryDelayMs', label: 'retryDelayLabel', hint: 'retryDelayHint' },
+  { key: 'maxTokens', label: 'maxTokensLabel', hint: 'maxTokensHint' },
+  { key: 'concurrency', label: 'concurrencyLabel', hint: 'concurrencyHint' },
+]
+const DEFAULT_PLUGIN_SETTINGS: Readonly<PluginSettings> = Object.freeze({
+  timeoutMs: DEFAULT_TIMEOUT_MS,
+  retryDelayMs: DEFAULT_RETRY_DELAY_MS,
+  maxTokens: DEFAULT_MAX_TOKENS,
+  concurrency: DEFAULT_CONCURRENCY,
+  embedInProviderCards: DEFAULT_EMBED_IN_PROVIDER_CARDS,
+})
 
 const ZH = {
   title: '模型点名',
   intro: '检测当前提供商的模型，并可将通过检测的可用模型保存为该提供商的模型列表。',
+  settingsNav: '模型点名',
+  settingsTitle: '模型点名设置',
+  settingsIntro: '选择模型点名的使用方式并调整检测参数。设置只保存到 DSH 中本插件自己的配置，不会改写其他插件、提供商模型或凭证。',
+  settingsModeLegend: '使用方式',
+  embedLabel: '嵌入提供商界面',
+  embedHint: '开启时在各可编辑提供商界面提供模型点名；关闭并保存后隐藏内嵌入口，改用本页的独立工作台。',
+  embedOnNote: '内嵌模式已启用。可在支持的提供商界面使用模型点名；需要脱离提供商界面时，关闭此选项并保存。',
+  embedOffNote: '独立模式已启用。提供商界面不显示模型点名，请在下方选择提供商使用检测、刷新与保存。',
+  settingsParamsLegend: '检测参数',
+  settingsParamsHint: '保存后影响后续检测。每次请求在浏览器与 DSH 宿主中均使用这里保存的值。',
+  timeoutLabel: '单次尝试超时（毫秒）',
+  retryDelayLabel: '重试等待时间（毫秒）',
+  maxTokensLabel: '每次请求输出上限（token）',
+  concurrencyLabel: '并发检测数量',
+  timeoutHint: '1000–600000，默认 30000。每次上游尝试的超时。',
+  retryDelayHint: '0–60000，默认 750。不确定错误最多重试一次前的等待。',
+  maxTokensHint: '1–4096，默认 16。推理模型可能需要更高上限才能输出可见口令。',
+  concurrencyHint: '1–16，默认 3。浏览器同时发送的检测请求数量。',
+  settingsRangeError: '请输入 {min} 到 {max} 之间的整数。',
+  settingsSave: '保存设置',
+  settingsSaving: '正在保存…',
+  settingsReset: '恢复默认值',
+  settingsLoading: '正在读取插件设置…',
+  settingsUnavailable: '当前 DSH 无法提供本插件的配置，暂时不能读取或保存设置。',
+  settingsReadOnly: '当前 DSH 配置为只读，无法保存设置。',
+  settingsSaved: '设置已保存。',
+  settingsNoChanges: '设置没有变化，无需保存。',
+  settingsRejected: 'DSH 拒绝了设置更改；请检查配置或并发修改后重试。',
+  settingsSaveFailed: '保存设置失败：{message}',
+  settingsDefaultsRestored: '已恢复默认设置。',
+  settingsInvalid: '请先修正标出的参数。',
+  standaloneHeading: '独立工作台',
+  standaloneHint: '选择一个已保存、当前可路由且模型列表可在 DSH 设置中编辑的提供商。',
+  standaloneProvider: '提供商',
+  standaloneLoading: '正在读取可编辑提供商…',
+  standaloneLoadFailed: '无法读取可编辑提供商：{message}',
+  standaloneEmpty: '当前没有可选的已保存且可编辑提供商。',
+  standaloneRetry: '重试',
   scopeNote: '只处理当前提供商中模型列表可在 DSH 设置中编辑、已保存且当前可路由的模型；检测本身只读；只有点击“保存到提供商”才会更新该提供商的模型列表，不会改动其他设置。',
   refresh: '重新载入',
   refreshHint: '重新读取 DSH 当前已保存的模型列表，不会恢复已移除的模型。',
@@ -216,6 +321,44 @@ const ZH = {
 const EN = {
   title: 'Model rollcall',
   intro: 'Check this provider\'s models and save the available ones as its model list.',
+  settingsNav: 'Model Rollcall',
+  settingsTitle: 'Model Rollcall settings',
+  settingsIntro: 'Choose how Model Rollcall is surfaced and tune its check parameters. Settings are saved only to this plugin\'s own DSH configuration; other plugins, provider models, and credentials are never rewritten.',
+  settingsModeLegend: 'Usage mode',
+  embedLabel: 'Integrate into provider surfaces',
+  embedHint: 'When enabled, Model Rollcall is offered inside editable provider surfaces. Turn it off and save to hide the embedded entry and use the standalone workbench on this page instead.',
+  embedOnNote: 'Embedded mode is enabled. Model Rollcall is available inside supported provider surfaces; turn this option off and save to use it independently.',
+  embedOffNote: 'Standalone mode is enabled. Model Rollcall is not shown in provider surfaces; choose a provider below to check, refresh, and save.',
+  settingsParamsLegend: 'Check parameters',
+  settingsParamsHint: 'Saved values apply to later checks. Each request uses the saved values in both the browser and the DSH Host.',
+  timeoutLabel: 'Timeout per attempt (ms)',
+  retryDelayLabel: 'Retry delay (ms)',
+  maxTokensLabel: 'Output cap per request (tokens)',
+  concurrencyLabel: 'Concurrent checks',
+  timeoutHint: '1000–600000, default 30000. Timeout for each upstream attempt.',
+  retryDelayHint: '0–60000, default 750. Wait before the single retry of an inconclusive request.',
+  maxTokensHint: '1–4096, default 16. Reasoning models may need a higher cap before emitting the visible token.',
+  concurrencyHint: '1–16, default 3. Number of check requests the browser runs at once.',
+  settingsRangeError: 'Enter a whole number from {min} to {max}.',
+  settingsSave: 'Save settings',
+  settingsSaving: 'Saving…',
+  settingsReset: 'Restore defaults',
+  settingsLoading: 'Loading plugin settings…',
+  settingsUnavailable: 'This DSH installation cannot provide the plugin\'s configuration right now, so settings cannot be read or saved.',
+  settingsReadOnly: 'DSH configuration is read-only; settings cannot be saved.',
+  settingsSaved: 'Settings saved.',
+  settingsNoChanges: 'No settings changed; there is nothing to save.',
+  settingsRejected: 'DSH rejected the settings change. Check the configuration or concurrent edits and try again.',
+  settingsSaveFailed: 'Could not save settings: {message}',
+  settingsDefaultsRestored: 'Default settings restored.',
+  settingsInvalid: 'Fix the highlighted parameters first.',
+  standaloneHeading: 'Standalone workbench',
+  standaloneHint: 'Choose a saved, currently routable provider whose model list is editable in DSH settings.',
+  standaloneProvider: 'Provider',
+  standaloneLoading: 'Loading editable providers…',
+  standaloneLoadFailed: 'Could not load editable providers: {message}',
+  standaloneEmpty: 'No saved, editable provider is available right now.',
+  standaloneRetry: 'Retry',
   scopeNote: 'Only this provider\'s saved, currently routable models whose list is editable in DSH settings are handled here. Checks are read-only. Only Save to provider updates this provider\'s model list; other settings are left unchanged.',
   refresh: 'Reload',
   refreshHint: 'Reload the model list currently saved in DSH; this does not restore removed models.',
@@ -419,6 +562,71 @@ function providerCardTarget(owner: ProviderCardOwnerProps | null | undefined): s
   return typeof id === 'string' && id.length > 0 ? id : null
 }
 
+function normalizeClientSettings(value: unknown): PluginSettings {
+  const raw = value !== null && typeof value === 'object' ? value as Record<string, unknown> : {}
+  const settings: PluginSettings = { ...DEFAULT_PLUGIN_SETTINGS }
+  for (const key of NUMERIC_SETTING_KEYS) {
+    const candidate = raw[key]
+    const limits = SETTING_LIMITS[key]
+    if (typeof candidate === 'number' && Number.isInteger(candidate) && candidate >= limits.min && candidate <= limits.max) settings[key] = candidate
+  }
+  if (typeof raw.embedInProviderCards === 'boolean') settings.embedInProviderCards = raw.embedInProviderCards
+  return settings
+}
+
+function settingsDraftFrom(settings: Readonly<PluginSettings>): SettingsDraft {
+  return {
+    timeoutMs: String(settings.timeoutMs),
+    retryDelayMs: String(settings.retryDelayMs),
+    maxTokens: String(settings.maxTokens),
+    concurrency: String(settings.concurrency),
+    embedInProviderCards: settings.embedInProviderCards,
+  }
+}
+
+function validateSettingsDraft(draft: SettingsDraft): { ok: true; settings: PluginSettings } | { ok: false; errors: Partial<Record<NumericSettingKey, true>> } {
+  const errors: Partial<Record<NumericSettingKey, true>> = {}
+  const settings: PluginSettings = { embedInProviderCards: draft.embedInProviderCards === true, timeoutMs: DEFAULT_TIMEOUT_MS, retryDelayMs: DEFAULT_RETRY_DELAY_MS, maxTokens: DEFAULT_MAX_TOKENS, concurrency: DEFAULT_CONCURRENCY }
+  for (const key of NUMERIC_SETTING_KEYS) {
+    const raw = draft[key]
+    const limits = SETTING_LIMITS[key]
+    const parsed = typeof raw === 'string' && /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : Number.NaN
+    if (!Number.isSafeInteger(parsed) || parsed < limits.min || parsed > limits.max) errors[key] = true
+    else settings[key] = parsed
+  }
+  return Object.keys(errors).length === 0 ? { ok: true, settings } : { ok: false, errors }
+}
+
+function settingsOperations(current: Readonly<PluginSettings>, next: Readonly<PluginSettings>): SettingsPathOperation[] {
+  const operations: SettingsPathOperation[] = []
+  if (current.embedInProviderCards !== next.embedInProviderCards) operations.push({ op: 'set', path: ['embedInProviderCards'], value: next.embedInProviderCards })
+  for (const key of NUMERIC_SETTING_KEYS) {
+    if (current[key] !== next[key]) operations.push({ op: 'set', path: [key], value: next[key] })
+  }
+  return operations
+}
+
+function providerCardsEnabled(snapshot: ConfigFormSnapshot<unknown> | null | undefined): boolean {
+  return snapshot?.status === 'ready' && normalizeClientSettings(snapshot.value).embedInProviderCards
+}
+
+type SettingsWriteResult =
+  | { kind: 'unchanged' }
+  | { kind: 'accepted' }
+  | { kind: 'rejected'; snapshot: ConfigFormSnapshot<unknown> }
+  | { kind: 'failed'; detail: string }
+
+async function writePluginSettings(form: ConfigForm<unknown>, snapshot: ConfigFormSnapshot<unknown>, current: Readonly<PluginSettings>, next: Readonly<PluginSettings>): Promise<SettingsWriteResult> {
+  const operations = settingsOperations(current, next)
+  if (operations.length === 0) return { kind: 'unchanged' }
+  try {
+    const accepted = snapshot.revision === undefined ? await form.mutate(operations) : await form.mutate(operations, snapshot.revision)
+    return accepted ? { kind: 'accepted' } : { kind: 'rejected', snapshot: form.getSnapshot() }
+  } catch (error: unknown) {
+    return { kind: 'failed', detail: safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || 'Unknown error' }
+  }
+}
+
 function defaultSelection(models: readonly (Partial<ModelInfo> & { chat?: boolean })[] | null | undefined): Set<string> {
   const selected = new Set<string>()
   for (const model of Array.isArray(models) ? models : []) {
@@ -599,6 +807,10 @@ function StatusBadge({ status, t }: { status: UiStatus; t: Translate }) {
     h('span', { className: 'dmr-dot', 'aria-hidden': true }),
     t(STATUS_LABEL_KEYS[status] ?? 'statusQueued'),
   )
+}
+
+function PanelStyle() {
+  return h('style', null, PANEL_STYLES)
 }
 
 function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Translate; targetProviderId: string }) {
@@ -870,7 +1082,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
         : t('saveSummary', { count: selectedTargets.length })
 
   return h(React.Fragment, null,
-    h('style', null, PANEL_STYLES),
+    h(PanelStyle, null),
     h('section', { className: 'dmr-card', 'aria-labelledby': titleId },
       h('header', { className: 'dmr-header' },
         h('div', { className: 'dmr-heading' },
@@ -995,39 +1207,313 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   )
 }
 
+interface SettingsNotice {
+  kind: 'saved' | 'defaults' | 'noChanges' | 'rejected' | 'invalid' | 'failed'
+  detail?: string
+}
+
+function StandaloneWorkbench({ ctx, t, settingsKey }: { ctx: ClientContext; t: Translate; settingsKey: string }) {
+  const [, bumpLocale] = useState<number>(0)
+  const [catalogState, setCatalogState] = useState<CatalogState>({ status: 'loading', providers: [], error: null })
+  const [selectedProviderId, setSelectedProviderId] = useState<string>('')
+  const [loadTick, setLoadTick] = useState<number>(0)
+
+  useEffect(() => ctx.locale.subscribe(() => { bumpLocale(value => value + 1) }), [ctx])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let alive = true
+    setCatalogState(previous => ({ ...previous, status: 'loading', error: null }))
+    fetch(`${API_ROOT}/catalog`, { signal: controller.signal })
+      .then(async (response) => {
+        let payload: any
+        try {
+          payload = await response.json()
+        } catch {
+          throw new Error(`HTTP ${response.status}`)
+        }
+        if (!response.ok || payload?.ok !== true || !Array.isArray(payload.providers)) {
+          throw new Error(typeof payload?.error?.message === 'string' ? payload.error.message : `HTTP ${response.status}`)
+        }
+        return payload
+      })
+      .then((payload: any) => {
+        if (!alive) return
+        const providers = normalizeProviders(payload.providers)
+        setCatalogState({ status: 'ready', providers, error: null })
+        setSelectedProviderId(previous => providers.some(provider => provider.id === previous) ? previous : providers[0]?.id ?? '')
+      })
+      .catch((error: unknown) => {
+        if (!alive || (error as { name?: string } | null)?.name === 'AbortError') return
+        setSelectedProviderId('')
+        setCatalogState({ status: 'error', providers: [], error: safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || 'Unknown error' })
+      })
+    return () => {
+      alive = false
+      controller.abort()
+    }
+  }, [loadTick])
+
+  const providers = catalogState.providers
+  return h(React.Fragment, null,
+    h('section', { className: 'dmr-card', 'aria-labelledby': 'dmr-standalone-title' },
+      h('header', { className: 'dmr-heading' },
+        h('h2', { id: 'dmr-standalone-title', className: 'dmr-title' }, t('standaloneHeading')),
+        h('p', { className: 'dmr-intro' }, t('standaloneHint')),
+      ),
+      catalogState.status === 'loading' ? h('p', { className: 'dmr-message', role: 'status' }, t('standaloneLoading')) : null,
+      catalogState.status === 'error' ? h('div', { className: 'dmr-inlineError' },
+        h('p', { className: 'dmr-message dmr-message--error', role: 'alert' }, t('standaloneLoadFailed', { message: catalogState.error || t('invalidCatalog') })),
+        h('button', { type: 'button', className: 'dmr-btn', onClick: () => { setLoadTick(value => value + 1) } }, t('standaloneRetry')),
+      ) : null,
+      catalogState.status === 'ready' && providers.length === 0 ? h('p', { className: 'dmr-message' }, t('standaloneEmpty')) : null,
+      catalogState.status === 'ready' && providers.length > 0 ? h('div', { className: 'dmr-settingField' },
+        h('label', { htmlFor: 'dmr-standalone-provider', className: 'dmr-settingLabel' }, t('standaloneProvider')),
+        h('select', {
+          id: 'dmr-standalone-provider',
+          className: 'dmr-input dmr-standaloneSelect',
+          value: selectedProviderId,
+          onChange: (event: React.ChangeEvent<HTMLSelectElement>) => { setSelectedProviderId(event.target.value) },
+        }, providers.map(provider => h('option', { key: provider.id, value: provider.id }, provider.name !== provider.id ? `${provider.name} (${provider.id})` : provider.id))),
+      ) : null,
+    ),
+    selectedProviderId.length > 0 ? h(RollcallPanel, { key: `${selectedProviderId}:${settingsKey}`, ctx, t, targetProviderId: selectedProviderId }) : null,
+  )
+}
+
+function RollcallSettingsPage({ ctx, t, form }: { ctx: ClientContext; t: Translate; form: ConfigForm<unknown> }) {
+  const [, bumpLocale] = useState<number>(0)
+  const [snapshot, setSnapshot] = useState<ConfigFormSnapshot<unknown>>(() => form.getSnapshot())
+  const [draft, setDraft] = useState<SettingsDraft>(() => settingsDraftFrom(normalizeClientSettings(form.getSnapshot().value)))
+  const [errors, setErrors] = useState<Partial<Record<NumericSettingKey, true>>>({})
+  const [saving, setSaving] = useState<boolean>(false)
+  const [notice, setNotice] = useState<SettingsNotice | null>(null)
+
+  useEffect(() => ctx.locale.subscribe(() => { bumpLocale(value => value + 1) }), [ctx])
+
+  useEffect(() => {
+    const sync = (): void => {
+      const next = form.getSnapshot()
+      setSnapshot(next)
+      setDraft(settingsDraftFrom(normalizeClientSettings(next.value)))
+    }
+    const unsubscribe = form.subscribe(sync)
+    sync()
+    return unsubscribe
+  }, [form])
+
+  const ready = snapshot.status === 'ready'
+  const writable = ready && snapshot.writable
+  const saved = normalizeClientSettings(snapshot.value)
+
+  const commit = useCallback((candidate: PluginSettings, success: SettingsNotice): void => {
+    if (!writable || saving) return
+    setSaving(true)
+    setErrors({})
+    setNotice(null)
+    void writePluginSettings(form, snapshot, saved, candidate).then((result) => {
+      if (result.kind === 'unchanged') {
+        setDraft(settingsDraftFrom(candidate))
+        setNotice(success.kind === 'defaults' ? success : { kind: 'noChanges' })
+      } else if (result.kind === 'accepted') {
+        setNotice(success)
+      } else if (result.kind === 'rejected') {
+        setSnapshot(result.snapshot)
+        setDraft(settingsDraftFrom(normalizeClientSettings(result.snapshot.value)))
+        setNotice({ kind: 'rejected' })
+      } else {
+        setNotice({ kind: 'failed', detail: result.detail })
+      }
+    }).finally(() => { setSaving(false) })
+  }, [form, saved, saving, snapshot, writable])
+
+  const updateDraft = (changes: Partial<SettingsDraft>): void => {
+    setDraft(previous => ({ ...previous, ...changes }))
+    setNotice(null)
+    for (const key of NUMERIC_SETTING_KEYS) {
+      if (changes[key] !== undefined && errors[key] !== undefined) {
+        setErrors((previousErrors) => {
+          const next = { ...previousErrors }
+          delete next[key]
+          return next
+        })
+      }
+    }
+  }
+
+  const saveDraft = (): void => {
+    if (!writable || saving) return
+    const validated = validateSettingsDraft(draft)
+    if (!validated.ok) {
+      setErrors(validated.errors)
+      setNotice({ kind: 'invalid' })
+      return
+    }
+    commit(validated.settings, { kind: 'saved' })
+  }
+
+  const noticeText = notice === null ? ''
+    : notice.kind === 'saved' ? t('settingsSaved')
+      : notice.kind === 'defaults' ? t('settingsDefaultsRestored')
+        : notice.kind === 'noChanges' ? t('settingsNoChanges')
+          : notice.kind === 'rejected' ? t('settingsRejected')
+            : notice.kind === 'invalid' ? t('settingsInvalid')
+              : t('settingsSaveFailed', { message: notice.detail ?? '' })
+  const noticeError = notice !== null && (notice.kind === 'invalid' || notice.kind === 'rejected' || notice.kind === 'failed')
+  const noticeClass = notice === null ? 'dmr-message'
+    : noticeError ? 'dmr-message dmr-message--error'
+      : notice.kind === 'saved' || notice.kind === 'defaults' ? 'dmr-message dmr-message--success' : 'dmr-message'
+  const controlsDisabled = !writable || saving
+
+  return h(React.Fragment, null,
+    h(PanelStyle, null),
+    h('div', { className: 'dmr-settingsPage' },
+      h('section', { className: 'dmr-card', 'aria-labelledby': 'dmr-settings-title' },
+        h('header', { className: 'dmr-heading' },
+          h('h2', { id: 'dmr-settings-title', className: 'dmr-title' }, t('settingsTitle')),
+          h('p', { className: 'dmr-intro' }, t('settingsIntro')),
+        ),
+        snapshot.status === 'loading' ? h('p', { className: 'dmr-message', role: 'status' }, t('settingsLoading')) : null,
+        snapshot.status === 'unavailable' ? h('p', { className: 'dmr-message dmr-message--error', role: 'alert' }, t('settingsUnavailable')) : null,
+        ready ? h('form', { className: 'dmr-settingsForm', noValidate: true, onSubmit: (event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); saveDraft() } },
+          ready && !snapshot.writable ? h('p', { className: 'dmr-message', role: 'status' }, t('settingsReadOnly')) : null,
+          h('fieldset', { className: 'dmr-fieldset', disabled: controlsDisabled },
+            h('legend', { className: 'dmr-legend' }, t('settingsModeLegend')),
+            h('label', { className: 'dmr-toggleRow', htmlFor: 'dmr-setting-embed' },
+              h('input', {
+                id: 'dmr-setting-embed',
+                className: 'dmr-check',
+                type: 'checkbox',
+                checked: draft.embedInProviderCards,
+                disabled: controlsDisabled,
+                onChange: (event: React.ChangeEvent<HTMLInputElement>) => { updateDraft({ embedInProviderCards: event.target.checked }) },
+              }),
+              h('span', { className: 'dmr-toggleLabel' }, t('embedLabel')),
+            ),
+            h('p', { className: 'dmr-help' }, t('embedHint')),
+            h('p', { className: 'dmr-modeNote' }, t(saved.embedInProviderCards ? 'embedOnNote' : 'embedOffNote')),
+          ),
+          h('fieldset', { className: 'dmr-fieldset', disabled: controlsDisabled },
+            h('legend', { className: 'dmr-legend' }, t('settingsParamsLegend')),
+            h('p', { className: 'dmr-help' }, t('settingsParamsHint')),
+            h('div', { className: 'dmr-settingsGrid' },
+              NUMERIC_SETTING_FIELDS.map(({ key, label, hint }) => {
+                const limits = SETTING_LIMITS[key]
+                const invalid = errors[key] !== undefined
+                const describedBy = `dmr-setting-hint-${key}${invalid ? ` dmr-setting-error-${key}` : ''}`
+                return h('div', { key, className: 'dmr-settingField' },
+                  h('label', { htmlFor: `dmr-setting-${key}`, className: 'dmr-settingLabel' }, t(label)),
+                  h('input', {
+                    id: `dmr-setting-${key}`,
+                    className: 'dmr-input',
+                    type: 'number',
+                    inputMode: 'numeric',
+                    min: limits.min,
+                    max: limits.max,
+                    step: 1,
+                    value: draft[key],
+                    disabled: controlsDisabled,
+                    'aria-invalid': invalid ? true : undefined,
+                    'aria-describedby': describedBy,
+                    onChange: (event: React.ChangeEvent<HTMLInputElement>) => { updateDraft({ [key]: event.target.value }) },
+                  }),
+                  h('p', { id: `dmr-setting-hint-${key}`, className: 'dmr-help' }, t(hint)),
+                  invalid ? h('p', { id: `dmr-setting-error-${key}`, className: 'dmr-fieldError', role: 'alert' }, t('settingsRangeError', { min: limits.min, max: limits.max })) : null,
+                )
+              }),
+            ),
+          ),
+          h('div', { className: 'dmr-actions' },
+            h('button', { type: 'submit', className: 'dmr-btn dmr-btn--primary', disabled: controlsDisabled }, saving ? t('settingsSaving') : t('settingsSave')),
+            h('button', { type: 'button', className: 'dmr-btn', disabled: controlsDisabled, onClick: () => { commit(DEFAULT_PLUGIN_SETTINGS, { kind: 'defaults' }) } }, t('settingsReset')),
+          ),
+          noticeText.length > 0 ? h('p', {
+            className: noticeClass,
+            role: noticeError ? 'alert' : 'status',
+            'aria-live': 'polite',
+          }, noticeText) : null,
+        ) : null,
+      ),
+      ready && !saved.embedInProviderCards ? h(StandaloneWorkbench, {
+        settingsKey: `${saved.timeoutMs}:${saved.retryDelayMs}:${saved.maxTokens}:${saved.concurrency}`,
+        ctx,
+        t,
+      }) : null,
+    ),
+  )
+}
+
 function ProviderCardExtension({ ctx, t, owner }: { ctx: ClientContext; t: Translate; owner: ProviderCardOwnerProps | undefined }) {
   const providerId = providerCardTarget(owner)
   if (providerId === null) return null
   return h(RollcallPanel, { key: providerId, ctx, t, targetProviderId: providerId })
 }
 
-export const inject = ['slots', 'locale'] as const
+export const inject = ['slots', 'locale', 'configForms'] as const
 
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-model-rollcall: dictionaries')
   const t = ctx.locale.bind(NS)
+  const form = ctx.configForms.get<unknown>(SETTINGS_SECTION_ID)
+  ctx.slots.inject(SETTINGS_SECTION_SLOT, () => ctx.slots.register({
+    name: SETTINGS_SECTION_SLOT,
+    id: SETTINGS_SECTION_ID,
+    order: 30,
+    label: () => t('settingsNav'),
+    locale: NS,
+  }, () => h(RollcallSettingsPage, { ctx, t, form })))
+  let embedEnabled = false
+  let syncProviderCards = (): void => {}
   ctx.slots.inject(PROVIDER_CARD_SLOT, () => {
     const disposers = new Map<string, () => void>()
     let disposed = false
+    let enabled = false
+    let catalogController: AbortController | null = null
     const register = (namespace: unknown): void => {
-      if (disposed || typeof namespace !== 'string' || namespace.length === 0 || namespace.length > 128 || disposers.has(namespace)) return
+      if (disposed || !enabled || typeof namespace !== 'string' || namespace.length === 0 || namespace.length > 128 || disposers.has(namespace)) return
       const Slot = (props?: ProviderCardOwnerProps): unknown => h(ProviderCardExtension, { ctx, t, owner: props })
       disposers.set(namespace, ctx.slots.register({ name: PROVIDER_CARD_SLOT, key: namespace }, Slot))
     }
-    for (const namespace of KNOWN_PROVIDER_NAMESPACES) register(namespace)
-    void fetch(`${API_ROOT}/catalog`)
-      .then(async response => response.ok ? response.json() : null)
-      .then((payload: any) => {
-        if (disposed || payload?.ok !== true || !Array.isArray(payload.providers)) return
-        for (const item of payload.providers) register(item?.namespace)
-      })
-      .catch(() => {})
-    return () => {
-      disposed = true
+    const disable = (): void => {
+      if (!enabled) return
+      enabled = false
+      catalogController?.abort()
+      catalogController = null
       for (const dispose of [...disposers.values()].reverse()) dispose()
       disposers.clear()
     }
+    const enable = (): void => {
+      if (disposed || enabled) return
+      enabled = true
+      for (const namespace of KNOWN_PROVIDER_NAMESPACES) register(namespace)
+      const controller = new AbortController()
+      catalogController = controller
+      void fetch(`${API_ROOT}/catalog`, { signal: controller.signal })
+        .then(async response => response.ok ? response.json() : null)
+        .then((payload: any) => {
+          if (disposed || !enabled || controller.signal.aborted || payload?.ok !== true || !Array.isArray(payload.providers)) return
+          for (const item of payload.providers) register(item?.namespace)
+        })
+        .catch(() => {})
+    }
+    syncProviderCards = (): void => {
+      if (embedEnabled) enable()
+      else disable()
+    }
+    syncProviderCards()
+    return () => {
+      disposed = true
+      syncProviderCards = () => {}
+      disable()
+    }
   })
+  const syncMode = (): void => {
+    embedEnabled = providerCardsEnabled(form.getSnapshot())
+    syncProviderCards()
+  }
+  const unsubscribe = form.subscribe(syncMode)
+  ctx.effect(() => unsubscribe, 'dsh-model-rollcall: settings subscription')
+  syncMode()
 }
 
 export const __testing = {
@@ -1041,12 +1527,22 @@ export const __testing = {
   mergeRefreshedModels,
   retainedSelection,
   providerCardTarget,
+  normalizeClientSettings,
+  settingsDraftFrom,
+  validateSettingsDraft,
+  settingsOperations,
+  writePluginSettings,
+  providerCardsEnabled,
   canSaveModels,
   reasonForCode,
   describeResult,
   dictionaries: { zh: ZH, en: EN },
   PANEL_STYLES,
   PROVIDER_CARD_SLOT,
+  SETTINGS_SECTION_SLOT,
+  SETTINGS_SECTION_ID,
+  SETTING_LIMITS,
+  DEFAULT_PLUGIN_SETTINGS,
   KNOWN_PROVIDER_NAMESPACES,
   API_ROOT,
   CONCURRENCY: DEFAULT_CONCURRENCY,

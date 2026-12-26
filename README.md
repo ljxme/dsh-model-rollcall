@@ -6,7 +6,7 @@ English | [Simplified Chinese](README-zh-CN.md)
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![npm](https://img.shields.io/npm/v/dsh-model-rollcall?color=4D6BFE&label=npm&style=flat-square)](https://www.npmjs.com/package/dsh-model-rollcall) [![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE&style=flat-square)](https://github.com/ljxme/dsh-model-rollcall/releases) [![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E&style=flat-square)](LICENSE) [![DSH 0.4.0-alpha.1 to 0.5.0](https://img.shields.io/badge/DSH-0.4.0--alpha.1%20to%200.5.0-4D6BFE?style=flat-square)](package.json)
 
-Model Rollcall is a DeepSeek Harness (DSH) plugin that checks whether the saved models of settings-editable providers return usable content. It embeds a panel inside each editable provider card under **Settings → Models**, sends each selected model a minimal real conversation, reports availability and latency, refreshes the provider's complete catalog through DSH model discovery, and can save the checked models back to that provider. Providers whose catalogs are managed by their own plugins or accounts, such as WorkBuddy, remain owned and managed by those providers and are outside this plugin's scope.
+Model Rollcall is a DeepSeek Harness (DSH) plugin that checks whether the saved models of settings-editable providers return usable content. Its own **Settings → Model Rollcall** page chooses between a panel embedded in editable provider cards and a standalone workbench, and edits the plugin's check parameters. It sends each selected model a minimal real conversation, reports availability and latency, refreshes the provider's complete catalog through DSH model discovery, and can save the checked models back to that provider. Providers whose catalogs are managed by their own plugins or accounts, such as WorkBuddy, remain owned and managed by those providers and are outside this plugin's scope.
 
 ## Requirements
 
@@ -45,15 +45,24 @@ Prerelease versions are marked as prereleases on GitHub and are not stable relea
 
 ## Usage
 
-1. Open **Settings → Models**. Each saved, currently routable provider whose model list is editable in DSH settings shows its own **Model Rollcall** panel inside that provider's card. Unsaved add-provider drafts do not show an operable panel. Manage providers with their own catalog pages, such as WorkBuddy, outside this plugin.
-2. The panel is already bound to its card's provider; there is no page-bottom provider selector. Filter by model ID, name, or description. **Select all** and **Clear** apply to the whole provider catalog, while the filter only changes which rows are visible. Models whose IDs or names look non-chat, such as embeddings or image generation, are deselected by default.
+1. Open **Settings → Models**. With the default embedded mode enabled, each saved, currently routable provider whose model list is editable in DSH settings shows its own **Model Rollcall** panel inside that provider's card. Unsaved add-provider drafts do not show an operable panel. To use Model Rollcall independently of provider cards instead, disable integration on **Settings → Model Rollcall**. Manage providers with their own catalog pages, such as WorkBuddy, outside this plugin.
+2. In embedded mode the panel is already bound to its card's provider. In standalone mode choose one editable provider in the workbench on the plugin's settings page. Both modes use the same controls: filter by model ID, name, or description; **Select all** and **Clear** apply to the whole provider catalog, while the filter only changes which rows are visible. Models whose IDs or names look non-chat, such as embeddings or image generation, are deselected by default.
 3. Click **Check available models**. You can cancel while requests are pending. Each finished row shows its status and summary; successful probes include first-token latency, total latency, attempts, and reported token usage when available.
 4. Whenever a check ends, the selection reflects its actual results: only **Available** models remain checked; **Unavailable**, **Inconclusive**, not-checked, and untested models are unchecked while their result badges remain visible. This applies equally to a normal finish, user cancellation, and a provider-wide stop: completed available models stay checked, while every other model is unchecked instead of preserving the pre-check selection. You can edit the checkboxes after any run without clearing those results. **Save to provider** is independent of checking: it works before a check, after an interrupted check, or after a complete one. Saving replaces the list, so unchecked models are removed. At least one model must be checked to save.
 5. After saving, the panel's local list is narrowed to the retained models. Click **Refresh models** in the model toolbar to ask DSH for the provider's complete catalog again; the restored models return unchecked while the retained checked models stay checked.
 
+### Plugin settings and standalone mode
+
+**Settings → Model Rollcall** is the plugin's own settings page. Its controls are saved through DSH's configuration-form service to this plugin's own configuration entry; the plugin does not rewrite profile files, provider models, other plugins, or credentials.
+
+- **Integrate into provider surfaces** is enabled by default for upgrade compatibility. When enabled, editable providers offer the embedded panel. When disabled and saved, the embedded registrations are disposed and no plugin panel is mounted in provider cards; the same settings page shows a **Standalone workbench** instead. The workbench lists only saved, currently routable providers returned by the editable-provider catalog. Choosing another provider starts a separate view and cancels or discards the previous provider's pending page-session work. Turning integration back on and saving removes the standalone workbench and restores the embedded entry.
+- The **Check parameters** section edits the timeout, retry delay, output-token cap, and browser concurrency listed under [Configuration](#configuration). Draft values are validated against the same integer ranges before anything is sent. **Save settings** submits changed fields as one revision-fenced configuration update. **Restore defaults** writes the documented defaults. A read-only, unavailable, refused, or transport-failed save is reported explicitly instead of appearing successful; an invalid draft never reaches DSH.
+- Saved parameter changes apply to later checks and refresh the limits shown in the workbench. Saving parameter changes while the standalone workbench is active starts a fresh view with the new values. Opening the settings page or editing a draft does not change a saved mode until DSH accepts the update.
+- **Current DSH `0.4.0-alpha.1` limitation:** the host's `settings.models.provider-card` extension is rendered on every supported provider directory card whenever embedded mode is enabled, not only after **Edit** opens the provider editor. Its public owner props do not expose the editor's open state. Showing the embedded plugin only while editing requires a host editing-state contract and remains tracked separately; this plugin neither guesses from host DOM/CSS nor claims that editing-only gating is already active.
+
 ### Refreshing the complete catalog
 
-Each card offers two distinct read-only reload actions. **Reload** in the panel header re-reads the model list currently saved in DSH and starts a fresh page-session result set. **Refresh models** in the model toolbar uses DSH model discovery to request the provider's complete advertised catalog, including models that were removed from the saved list.
+Each active panel offers two distinct read-only reload actions. **Reload** in the panel header re-reads the model list currently saved in DSH and starts a fresh page-session result set. **Refresh models** in the model toolbar uses DSH model discovery to request the provider's complete advertised catalog, including models that were removed from the saved list.
 
 For an adapter-known provider such as a pi-ai route, DSH returns its full installed catalog without a network call. For a custom endpoint that supports model listing, DSH uses the saved non-secret endpoint and protocol and resolves stored credentials inside the Host; the browser never sends or receives API keys for this action. Adapters without model discovery are reported as unsupported rather than treated as an empty catalog.
 
@@ -76,7 +85,7 @@ A truly empty selection cannot be saved. For pi-ai, `models: []` means inheritin
 
 ## Behavior and limits
 
-- Model Rollcall handles only saved, currently routable providers whose model lists are editable through DSH settings, and renders inside their official provider cards. Providers whose catalogs are managed by an account or by their own plugin, such as WorkBuddy, are not listed, checked, or modified by this plugin; their own pages and plugins remain responsible for them.
+- Model Rollcall handles only saved, currently routable providers whose model lists are editable through DSH settings. Embedded mode renders inside their official provider cards when enabled; standalone mode offers the same operations from the plugin settings page when embedding is disabled. Providers whose catalogs are managed by an account or by their own plugin, such as WorkBuddy, are not listed, checked, or modified by this plugin; their own pages and plugins remain responsible for them.
 - Each check sends a real text-generation request through the provider's registered adapter, credentials, and network path. The single user message is `Reply with exactly ROLLCALL_OK and nothing else.`, with no system prompt or tools and a default output cap of 16 tokens.
 - A normal finish alone is not enough for **Available**. The plugin evaluates visible assistant text only: streamed text fragments are assembled in order, a completed text block is used when provided, and reasoning or tool-call payloads are ignored. Outer whitespace is trimmed; matching remains exact and case-sensitive. Empty visible text is inconclusive, while non-empty text that does not match `ROLLCALL_OK` is unavailable without retry. The plugin does not echo model output into its result diagnostics.
 - Successful probes report two latency measurements. **First-token latency** is the time from the start of the final successful attempt to its first non-whitespace visible assistant text. **Total latency** runs from the start of the first attempt through any failed attempt, retry wait, and final terminal status.
@@ -91,7 +100,7 @@ A truly empty selection cannot be saved. For pi-ai, `models: []` means inheritin
 
 ## Configuration
 
-Set options under the plugin's `config` in your DSH profile. Omitted keys use their defaults; invalid values fail plugin loading with a validation error.
+Use **Settings → Model Rollcall** to edit the options below through DSH's configuration form. They may also be set under the plugin's `config` in your DSH profile. Omitted keys use their defaults; invalid values fail plugin loading with a validation error.
 
 | Key | Default | Allowed range | Description |
 | --- | --- | --- | --- |
@@ -99,6 +108,7 @@ Set options under the plugin's `config` in your DSH profile. Omitted keys use th
 | `retryDelayMs` | `750` | Integer `0-60000` | Delay before the single allowed retry, in milliseconds. |
 | `maxTokens` | `16` | Integer `1-4096` | Output-token cap for each probe request, also shown in the UI cost notice. Increase it for reasoning models that need more room before emitting visible text. |
 | `concurrency` | `3` | Integer `1-16` | Number of models probed concurrently in the browser. |
+| `embedInProviderCards` | `true` | Boolean | `true` offers the embedded panel in provider cards. `false` disposes the embedded registrations and enables the standalone workbench on the plugin settings page. |
 
 ## License
 

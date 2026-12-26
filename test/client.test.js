@@ -24,7 +24,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, retainedSelection, providerCardTarget, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, PROVIDER_CARD_SLOT, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, retainedSelection, providerCardTarget, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, writePluginSettings, providerCardsEnabled, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ID, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -34,7 +34,7 @@ function jsonResponse(payload, status = 200) {
 
 test('client loader registers the package id and pure plugin face', () => {
   assert.equal(definition.id, 'dsh-model-rollcall')
-  assert.deepEqual(plugin.inject, ['slots', 'locale'])
+  assert.deepEqual(plugin.inject, ['slots', 'locale', 'configForms'])
   assert.equal(typeof plugin.apply, 'function')
   assert.equal(API_ROOT, '/dsh-model-rollcall')
   assert.equal(CONCURRENCY, 3)
@@ -79,30 +79,56 @@ test('zh and en dictionaries have identical, non-empty keys', () => {
   assert.match(dictionaries.en.scopeNote, /Only Save to provider updates/)
 })
 
-test('apply registers keyed provider-card slots for official and catalog-discovered adapter namespaces', async () => {
+function readySettingsForm(value = {}, options = {}) {
+  let snapshot = { status: options.status ?? 'ready', value, writable: options.writable ?? true, revision: 'revision' in options ? options.revision : 7 }
+  const listeners = new Set()
+  const mutations = []
+  return {
+    mutations,
+    get listenerCount() { return listeners.size },
+    form: {
+      getSnapshot: () => snapshot,
+      subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener) } },
+      async mutate(ops, revision) {
+        mutations.push({ ops: structuredClone(ops), revision })
+        if (options.mutate) return options.mutate(ops, revision)
+        snapshot = { ...snapshot, revision: (snapshot.revision ?? 0) + 1, value: { ...snapshot.value } }
+        for (const op of ops) snapshot.value[op.path[0]] = structuredClone(op.value)
+        for (const listener of [...listeners]) listener()
+        return true
+      },
+    },
+    publish(next) { snapshot = next; for (const listener of [...listeners]) listener() },
+  }
+}
+
+test('apply registers the settings page and mounts provider-card slots only for a ready embedded configuration', async () => {
   const localeRegistrations = []
   const slotRegistrations = []
   const disposers = []
-  let unregisterLocale = false
+  const injectedSlots = []
+  let localeDisposed = false
+  let catalogFetches = 0
+  const form = readySettingsForm({ embedInProviderCards: true, timeoutMs: 30000 })
   const originalFetch = globalThis.fetch
   const ctx = {
     effect(factory) {
       const dispose = factory()
-      disposers.push(() => { unregisterLocale = true; dispose() })
+      if (typeof dispose === 'function') disposers.push(dispose)
     },
     locale: {
       register(ns, dicts) {
         localeRegistrations.push([ns, dicts])
-        return () => {}
+        return () => { localeDisposed = true }
       },
       bind(ns) {
         assert.equal(ns, 'dsh-model-rollcall')
-        return key => key
+        return key => dictionaries.zh[key] ?? key
       },
     },
     slots: {
       inject(name, callback) {
-        assert.equal(name, PROVIDER_CARD_SLOT)
+        injectedSlots.push(name)
         const dispose = callback()
         if (typeof dispose === 'function') disposers.push(dispose)
       },
@@ -112,9 +138,17 @@ test('apply registers keyed provider-card slots for official and catalog-discove
         return () => { entry.disposed = true }
       },
     },
+    configForms: {
+      get(id) {
+        assert.equal(id, SETTINGS_SECTION_ID)
+        return form.form
+      },
+    },
   }
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, init) => {
     assert.equal(url, `${API_ROOT}/catalog`)
+    catalogFetches += 1
+    assert.equal(init.signal.aborted, false)
     return {
       ok: true,
       async json() {
@@ -124,27 +158,173 @@ test('apply registers keyed provider-card slots for official and catalog-discove
   }
   try {
     plugin.apply(ctx)
-    await new Promise(resolve => setTimeout(resolve, 0))
+    await tick()
+    assert.equal(localeRegistrations.length, 1)
+    assert.equal(localeRegistrations[0][0], 'dsh-model-rollcall')
+    assert.equal(localeRegistrations[0][1].zh, dictionaries.zh)
+    assert.equal(localeRegistrations[0][1].en, dictionaries.en)
+    assert.deepEqual(injectedSlots.sort(), [PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT].sort())
+    const settingsEntries = slotRegistrations.filter(entry => entry.options.name === SETTINGS_SECTION_SLOT)
+    assert.equal(settingsEntries.length, 1)
+    assert.equal(settingsEntries[0].options.id, SETTINGS_SECTION_ID)
+    assert.equal(settingsEntries[0].options.label(), dictionaries.zh.settingsNav)
+    assert.equal(typeof settingsEntries[0].component, 'function')
+    const providerEntries = () => slotRegistrations.filter(entry => entry.options.name === PROVIDER_CARD_SLOT)
+    assert.equal(PROVIDER_CARD_SLOT, 'settings.models.provider-card')
+    assert.equal(SETTINGS_SECTION_SLOT, 'settings.section')
+    assert.deepEqual([...KNOWN_PROVIDER_NAMESPACES], ['llm-pi-ai', 'llm-deepseek-api-key'])
+    assert.deepEqual(providerEntries().map(entry => entry.options), [
+      { name: 'settings.models.provider-card', key: 'llm-pi-ai' },
+      { name: 'settings.models.provider-card', key: 'llm-deepseek-api-key' },
+      { name: 'settings.models.provider-card', key: 'custom-editable-adapter' },
+    ])
+    assert.equal(providerEntries().every(entry => typeof entry.component === 'function'), true)
+    assert.equal(slotRegistrations.some(entry => entry.options.name === 'settings.models.footer'), false)
+    assert.equal(providerEntries()[0].component({ configured: false, provider: { provider: 'relay' } }), null, 'unsaved drafts render no panel')
+    assert.equal(catalogFetches, 1)
+
+    form.publish({ status: 'ready', value: { embedInProviderCards: false }, writable: true, revision: 8 })
+    assert.equal(providerEntries().every(entry => entry.disposed), true, 'disabling integration disposes every embedded registrant')
+    assert.equal(settingsEntries[0].disposed, false, 'standalone settings page remains registered')
+    assert.equal(catalogFetches, 1, 'no provider catalog is fetched while integration is disabled')
+
+    const callsBeforeDisabledEmit = catalogFetches
+    form.publish({ status: 'ready', value: { embedInProviderCards: false, maxTokens: 32 }, writable: true, revision: 9 })
+    assert.equal(catalogFetches, callsBeforeDisabledEmit)
+    form.publish({ status: 'ready', value: { embedInProviderCards: true, maxTokens: 32 }, writable: true, revision: 10 })
+    await tick()
+    assert.equal(catalogFetches, 2, 're-enabling integration registers fresh scoped components and reloads the directory')
+    const activeProviderEntries = providerEntries().filter(entry => !entry.disposed)
+    assert.deepEqual(activeProviderEntries.map(entry => entry.options.key), ['llm-pi-ai', 'llm-deepseek-api-key', 'custom-editable-adapter'])
+    assert.equal(activeProviderEntries[0].component({ configured: false, provider: { provider: 'relay' } }), null)
   } finally {
     globalThis.fetch = originalFetch
+    for (const dispose of disposers.reverse()) dispose()
   }
-  assert.equal(localeRegistrations.length, 1)
-  assert.equal(localeRegistrations[0][0], 'dsh-model-rollcall')
-  assert.equal(localeRegistrations[0][1].zh, dictionaries.zh)
-  assert.equal(localeRegistrations[0][1].en, dictionaries.en)
-  assert.equal(PROVIDER_CARD_SLOT, 'settings.models.provider-card')
-  assert.deepEqual([...KNOWN_PROVIDER_NAMESPACES], ['llm-pi-ai', 'llm-deepseek-api-key'])
-  assert.deepEqual(slotRegistrations.map(entry => entry.options), [
-    { name: 'settings.models.provider-card', key: 'llm-pi-ai' },
-    { name: 'settings.models.provider-card', key: 'llm-deepseek-api-key' },
-    { name: 'settings.models.provider-card', key: 'custom-editable-adapter' },
-  ])
-  assert.equal(slotRegistrations.every(entry => typeof entry.component === 'function'), true)
-  assert.equal(slotRegistrations.some(entry => entry.options.name === 'settings.models.footer'), false)
-  assert.equal(slotRegistrations[0].component({ configured: false, provider: { provider: 'relay' } }), null, 'unsaved drafts do not render the panel')
-  for (const dispose of disposers.reverse()) dispose()
-  assert.equal(unregisterLocale, true)
+  assert.equal(localeDisposed, true)
+  assert.equal(form.listenerCount, 0)
   assert.equal(slotRegistrations.every(entry => entry.disposed), true)
+})
+
+test('provider-card mounting waits for a ready configuration and respects a saved standalone mode', () => {
+  for (const snapshot of [null, undefined, { status: 'loading', value: { embedInProviderCards: true }, writable: true }, { status: 'unavailable', value: undefined, writable: false }]) {
+    assert.equal(providerCardsEnabled(snapshot), false)
+  }
+  assert.equal(providerCardsEnabled({ status: 'ready', value: { embedInProviderCards: true }, writable: true }), true)
+  assert.equal(providerCardsEnabled({ status: 'ready', value: {}, writable: true }), true, 'missing legacy configuration keeps integration enabled')
+  assert.equal(providerCardsEnabled({ status: 'ready', value: { embedInProviderCards: false }, writable: true }), false)
+  assert.equal(providerCardsEnabled({ status: 'ready', value: { embedInProviderCards: false }, writable: false }), false)
+})
+
+test('client settings normalize persisted values without trusting malformed fields', () => {
+  assert.deepEqual(DEFAULT_PLUGIN_SETTINGS, { timeoutMs: 30000, retryDelayMs: 750, maxTokens: 16, concurrency: 3, embedInProviderCards: true })
+  assert.deepEqual(normalizeClientSettings(undefined), DEFAULT_PLUGIN_SETTINGS)
+  assert.deepEqual(normalizeClientSettings(null), DEFAULT_PLUGIN_SETTINGS)
+  assert.deepEqual(normalizeClientSettings('invalid'), DEFAULT_PLUGIN_SETTINGS)
+  assert.deepEqual(normalizeClientSettings({ timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false }), { timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false })
+  assert.deepEqual(normalizeClientSettings({ timeoutMs: 999, retryDelayMs: 60001, maxTokens: 1.5, concurrency: '4', embedInProviderCards: 'no' }), DEFAULT_PLUGIN_SETTINGS)
+  assert.deepEqual(normalizeClientSettings({ timeoutMs: 600000, retryDelayMs: 11, maxTokens: 0, concurrency: 17 }), { timeoutMs: 600000, retryDelayMs: 11, maxTokens: 16, concurrency: 3, embedInProviderCards: true })
+  assert.deepEqual(settingsDraftFrom(DEFAULT_PLUGIN_SETTINGS), { timeoutMs: '30000', retryDelayMs: '750', maxTokens: '16', concurrency: '3', embedInProviderCards: true })
+})
+
+test('settings drafts accept only integer ranges matching the Host Config schema', () => {
+  const base = settingsDraftFrom(DEFAULT_PLUGIN_SETTINGS)
+  assert.deepEqual(SETTING_LIMITS, {
+    timeoutMs: { min: 1000, max: 600000, fallback: 30000 },
+    retryDelayMs: { min: 0, max: 60000, fallback: 750 },
+    maxTokens: { min: 1, max: 4096, fallback: 16 },
+    concurrency: { min: 1, max: 16, fallback: 3 },
+  })
+  assert.deepEqual(validateSettingsDraft({ ...base, timeoutMs: ' 1000 ', retryDelayMs: '0', maxTokens: '4096', concurrency: '16', embedInProviderCards: false }), {
+    ok: true,
+    settings: { timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false },
+  })
+  assert.deepEqual(validateSettingsDraft({ ...base, timeoutMs: '600000' }), { ok: true, settings: { ...DEFAULT_PLUGIN_SETTINGS, timeoutMs: 600000 } })
+  for (const raw of ['', ' ', '999', '600001', '-1000', '30000.5', '1e4', 'abc', '30000ms']) {
+    const result = validateSettingsDraft({ ...base, timeoutMs: raw })
+    assert.equal(result.ok, false, `timeoutMs=${JSON.stringify(raw)}`)
+    assert.deepEqual(result.errors, { timeoutMs: true })
+  }
+  for (const raw of ['-1', '60001', '1.5', 'x']) assert.deepEqual(validateSettingsDraft({ ...base, retryDelayMs: raw }).errors, { retryDelayMs: true })
+  for (const raw of ['0', '4097', '-3', '16.2']) assert.deepEqual(validateSettingsDraft({ ...base, maxTokens: raw }).errors, { maxTokens: true })
+  for (const raw of ['0', '17', '3.5', 'many']) assert.deepEqual(validateSettingsDraft({ ...base, concurrency: raw }).errors, { concurrency: true })
+  const multiple = validateSettingsDraft({ ...base, timeoutMs: '0', maxTokens: '', concurrency: '17' })
+  assert.equal(multiple.ok, false)
+  assert.deepEqual(Object.keys(multiple.errors).sort(), ['concurrency', 'maxTokens', 'timeoutMs'])
+  assert.equal('settings' in multiple, false, 'an invalid draft never supplies a candidate to write')
+})
+
+test('settings operations are minimal, atomic, and preserve untouched plugin keys', () => {
+  const changed = { timeoutMs: 45000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false }
+  assert.deepEqual(settingsOperations(DEFAULT_PLUGIN_SETTINGS, changed), [
+    { op: 'set', path: ['embedInProviderCards'], value: false },
+    { op: 'set', path: ['timeoutMs'], value: 45000 },
+    { op: 'set', path: ['retryDelayMs'], value: 0 },
+    { op: 'set', path: ['maxTokens'], value: 4096 },
+    { op: 'set', path: ['concurrency'], value: 16 },
+  ])
+  assert.deepEqual(settingsOperations(changed, changed), [])
+  assert.deepEqual(settingsOperations(DEFAULT_PLUGIN_SETTINGS, { ...DEFAULT_PLUGIN_SETTINGS, maxTokens: 32 }), [{ op: 'set', path: ['maxTokens'], value: 32 }])
+})
+
+test('settings writes submit one revision-fenced mutation and distinguish accepted, unchanged, rejected, and failed results', async () => {
+  const changed = { ...DEFAULT_PLUGIN_SETTINGS, embedInProviderCards: false, maxTokens: 32 }
+  const unchangedForm = readySettingsForm({})
+  assert.deepEqual(await writePluginSettings(unchangedForm.form, unchangedForm.form.getSnapshot(), DEFAULT_PLUGIN_SETTINGS, DEFAULT_PLUGIN_SETTINGS), { kind: 'unchanged' })
+  assert.equal(unchangedForm.mutations.length, 0)
+
+  const successful = readySettingsForm({ ...DEFAULT_PLUGIN_SETTINGS })
+  assert.deepEqual(await writePluginSettings(successful.form, successful.form.getSnapshot(), DEFAULT_PLUGIN_SETTINGS, changed), { kind: 'accepted' })
+  assert.equal(successful.mutations.length, 1)
+  assert.equal(successful.mutations[0].revision, 7)
+  assert.deepEqual(successful.mutations[0].ops, [
+    { op: 'set', path: ['embedInProviderCards'], value: false },
+    { op: 'set', path: ['maxTokens'], value: 32 },
+  ])
+  assert.equal(successful.form.getSnapshot().revision, 8)
+  assert.deepEqual(successful.form.getSnapshot().value, changed)
+
+  const noRevision = readySettingsForm({}, { revision: undefined })
+  assert.equal((await writePluginSettings(noRevision.form, noRevision.form.getSnapshot(), DEFAULT_PLUGIN_SETTINGS, changed)).kind, 'accepted')
+  assert.equal(noRevision.mutations[0].revision, undefined)
+
+  const refused = readySettingsForm({ ...DEFAULT_PLUGIN_SETTINGS, maxTokens: 48 }, { mutate: async () => false })
+  const rejected = await writePluginSettings(refused.form, refused.form.getSnapshot(), DEFAULT_PLUGIN_SETTINGS, changed)
+  assert.equal(rejected.kind, 'rejected')
+  assert.equal(rejected.snapshot.value.maxTokens, 48, 'a refusal returns DSH\'s latest accepted values for draft recovery')
+  assert.equal(refused.mutations.length, 1)
+
+  const broken = readySettingsForm({ ...DEFAULT_PLUGIN_SETTINGS }, { mutate: async () => { throw new Error('  save\u0000 conflict  ') } })
+  assert.deepEqual(await writePluginSettings(broken.form, broken.form.getSnapshot(), DEFAULT_PLUGIN_SETTINGS, changed), { kind: 'failed', detail: 'save conflict' })
+})
+
+test('settings page and standalone workbench are wired through official client surfaces without host-dom sniffing', () => {
+  const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
+  assert.match(source, /export const inject = \['slots', 'locale', 'configForms'\] as const/)
+  assert.match(source, /ctx\.slots\.inject\(SETTINGS_SECTION_SLOT, \(\) => ctx\.slots\.register\(\{/)
+  assert.match(source, /id: SETTINGS_SECTION_ID/)
+  assert.match(source, /label: \(\) => t\('settingsNav'\)/)
+  assert.match(source, /writePluginSettings\(form, snapshot, saved, candidate\)/)
+  assert.match(source, /form\.mutate\(operations, snapshot\.revision\)/)
+  for (const field of ['timeoutMs', 'retryDelayMs', 'maxTokens', 'concurrency']) assert.ok(source.includes(`key: '${field}'`) || source.includes(`'${field}'`), field)
+  for (const marker of ['dmr-setting-embed', 'settingsModeLegend', 'settingsParamsLegend', 'settingsSave', 'settingsReset', 'aria-invalid', 'dmr-setting-error-', 'StandaloneWorkbench', 'dmr-standalone-provider', 'targetProviderId: selectedProviderId']) {
+    assert.ok(source.includes(marker), marker)
+  }
+  for (const key of ['settingsNav', 'settingsTitle', 'embedLabel', 'embedHint', 'embedOnNote', 'embedOffNote', 'timeoutLabel', 'retryDelayLabel', 'maxTokensLabel', 'concurrencyLabel', 'settingsSaved', 'settingsRejected', 'settingsReadOnly', 'settingsUnavailable', 'settingsInvalid', 'standaloneHeading', 'standaloneHint', 'standaloneProvider', 'standaloneEmpty']) {
+    assert.equal(typeof dictionaries.zh[key], 'string', key)
+    assert.equal(typeof dictionaries.en[key], 'string', key)
+  }
+  assert.match(dictionaries.zh.embedHint, /关闭并保存后隐藏内嵌入口/)
+  assert.match(dictionaries.en.embedHint, /Turn it off and save to hide the embedded entry/)
+  assert.match(dictionaries.zh.settingsRejected, /DSH 拒绝了设置更改/)
+  assert.match(dictionaries.en.settingsRejected, /DSH rejected the settings change/)
+  for (const denied of ['rowCardOpen', 'closest(', 'parentElement', 'MutationObserver', 'querySelector(', 'getElementsByClassName', 'document.body']) {
+    assert.equal(source.includes(denied), false, `embedded visibility must not probe or patch host DOM (${denied})`)
+  }
+  for (const rule of ['.dmr-settingsGrid {', '.dmr-settingLabel', '.dmr-fieldset', '.dmr-fieldError', '.dmr-standaloneSelect:focus-visible', '.dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }']) {
+    assert.ok(stylesheet.includes(rule), rule)
+  }
 })
 
 test('provider cards map only configured directory rows to their own provider id', () => {
