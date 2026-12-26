@@ -40,6 +40,7 @@ const client = await build({
   platform: 'browser',
   target: 'es2022',
   external: ['react'],
+  loader: { '.css': 'text' },
   charset: 'utf8',
   legalComments: 'none',
   logLevel: 'info',
