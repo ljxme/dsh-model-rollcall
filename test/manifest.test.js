@@ -10,7 +10,7 @@ const manifest = JSON.parse(read('package.json'))
 
 test('manifest declares a public npm-publishable DSH bundle with locked build tooling and official schema runtime', () => {
   assert.equal(manifest.name, 'dsh-model-rollcall')
-  assert.equal(manifest.version, '0.3.0')
+  assert.equal(manifest.version, '0.3.1')
   assert.equal(Object.hasOwn(manifest, 'private'), false, 'private: true would block npm publish')
   assert.equal(manifest.license, 'MIT')
   assert.equal(manifest.type, 'module')
