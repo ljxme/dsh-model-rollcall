@@ -1,7 +1,7 @@
 import * as React from 'react'
 import PANEL_STYLES from './styles.css'
 
-const { useCallback, useEffect, useRef, useState } = React
+const { useCallback, useEffect, useId, useRef, useState } = React
 const h = React.createElement
 
 const NS = 'dsh-model-rollcall'
@@ -290,6 +290,7 @@ const ZH = {
   scopeNote: '只处理当前提供商中模型列表可在 DSH 设置中编辑、已保存且当前可路由的模型；检测本身只读；只有点击“保存到提供商”才会更新该提供商的模型列表，不会改动其他设置。',
   refresh: '重新载入',
   refreshHint: '重新读取 DSH 当前已保存的模型列表，不会恢复已移除的模型。',
+  modelToolbarHint: '“重新载入”只读取 DSH 已保存列表；“刷新模型”获取提供商完整目录。两者都不会修改已保存设置。',
   refreshModels: '刷新模型',
   refreshingModels: '正在刷新…',
   refreshModelsHint: '从提供商重新获取完整模型目录；不会修改已保存设置。',
@@ -306,7 +307,7 @@ const ZH = {
   providerLoadError: '模型目录读取失败：{message}',
   providerEmpty: '这个提供商没有列出可检测的模型。',
   filterPlaceholder: '筛选模型…',
-  filterAria: '按模型 ID 或名称筛选',
+  filterAria: '按模型 ID、名称或描述筛选',
   selectAll: '全选',
   clearAll: '清空',
   selectedCount: '{selected} / {total} 已选择',
@@ -418,6 +419,7 @@ const EN = {
   scopeNote: 'Only this provider\'s saved, currently routable models whose list is editable in DSH settings are handled here. Checks are read-only. Only Save to provider updates this provider\'s model list; other settings are left unchanged.',
   refresh: 'Reload',
   refreshHint: 'Reload the model list currently saved in DSH; this does not restore removed models.',
+  modelToolbarHint: 'Reload reads the model list saved in DSH; Refresh models fetches the provider\'s complete catalog. Neither changes saved settings.',
   refreshModels: 'Refresh models',
   refreshingModels: 'Refreshing…',
   refreshModelsHint: 'Fetch the provider\'s complete model catalog through DSH without changing saved settings.',
@@ -434,7 +436,7 @@ const EN = {
   providerLoadError: 'Could not read this model catalog: {message}',
   providerEmpty: 'This provider lists no models to check.',
   filterPlaceholder: 'Filter models…',
-  filterAria: 'Filter models by ID or name',
+  filterAria: 'Filter models by ID, name, or description',
   selectAll: 'Select all',
   clearAll: 'Clear',
   selectedCount: '{selected} / {total} selected',
@@ -900,6 +902,9 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   const saveRunRef = useRef<number>(0)
   const batchRef = useRef<BatchHandle | null>(null)
   const refreshControllerRef = useRef<AbortController | null>(null)
+  const reloadButtonRef = useRef<HTMLButtonElement | null>(null)
+  const startButtonRef = useRef<HTMLButtonElement | null>(null)
+  const focusAfterCancelRef = useRef<boolean>(false)
 
   useEffect(() => ctx.locale.subscribe(() => { bumpLocale(value => value + 1) }), [ctx])
 
@@ -950,6 +955,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   useEffect(() => () => {
     runTokenRef.current += 1
     saveRunRef.current += 1
+    focusAfterCancelRef.current = false
     refreshControllerRef.current?.abort()
     refreshControllerRef.current = null
     batchRef.current?.cancel()
@@ -968,6 +974,15 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   const refreshing = refreshState.status === 'refreshing'
   const busy = checking || saving || refreshing
   const loading = catalogState.status === 'loading'
+  const hasNonChatModels = models.some(model => model.nonChat)
+
+  useEffect(() => {
+    if (checking || !focusAfterCancelRef.current) return
+    focusAfterCancelRef.current = false
+    const primary = startButtonRef.current
+    const target = primary !== null && !primary.disabled ? primary : reloadButtonRef.current
+    target?.focus()
+  }, [checking])
 
   const toggleModel = useCallback((id: string) => {
     if (busy) return
@@ -994,6 +1009,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
 
   const startBatch = useCallback(() => {
     if (busy || provider === null || selectedTargets.length === 0) return
+    focusAfterCancelRef.current = false
     const token = runTokenRef.current + 1
     runTokenRef.current = token
     const targets = selectedTargets.map(model => ({ id: model.id }))
@@ -1145,10 +1161,14 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   }, [busy, loading, provider, t])
 
   const cancelBatch = useCallback(() => {
-    batchRef.current?.cancel()
+    if (batchRef.current === null) return
+    focusAfterCancelRef.current = true
+    batchRef.current.cancel()
   }, [])
 
-  const titleId = 'dmr-title'
+  const rawTitleId = useId()
+  const titleId = `dmr-title-${rawTitleId.replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const toolbarHintId = `${titleId}-actions-hint`
   const noticeText = notice?.kind === 'stopped' ? t('stoppedNotice', { reason: reasonForCode(notice, t) }) : ''
   const providerUnavailable = catalogState.status === 'ready' && provider === null
   const canSave = canSaveModels(provider !== null, busy, loading, selectedTargets.length)
@@ -1173,9 +1193,10 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
           h('p', { className: 'dmr-intro' }, t('intro')),
         ),
         h('button', {
+          ref: reloadButtonRef,
           type: 'button',
           className: 'dmr-btn',
-          title: t('refreshHint'),
+          'aria-describedby': toolbarHintId,
           disabled: loading || busy,
           onClick: () => { setLoadTick(value => value + 1) },
         }, t('refresh')),
@@ -1203,7 +1224,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                 h('button', {
                   type: 'button',
                   className: 'dmr-btn dmr-btn--small',
-                  title: t('refreshModelsHint'),
+                  'aria-describedby': toolbarHintId,
                   disabled: busy || loading,
                   onClick: refreshModels,
                 }, refreshing ? t('refreshingModels') : t('refreshModels')),
@@ -1211,6 +1232,8 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                 h('button', { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: busy, onClick: clearAll }, t('clearAll')),
                 h('span', { className: 'dmr-count' }, t('selectedCount', { selected: selectedCount, total: models.length })),
               ),
+              h('p', { id: toolbarHintId, className: 'dmr-help' }, t('modelToolbarHint')),
+              hasNonChatModels ? h('p', { className: 'dmr-help' }, t('nonChatHint')) : null,
               refreshMessageText.length > 0 ? h('p', {
                 className: `dmr-message ${refreshState.status === 'error' ? 'dmr-message--error' : 'dmr-message--success'}`,
                 role: refreshState.status === 'error' ? 'alert' : 'status',
@@ -1224,9 +1247,9 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                     const tested = results.get(model.id)
                     const outcome: ProbeResult | null = phase === 'idle' ? null : tested ?? { status: 'unselected' }
                     const detail = outcome === null ? '' : describeResult(outcome, t)
-                    const tooltip = outcome?.detail ? `${outcome.code ?? ''}: ${outcome.detail}`.trim() : outcome?.code
+                    const diagnostic = outcome !== null && outcome.status !== 'available' && typeof outcome.code === 'string' && outcome.code.length > 0 && !detail.includes(outcome.code) ? outcome.code : ''
                     return h('li', { key: model.id, className: 'dmr-modelRow' },
-                      h('label', { className: 'dmr-modelLabel', title: model.description ?? model.name },
+                      h('label', { className: 'dmr-modelLabel' },
                         h('input', {
                           className: 'dmr-check',
                           type: 'checkbox',
@@ -1238,9 +1261,10 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                           h('span', { className: 'dmr-modelIdentity' },
                             h('span', { className: 'dmr-modelId' }, model.id),
                             model.name !== model.id ? h('span', { className: 'dmr-modelName' }, model.name) : null,
-                            model.nonChat ? h('span', { className: 'dmr-tag', title: t('nonChatHint') }, t('nonChatBadge')) : null,
+                            model.nonChat ? h('span', { className: 'dmr-tag' }, t('nonChatBadge')) : null,
                           ),
-                          detail.length > 0 ? h('span', { className: 'dmr-resultDetail', title: tooltip }, detail) : null,
+                          model.description ? h('span', { className: 'dmr-modelDescription' }, model.description) : null,
+                          detail.length > 0 || diagnostic.length > 0 ? h('span', { className: 'dmr-resultDetail' }, detail, diagnostic.length > 0 ? h('span', { className: 'dmr-resultCode' }, `${detail.length > 0 ? ' · ' : ''}${diagnostic}`) : null) : null,
                         ),
                       ),
                       outcome === null ? null : h('span', { className: 'dmr-rowStatus' }, h(StatusBadge, { status: outcome.status, t })),
@@ -1250,6 +1274,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
               noticeText.length > 0 ? h('p', { className: 'dmr-notice', role: 'alert' }, noticeText) : null,
               h('div', { className: 'dmr-actions' },
                 h('button', {
+                  ref: startButtonRef,
                   type: 'button',
                   className: 'dmr-btn dmr-btn--primary',
                   disabled: busy || loading || selectedTargets.length === 0,
