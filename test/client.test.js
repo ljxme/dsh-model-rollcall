@@ -24,7 +24,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, retainedSelection, providerCardTarget, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, writePluginSettings, providerCardsEnabled, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ID, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, retainedSelection, providerCardTarget, embeddedPanelView, normalizeClientSettings, settingsDraftFrom, validateSettingsDraft, settingsOperations, writePluginSettings, providerCardsEnabled, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, PROVIDER_CARD_SLOT, SETTINGS_SECTION_SLOT, SETTINGS_SECTION_ID, SETTING_LIMITS, DEFAULT_PLUGIN_SETTINGS, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -217,14 +217,47 @@ test('provider-card mounting waits for a ready configuration and respects a save
 })
 
 test('client settings normalize persisted values without trusting malformed fields', () => {
-  assert.deepEqual(DEFAULT_PLUGIN_SETTINGS, { timeoutMs: 30000, retryDelayMs: 750, maxTokens: 16, concurrency: 3, embedInProviderCards: true })
+  assert.deepEqual(DEFAULT_PLUGIN_SETTINGS, { timeoutMs: 30000, retryDelayMs: 750, maxTokens: 16, concurrency: 3, embedInProviderCards: true, collapseInProviderCards: true })
   assert.deepEqual(normalizeClientSettings(undefined), DEFAULT_PLUGIN_SETTINGS)
   assert.deepEqual(normalizeClientSettings(null), DEFAULT_PLUGIN_SETTINGS)
   assert.deepEqual(normalizeClientSettings('invalid'), DEFAULT_PLUGIN_SETTINGS)
-  assert.deepEqual(normalizeClientSettings({ timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false }), { timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false })
-  assert.deepEqual(normalizeClientSettings({ timeoutMs: 999, retryDelayMs: 60001, maxTokens: 1.5, concurrency: '4', embedInProviderCards: 'no' }), DEFAULT_PLUGIN_SETTINGS)
-  assert.deepEqual(normalizeClientSettings({ timeoutMs: 600000, retryDelayMs: 11, maxTokens: 0, concurrency: 17 }), { timeoutMs: 600000, retryDelayMs: 11, maxTokens: 16, concurrency: 3, embedInProviderCards: true })
-  assert.deepEqual(settingsDraftFrom(DEFAULT_PLUGIN_SETTINGS), { timeoutMs: '30000', retryDelayMs: '750', maxTokens: '16', concurrency: '3', embedInProviderCards: true })
+  assert.deepEqual(normalizeClientSettings({ timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false, collapseInProviderCards: false }), { timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false, collapseInProviderCards: false })
+  assert.deepEqual(normalizeClientSettings({ timeoutMs: 999, retryDelayMs: 60001, maxTokens: 1.5, concurrency: '4', embedInProviderCards: 'no', collapseInProviderCards: 'no' }), DEFAULT_PLUGIN_SETTINGS)
+  assert.deepEqual(normalizeClientSettings({ timeoutMs: 600000, retryDelayMs: 11, maxTokens: 0, concurrency: 17 }), { timeoutMs: 600000, retryDelayMs: 11, maxTokens: 16, concurrency: 3, embedInProviderCards: true, collapseInProviderCards: true })
+  assert.deepEqual(normalizeClientSettings({ embedInProviderCards: true, collapseInProviderCards: false }), { ...DEFAULT_PLUGIN_SETTINGS, collapseInProviderCards: false }, 'a legacy configuration without the collapse key stays collapsed by default')
+  assert.deepEqual(settingsDraftFrom(DEFAULT_PLUGIN_SETTINGS), { timeoutMs: '30000', retryDelayMs: '750', maxTokens: '16', concurrency: '3', embedInProviderCards: true, collapseInProviderCards: true })
+})
+
+test('embedded panels start collapsed by default and mount the full panel only when expanded or opted out', () => {
+  for (const value of [undefined, null, {}, { embedInProviderCards: true }, { collapseInProviderCards: 'no' }, { collapseInProviderCards: 0 }]) {
+    assert.deepEqual(embeddedPanelView(value, false), { collapsible: true, expanded: false, mountPanel: false }, JSON.stringify(value))
+  }
+  assert.deepEqual(embeddedPanelView({}, true), { collapsible: true, expanded: true, mountPanel: true }, 'expanding mounts the panel')
+  assert.deepEqual(embeddedPanelView({ collapseInProviderCards: true }, false), { collapsible: true, expanded: false, mountPanel: false })
+  assert.deepEqual(embeddedPanelView({ collapseInProviderCards: false }, false), { collapsible: false, expanded: true, mountPanel: true }, 'opting out restores the always-expanded panel without the bar')
+  assert.deepEqual(embeddedPanelView({ embedInProviderCards: false, collapseInProviderCards: true }, false), { collapsible: true, expanded: false, mountPanel: false })
+
+  const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
+  const panel = source.slice(source.indexOf('function EmbeddedProviderPanel'), source.indexOf('export const inject'))
+  assert.match(panel, /form\.subscribe\(\(\) => \{ bumpSettings\(value => value \+ 1\) \}\)/, 'the embedded card follows saved settings without remounting its slot registration')
+  assert.match(panel, /if \(!view\.collapsible\) return h\(RollcallPanel, \{ ctx, t, targetProviderId: providerId \}\)/)
+  assert.match(panel, /'aria-expanded': view\.expanded/)
+  assert.match(panel, /'aria-label': t\('embedToggleAria', \{ action: view\.expanded \? t\('collapsePanel'\) : t\('expandPanel'\) \}\)/, 'each card toggle has a distinct action label')
+  assert.match(panel, /h\(PanelStyle, null\)/, 'the collapsed bar carries its own styles before any full panel exists')
+  assert.match(panel, /h\('section', \{ className: 'dmr-embedBar', 'aria-label': t\('title'\) \}/)
+  assert.match(panel, /view\.mountPanel \? h\(RollcallPanel, \{ ctx, t, targetProviderId: providerId \}\) : null/, 'the collapsed branch creates no RollcallPanel element, so no catalog effect or probe state exists')
+  assert.equal((panel.match(/h\(RollcallPanel,/g) ?? []).length, 2, 'RollcallPanel is only rendered expanded or when collapsing is opted out')
+  assert.match(panel, /if \(view\.collapsible\) setExpanded\(false\)/, 'saved collapse settings reset the card to its default state')
+  for (const rule of ['.dmr-embedBar {', '.dmr-embedTitle {', '.dmr-embedHint {']) {
+    assert.ok(stylesheet.includes(rule), rule)
+  }
+  assert.equal(dictionaries.zh.embedToggleAria, '{action}模型点名')
+  assert.equal(dictionaries.en.embedToggleAria, '{action} Model Rollcall')
+  assert.match(dictionaries.zh.collapseHint, /展开后才读取模型目录/)
+  assert.match(dictionaries.en.collapseHint, /expanding it loads the model catalog/)
+  assert.match(dictionaries.zh.collapseWarning, /中止进行中的检测并清除未保存结果/)
+  assert.match(dictionaries.en.collapseWarning, /cancels any check in progress and discards unsaved results/)
 })
 
 test('settings drafts accept only integer ranges matching the Host Config schema', () => {
@@ -235,10 +268,11 @@ test('settings drafts accept only integer ranges matching the Host Config schema
     maxTokens: { min: 1, max: 4096, fallback: 16 },
     concurrency: { min: 1, max: 16, fallback: 3 },
   })
-  assert.deepEqual(validateSettingsDraft({ ...base, timeoutMs: ' 1000 ', retryDelayMs: '0', maxTokens: '4096', concurrency: '16', embedInProviderCards: false }), {
+  assert.deepEqual(validateSettingsDraft({ ...base, timeoutMs: ' 1000 ', retryDelayMs: '0', maxTokens: '4096', concurrency: '16', embedInProviderCards: false, collapseInProviderCards: false }), {
     ok: true,
-    settings: { timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false },
+    settings: { timeoutMs: 1000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false, collapseInProviderCards: false },
   })
+  assert.deepEqual(validateSettingsDraft({ ...base, collapseInProviderCards: 'no' }).settings.collapseInProviderCards, false, 'only a real boolean true keeps collapse enabled')
   assert.deepEqual(validateSettingsDraft({ ...base, timeoutMs: '600000' }), { ok: true, settings: { ...DEFAULT_PLUGIN_SETTINGS, timeoutMs: 600000 } })
   for (const raw of ['', ' ', '999', '600001', '-1000', '30000.5', '1e4', 'abc', '30000ms']) {
     const result = validateSettingsDraft({ ...base, timeoutMs: raw })
@@ -255,20 +289,23 @@ test('settings drafts accept only integer ranges matching the Host Config schema
 })
 
 test('settings operations are minimal, atomic, and preserve untouched plugin keys', () => {
-  const changed = { timeoutMs: 45000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false }
+  const changed = { timeoutMs: 45000, retryDelayMs: 0, maxTokens: 4096, concurrency: 16, embedInProviderCards: false, collapseInProviderCards: false }
   assert.deepEqual(settingsOperations(DEFAULT_PLUGIN_SETTINGS, changed), [
     { op: 'set', path: ['embedInProviderCards'], value: false },
+    { op: 'set', path: ['collapseInProviderCards'], value: false },
     { op: 'set', path: ['timeoutMs'], value: 45000 },
     { op: 'set', path: ['retryDelayMs'], value: 0 },
     { op: 'set', path: ['maxTokens'], value: 4096 },
     { op: 'set', path: ['concurrency'], value: 16 },
   ])
   assert.deepEqual(settingsOperations(changed, changed), [])
+  const collapseOnly = { ...DEFAULT_PLUGIN_SETTINGS, collapseInProviderCards: false }
+  assert.deepEqual(settingsOperations(DEFAULT_PLUGIN_SETTINGS, collapseOnly), [{ op: 'set', path: ['collapseInProviderCards'], value: false }], 'toggling only collapse writes only that field')
   assert.deepEqual(settingsOperations(DEFAULT_PLUGIN_SETTINGS, { ...DEFAULT_PLUGIN_SETTINGS, maxTokens: 32 }), [{ op: 'set', path: ['maxTokens'], value: 32 }])
 })
 
 test('settings writes submit one revision-fenced mutation and distinguish accepted, unchanged, rejected, and failed results', async () => {
-  const changed = { ...DEFAULT_PLUGIN_SETTINGS, embedInProviderCards: false, maxTokens: 32 }
+  const changed = { ...DEFAULT_PLUGIN_SETTINGS, embedInProviderCards: false, collapseInProviderCards: false, maxTokens: 32 }
   const unchangedForm = readySettingsForm({})
   assert.deepEqual(await writePluginSettings(unchangedForm.form, unchangedForm.form.getSnapshot(), DEFAULT_PLUGIN_SETTINGS, DEFAULT_PLUGIN_SETTINGS), { kind: 'unchanged' })
   assert.equal(unchangedForm.mutations.length, 0)
@@ -279,6 +316,7 @@ test('settings writes submit one revision-fenced mutation and distinguish accept
   assert.equal(successful.mutations[0].revision, 7)
   assert.deepEqual(successful.mutations[0].ops, [
     { op: 'set', path: ['embedInProviderCards'], value: false },
+    { op: 'set', path: ['collapseInProviderCards'], value: false },
     { op: 'set', path: ['maxTokens'], value: 32 },
   ])
   assert.equal(successful.form.getSnapshot().revision, 8)
@@ -308,10 +346,10 @@ test('settings page and standalone workbench are wired through official client s
   assert.match(source, /writePluginSettings\(form, snapshot, saved, candidate\)/)
   assert.match(source, /form\.mutate\(operations, snapshot\.revision\)/)
   for (const field of ['timeoutMs', 'retryDelayMs', 'maxTokens', 'concurrency']) assert.ok(source.includes(`key: '${field}'`) || source.includes(`'${field}'`), field)
-  for (const marker of ['dmr-setting-embed', 'settingsModeLegend', 'settingsParamsLegend', 'settingsSave', 'settingsReset', 'aria-invalid', 'dmr-setting-error-', 'StandaloneWorkbench', 'dmr-standalone-provider', 'targetProviderId: selectedProviderId']) {
+  for (const marker of ['dmr-setting-embed', 'dmr-setting-collapse', 'dmr-setting-collapse-hint', 'settingsModeLegend', 'settingsParamsLegend', 'settingsSave', 'settingsReset', 'aria-invalid', 'dmr-setting-error-', 'StandaloneWorkbench', 'dmr-standalone-provider', 'targetProviderId: selectedProviderId']) {
     assert.ok(source.includes(marker), marker)
   }
-  for (const key of ['settingsNav', 'settingsTitle', 'embedLabel', 'embedHint', 'embedOnNote', 'embedOffNote', 'timeoutLabel', 'retryDelayLabel', 'maxTokensLabel', 'concurrencyLabel', 'settingsSaved', 'settingsRejected', 'settingsReadOnly', 'settingsUnavailable', 'settingsInvalid', 'standaloneHeading', 'standaloneHint', 'standaloneProvider', 'standaloneEmpty']) {
+  for (const key of ['settingsNav', 'settingsTitle', 'embedLabel', 'embedHint', 'embedOnNote', 'embedOffNote', 'collapseLabel', 'collapseHint', 'expandPanel', 'collapsePanel', 'collapseWarning', 'collapseExpandHint', 'embedToggleAria', 'timeoutLabel', 'retryDelayLabel', 'maxTokensLabel', 'concurrencyLabel', 'settingsSaved', 'settingsRejected', 'settingsReadOnly', 'settingsUnavailable', 'settingsInvalid', 'standaloneHeading', 'standaloneHint', 'standaloneProvider', 'standaloneEmpty']) {
     assert.equal(typeof dictionaries.zh[key], 'string', key)
     assert.equal(typeof dictionaries.en[key], 'string', key)
   }

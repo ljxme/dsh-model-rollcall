@@ -5,6 +5,7 @@ export const DEFAULT_RETRY_DELAY_MS = 750
 export const DEFAULT_MAX_TOKENS = 16
 export const DEFAULT_CONCURRENCY = 3
 export const DEFAULT_EMBED_IN_PROVIDER_CARDS = true
+export const DEFAULT_COLLAPSE_IN_PROVIDER_CARDS = true
 
 /** Current plain values consumed by one request or exposed as defaults. */
 export interface ConfigValues {
@@ -13,6 +14,8 @@ export interface ConfigValues {
   readonly maxTokens: number
   readonly concurrency: number
   readonly embedInProviderCards: boolean
+  /** Whether embedded provider-card panels start collapsed behind a one-line entry. */
+  readonly collapseInProviderCards: boolean
 }
 
 /** Stable live reference supplied by DSH for a volatile config field. */
@@ -32,6 +35,8 @@ export interface Config {
   readonly concurrency: VolatileConfigValue<number>
   /** Whether the rollcall surface is integrated into provider cards instead of only the standalone page. */
   readonly embedInProviderCards: VolatileConfigValue<boolean>
+  /** Whether embedded provider-card panels start collapsed behind a one-line entry. */
+  readonly collapseInProviderCards: VolatileConfigValue<boolean>
 }
 
 /** Live DSH configuration or detached plain values used by direct callers and tests. */
@@ -52,6 +57,7 @@ export function readConfig(source: ConfigSource = DEFAULT_CONFIG): ConfigValues 
     maxTokens: unwrap(source.maxTokens),
     concurrency: unwrap(source.concurrency),
     embedInProviderCards: unwrap(source.embedInProviderCards),
+    collapseInProviderCards: unwrap(source.collapseInProviderCards),
   }
 }
 
@@ -61,6 +67,7 @@ export const Config = z.object({
   maxTokens: z.number().step(1).min(1).max(4_096).default(DEFAULT_MAX_TOKENS).volatile(),
   concurrency: z.number().step(1).min(1).max(16).default(DEFAULT_CONCURRENCY).volatile(),
   embedInProviderCards: z.boolean().default(DEFAULT_EMBED_IN_PROVIDER_CARDS).volatile(),
+  collapseInProviderCards: z.boolean().default(DEFAULT_COLLAPSE_IN_PROVIDER_CARDS).volatile(),
 })
 
 export const DEFAULT_CONFIG: Readonly<ConfigValues> = Object.freeze({
@@ -69,4 +76,5 @@ export const DEFAULT_CONFIG: Readonly<ConfigValues> = Object.freeze({
   maxTokens: DEFAULT_MAX_TOKENS,
   concurrency: DEFAULT_CONCURRENCY,
   embedInProviderCards: DEFAULT_EMBED_IN_PROVIDER_CARDS,
+  collapseInProviderCards: DEFAULT_COLLAPSE_IN_PROVIDER_CARDS,
 })
