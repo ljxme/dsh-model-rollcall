@@ -173,6 +173,25 @@ test('save reports revision conflicts and sanitizes settings rejections', async 
   assert.equal(rejected.message.includes('abcdefghijklmnop'), false)
 })
 
+test('editable discovery reads the provider directory and settings once across editable, managed, and malformed entries', () => {
+  const directory = [
+    { provider: 'relay', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'relay'] },
+    { provider: 'other', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'other'] },
+    { provider: 'workbuddy', settingsNs: 'include:workbuddy', settingsPath: [] },
+    { provider: 'broken', settingsNs: 'missing', settingsPath: [] },
+    { provider: 'malformed', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 42] },
+    null,
+  ]
+  const descriptors = [
+    { ns: 'llm-pi-ai', revision: 2, value: { providers: { relay: { models: [] }, other: { models: [{ id: 'm' }] } } } },
+    { ns: 'include:workbuddy', revision: 1, value: { regions: { cn: { enabledModelIds: ['m'] } } } },
+  ]
+  const settings = fakeSettings(descriptors)
+  const llm = fakeLlm([], directory, {})
+  assert.deepEqual([...editableProviderIds(llm, settings)], ['relay', 'other'])
+  assert.equal(settings.calls.describe.length, 1)
+})
+
 test('validateSaveRequest accepts only bounded provider and model id arrays', () => {
   assert.deepEqual(validateSaveRequest({ provider: ' relay ', models: [' alpha ', 'beta', 'alpha'] }), { ok: true, provider: 'relay', models: ['alpha', 'beta'] })
   for (const body of [null, [], 'x', {}, { provider: 'p' }, { provider: 'p', models: 'm' }, { provider: '', models: ['m'] }, { provider: 'p', models: [1] }, { provider: 'p', models: [''] }, { provider: 'p', models: ['\t'] }, { provider: 'p', models: ['m'.repeat(257)] }, { provider: 'p', models: ['m\n'] }, { provider: 'p', models: Array.from({ length: 513 }, (_, i) => `m${i}`) }]) {

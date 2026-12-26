@@ -94,11 +94,25 @@ async function withServer(handler, run) {
   }
 }
 
+function demoDirectory() {
+  return [{ provider: 'demo', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'demo'] }]
+}
+
+function editableDemoSettings() {
+  return {
+    describe(options) {
+      assert.deepEqual(options, { redactSecrets: true })
+      return [{ ns: 'llm-pi-ai', revision: 1, value: { providers: { demo: { models: ['good', 'bad', 'limited'].map(id => ({ id })) } } } }]
+    },
+  }
+}
+
 function fakeLlm() {
   const calls = []
   return {
     calls,
     listProviders: () => [{ id: 'demo', name: 'Demo' }],
+    listConfigurableProviders: () => demoDirectory(),
     async listModels(id) {
       if (id !== 'demo') throw new Error('unknown provider')
       return [{ id: 'good', name: 'Good' }, { id: 'bad', name: 'Bad' }, { id: 'limited', name: 'Limited' }]
@@ -122,7 +136,7 @@ async function postJson(url, body, headers = {}) {
 }
 
 test('catalog route returns a non-cacheable, sanitized model catalog for GET only', async () => {
-  const routes = createRouteHandlers({ llm: fakeLlm() })
+  const routes = createRouteHandlers({ llm: fakeLlm(), settings: () => editableDemoSettings() })
   await withServer(routes.catalog, async (origin) => {
     const response = await fetch(`${origin}/catalog`)
     assert.equal(response.status, 200)
@@ -139,9 +153,70 @@ test('catalog route returns a non-cacheable, sanitized model catalog for GET onl
   })
 })
 
+test('catalog and probe stay within providers whose model list is editable in DSH settings', async () => {
+  const listed = []
+  const streams = []
+  const llm = {
+    listProviders: () => [
+      { id: 'editable', name: 'Editable' },
+      { id: 'workbuddy', name: 'WorkBuddy' },
+      { id: 'account', name: 'DeepSeek Account' },
+    ],
+    async listModels(id) {
+      listed.push(id)
+      return [{ id: `${id}-model`, name: 'Model' }]
+    },
+    listConfigurableProviders: () => [
+      { provider: 'editable', settingsNs: 'include:llm-pi-ai', settingsPath: ['providers', 'editable'] },
+      { provider: 'workbuddy', settingsNs: 'include:dsh-connect-workbuddy', settingsPath: [] },
+      { provider: 'account', settingsNs: 'include:llm-deepseek-account', settingsPath: [] },
+    ],
+    stream() {
+      streams.push('called')
+      throw new Error('managed providers must not be streamed')
+    },
+  }
+  const settings = {
+    describe: () => [
+      { ns: 'include:llm-pi-ai', revision: 1, value: { providers: { editable: { models: [] } } } },
+      { ns: 'include:dsh-connect-workbuddy', revision: 1, value: { regions: { cn: { enabledModelIds: ['workbuddy-model'] } } } },
+      { ns: 'include:llm-deepseek-account', revision: 1, value: { modelOverrides: {} } },
+    ],
+  }
+  const routes = createRouteHandlers({ llm, settings: () => settings })
+  await withServer(routes.catalog, async (origin) => {
+    const response = await fetch(`${origin}/catalog`)
+    assert.equal(response.status, 200)
+    const payload = await response.json()
+    assert.deepEqual(payload.providers.map(provider => provider.id), ['editable'])
+    assert.equal(payload.providers[0].savable, true)
+    assert.deepEqual(payload.providers[0].models.map(model => model.id), ['editable-model'])
+    assert.deepEqual(listed, ['editable'], 'managed catalogs are never read')
+  })
+  await withServer(routes.probe, async (origin) => {
+    for (const provider of ['workbuddy', 'account']) {
+      const response = await postJson(`${origin}/probe`, { provider, model: `${provider}-model` })
+      assert.equal(response.status, 409)
+      assert.equal((await response.json()).error.code, 'PROVIDER_NOT_EDITABLE')
+    }
+    assert.deepEqual(streams, [], 'managed providers are never probed')
+  })
+  const noSettings = createRouteHandlers({ llm, settings: () => undefined })
+  await withServer(noSettings.catalog, async (origin) => {
+    const payload = await (await fetch(`${origin}/catalog`)).json()
+    assert.deepEqual(payload.providers, [])
+  })
+  await withServer(noSettings.probe, async (origin) => {
+    const response = await postJson(`${origin}/probe`, { provider: 'editable', model: 'editable-model' })
+    assert.equal(response.status, 409)
+    assert.equal((await response.json()).error.code, 'PROVIDER_NOT_EDITABLE')
+  })
+  assert.deepEqual(streams, [])
+})
+
 test('probe route validates method, media type, JSON, and field shapes before touching the provider', async () => {
   const llm = fakeLlm()
-  const routes = createRouteHandlers({ llm, probeOptions: { sleep: async () => {} } })
+  const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { sleep: async () => {} } })
   await withServer(routes.probe, async (origin) => {
     const wrongMethod = await fetch(`${origin}/probe`)
     assert.equal(wrongMethod.status, 405)
@@ -170,7 +245,7 @@ test('probe route validates method, media type, JSON, and field shapes before to
 
 test('probe route returns an available verdict with latency, usage, and no secret material', async () => {
   const llm = fakeLlm()
-  const routes = createRouteHandlers({ llm, probeOptions: { maxTokens: 7 } })
+  const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { maxTokens: 7 } })
   await withServer(routes.probe, async (origin) => {
     const response = await postJson(`${origin}/probe`, { provider: 'demo', model: 'good' })
     assert.equal(response.status, 200)
@@ -196,7 +271,7 @@ test('probe route returns an available verdict with latency, usage, and no secre
 test('validated deployment Config drives catalog limits and Host probe parameters', async () => {
   const llm = fakeLlm()
   const config = Config({ maxTokens: 9, concurrency: 5, timeoutMs: 5_000 })
-  const routes = createRouteHandlers({ llm, config })
+  const routes = createRouteHandlers({ llm, config, settings: () => editableDemoSettings() })
   await withServer(async (req, res) => {
     if (req.url === '/catalog') return routes.catalog(req, res)
     return routes.probe(req, res)
@@ -212,7 +287,7 @@ test('validated deployment Config drives catalog limits and Host probe parameter
 
 test('probe route reports model-specific and provider-wide failures as ordinary verdicts', async () => {
   const llm = fakeLlm()
-  const routes = createRouteHandlers({ llm, probeOptions: { sleep: async () => {} } })
+  const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { sleep: async () => {} } })
   await withServer(routes.probe, async (origin) => {
     const bad = await postJson(`${origin}/probe`, { provider: 'demo', model: 'bad' })
     assert.equal(bad.status, 200)
@@ -238,6 +313,7 @@ test('closing the HTTP response cancels the upstream probe signal', async () => 
   const started = new Promise(resolve => { startedResolve = resolve })
   const llm = {
     listProviders: () => [{ id: 'demo', name: 'Demo' }],
+    listConfigurableProviders: () => demoDirectory(),
     stream(options) {
       upstreamSignal = options.signal
       startedResolve()
@@ -248,7 +324,7 @@ test('closing the HTTP response cancels the upstream probe signal', async () => 
       })()
     },
   }
-  const routes = createRouteHandlers({ llm, probeOptions: { timeoutMs: 5000, sleep: async () => {} } })
+  const routes = createRouteHandlers({ llm, settings: () => editableDemoSettings(), probeOptions: { timeoutMs: 5000, sleep: async () => {} } })
   await withServer(routes.probe, async (origin) => {
     const controller = new AbortController()
     const pending = fetch(`${origin}/probe`, {
@@ -310,10 +386,10 @@ test('save route persists checked models through Settings with revision and retu
     const conflict = await postJson(`${origin}/save`, { provider: 'demo', models: ['good'] })
     assert.equal(conflict.status, 409)
     assert.equal((await conflict.json()).error.code, 'SETTINGS_CONFLICT')
-    const unsupported = createRouteHandlers({ llm: base, settings: () => settings })
+    const unsupported = createRouteHandlers({ llm: { ...base, listConfigurableProviders: () => [] }, settings: () => settings })
     await withServer(unsupported.catalog, async (catalogOrigin) => {
       const catalog = await (await fetch(`${catalogOrigin}/catalog`)).json()
-      assert.equal('savable' in catalog.providers[0], false)
+      assert.deepEqual(catalog.providers, [])
     })
   })
 })

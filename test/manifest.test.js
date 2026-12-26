@@ -106,9 +106,13 @@ test('display metadata is localized, plain text, and includes usage, cost, and p
     assert.equal(/[<>]/.test(meta.description), false, locale)
   }
   assert.match(zh.meta.description, /设置 → 模型/)
+  assert.match(zh.meta.description, /只对模型列表可在 DSH 设置中编辑的已保存且可路由提供商/)
+  assert.match(zh.meta.description, /WorkBuddy.*仍由各自的插件管理/)
   assert.match(zh.meta.description, /仅点击“保存到提供商”才会更新其模型列表/)
   assert.match(zh.meta.description, /计费|费用/)
   assert.match(en.meta.description, /Settings → Models/)
+  assert.match(en.meta.description, /only saved, routable providers whose model lists are editable in DSH settings/i)
+  assert.match(en.meta.description, /WorkBuddy.*remain managed by those plugins/)
   assert.match(en.meta.description, /Only Save to provider updates the selected provider's model list/)
   assert.match(en.meta.description, /charges/)
   assert.match(zh.meta.description, /ROLLCALL_OK.*首字延迟.*总耗时/)

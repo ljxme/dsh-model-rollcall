@@ -44,11 +44,11 @@ function errorMessage(error: unknown): string {
   return String(error ?? 'Unknown error')
 }
 
-export async function readCatalog(llm: CatalogLlmService): Promise<CatalogProvider[]> {
+export async function readCatalog(llm: CatalogLlmService, include?: ReadonlySet<string>): Promise<CatalogProvider[]> {
   if (llm === undefined || llm === null || typeof llm.listProviders !== 'function' || typeof llm.listModels !== 'function') {
     throw new TypeError('readCatalog requires an LLM service with listProviders() and listModels()')
   }
-  const providers = llm.listProviders()
+  const providers = llm.listProviders().filter(provider => include === undefined || include.has(String(provider.id)))
   return Promise.all(providers.map(async (provider): Promise<CatalogProvider> => {
     const id = String(provider.id)
     const name = typeof provider.name === 'string' && provider.name.length > 0 ? provider.name : id

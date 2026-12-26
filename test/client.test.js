@@ -118,13 +118,16 @@ test('defaultSelection checks chat-like models only and filterModels searches id
   assert.deepEqual(filterModels(models, 'zzz'), [])
 })
 
-test('normalizeProviders drops malformed or duplicate rows and models without inventing capabilities', () => {
+test('normalizeProviders drops malformed, duplicate, and non-editable rows and models without inventing capabilities', () => {
   const providers = normalizeProviders([
     null,
     { id: '' },
-    { id: 'p', name: 'Provider P', models: [{ id: 'm1', name: 'M1' }, { id: 'm1', name: 'duplicate' }, { id: '' }, null, { id: 'embedding-1', name: 'Embed', description: 'vec', nonChat: true }] },
-    { id: 'p', name: 'duplicate provider' },
-    { id: 'broken', error: 'could not list' },
+    { id: 'p', name: 'Provider P', savable: true, models: [{ id: 'm1', name: 'M1' }, { id: 'm1', name: 'duplicate' }, { id: '' }, null, { id: 'embedding-1', name: 'Embed', description: 'vec', nonChat: true }] },
+    { id: 'p', name: 'duplicate provider', savable: true },
+    { id: 'broken', error: 'could not list', savable: true },
+    { id: 'workbuddy', name: 'WorkBuddy', models: [{ id: 'managed-model' }] },
+    { id: 'account', name: 'DeepSeek Account', models: [], savable: false },
+    { id: 'string-flag', name: 'String flag', models: [], savable: 'yes' },
   ])
   assert.equal(providers.length, 2)
   assert.equal(providers[0].id, 'p')
@@ -135,10 +138,9 @@ test('normalizeProviders drops malformed or duplicate rows and models without in
   assert.equal(providers[1].name, 'broken')
   assert.deepEqual(providers[1].models, [])
   assert.equal(providers[1].error, 'could not list')
+  assert.equal('savable' in providers[0], false)
   assert.deepEqual(normalizeProviders('not an array'), [])
-  const [savable, notSavable] = normalizeProviders([{ id: 's', name: 'S', models: [], savable: true }, { id: 't', name: 'T', models: [], savable: 'yes' }])
-  assert.equal(savable.savable, true)
-  assert.equal('savable' in notSavable, false)
+  assert.deepEqual(normalizeProviders([{ id: 'only-managed', name: 'Managed', models: [] }]), [])
 })
 
 test('completed probe results check only available models and uncheck every other verdict', () => {
@@ -156,13 +158,22 @@ test('completed probe results check only available models and uncheck every othe
   assert.equal(completedAvailableSelection(results, 'provider'), null, 'provider-aborted batches do not enable saving')
 })
 
-test('save UI copy is localized and warns that saving replaces the provider list', () => {
+test('save UI copy is localized, scoped to settings-editable providers, and warns that saving replaces the list', () => {
   assert.equal(dictionaries.zh.save, '保存到提供商')
   assert.equal(dictionaries.en.save, 'Save to provider')
   assert.match(dictionaries.zh.saveSuccess, /已保存 \{count\} 个模型/)
   assert.match(dictionaries.zh.saveSummary, /未勾选的模型会从此列表移除/)
-  assert.match(dictionaries.zh.saveUnavailable, /无法在此保存/)
   assert.match(dictionaries.en.saveSummary, /unchecked models will be removed/)
+  assert.match(dictionaries.zh.scopeNote, /模型列表可在 DSH 设置中编辑/)
+  assert.match(dictionaries.zh.scopeNote, /WorkBuddy/)
+  assert.match(dictionaries.zh.scopeNote, /不会检测或修改它们/)
+  assert.match(dictionaries.en.scopeNote, /model lists are editable in DSH settings/)
+  assert.match(dictionaries.en.scopeNote, /WorkBuddy/)
+  assert.match(dictionaries.en.scopeNote, /never checked or changed/)
+  assert.match(dictionaries.zh.empty, /模型列表可在 DSH 设置中编辑/)
+  assert.match(dictionaries.en.empty, /model lists are editable in DSH settings/)
+  assert.equal('saveUnavailable' in dictionaries.zh, false)
+  assert.equal('saveUnavailable' in dictionaries.en, false)
   assert.match(dictionaries.zh.reasonUnexpectedContent, /ROLLCALL_OK/)
   assert.match(dictionaries.en.reasonUnexpectedContent, /ROLLCALL_OK/)
 })
