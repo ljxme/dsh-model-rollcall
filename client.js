@@ -427,13 +427,15 @@ function normalizeProbePayload(payload) {
   const detail = safeDetail(payload.detail);
   const usage = normalizeUsage(payload.usage);
   const status = payload.status;
+  const latencyMs = typeof payload.latencyMs === "number" && Number.isFinite(payload.latencyMs) && payload.latencyMs >= 0 ? Math.round(payload.latencyMs) : void 0;
+  const firstTokenMs = typeof payload.firstTokenMs === "number" && Number.isFinite(payload.firstTokenMs) && (status !== "available" || payload.firstTokenMs >= 0) ? Math.max(0, Math.round(payload.firstTokenMs)) : void 0;
   return {
     status,
     code: typeof payload.code === "string" && payload.code.length > 0 ? payload.code.slice(0, 80) : "UNKNOWN",
     providerWide: status === "unavailable" && payload.providerWide === true,
     attempts: Number.isInteger(payload.attempts) && payload.attempts > 0 ? payload.attempts : 1,
-    latencyMs: typeof payload.latencyMs === "number" && Number.isFinite(payload.latencyMs) ? Math.max(0, Math.round(payload.latencyMs)) : 0,
-    ...typeof payload.firstTokenMs === "number" && Number.isFinite(payload.firstTokenMs) ? { firstTokenMs: Math.max(0, Math.round(payload.firstTokenMs)) } : {},
+    ...status === "available" ? latencyMs === void 0 ? {} : { latencyMs } : { latencyMs: latencyMs ?? 0 },
+    ...firstTokenMs === void 0 ? {} : { firstTokenMs },
     ...detail.length === 0 ? {} : { detail },
     ...usage === void 0 ? {} : { usage }
   };
@@ -720,7 +722,7 @@ function describeResultParts(result, t) {
   if (result.status === "available") {
     const parts = [];
     if (typeof result.firstTokenMs === "number") parts.push(latencyResultPart("firstTokenMs", result.firstTokenMs, t));
-    parts.push(latencyResultPart("latencyMs", result.latencyMs ?? 0, t));
+    if (result.latencyMs !== void 0) parts.push(latencyResultPart("latencyMs", result.latencyMs, t));
     if ((result.attempts ?? 1) > 1) parts.push({ key: "attempts", text: t("attemptsUsed", { attempts: result.attempts ?? 1 }) });
     const usage = result.usage;
     if (usage !== void 0) {

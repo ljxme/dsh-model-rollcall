@@ -570,13 +570,21 @@ function normalizeProbePayload(payload: any): ProbeResult {
   const detail = safeDetail(payload.detail)
   const usage = normalizeUsage(payload.usage)
   const status = payload.status as ProbeStatus
+  const latencyMs = typeof payload.latencyMs === 'number' && Number.isFinite(payload.latencyMs) && payload.latencyMs >= 0
+    ? Math.round(payload.latencyMs)
+    : undefined
+  const firstTokenMs = typeof payload.firstTokenMs === 'number' && Number.isFinite(payload.firstTokenMs) && (status !== 'available' || payload.firstTokenMs >= 0)
+    ? Math.max(0, Math.round(payload.firstTokenMs))
+    : undefined
   return {
     status,
     code: typeof payload.code === 'string' && payload.code.length > 0 ? payload.code.slice(0, 80) : 'UNKNOWN',
     providerWide: status === 'unavailable' && payload.providerWide === true,
     attempts: Number.isInteger(payload.attempts) && payload.attempts > 0 ? payload.attempts : 1,
-    latencyMs: typeof payload.latencyMs === 'number' && Number.isFinite(payload.latencyMs) ? Math.max(0, Math.round(payload.latencyMs)) : 0,
-    ...(typeof payload.firstTokenMs === 'number' && Number.isFinite(payload.firstTokenMs) ? { firstTokenMs: Math.max(0, Math.round(payload.firstTokenMs)) } : {}),
+    ...(status === 'available'
+      ? (latencyMs === undefined ? {} : { latencyMs })
+      : { latencyMs: latencyMs ?? 0 }),
+    ...(firstTokenMs === undefined ? {} : { firstTokenMs }),
     ...(detail.length === 0 ? {} : { detail }),
     ...(usage === undefined ? {} : { usage }),
   }
@@ -894,7 +902,7 @@ function describeResultParts(result: ProbeResult, t: Translate): ResultPart[] {
   if (result.status === 'available') {
     const parts: ResultPart[] = []
     if (typeof result.firstTokenMs === 'number') parts.push(latencyResultPart('firstTokenMs', result.firstTokenMs, t))
-    parts.push(latencyResultPart('latencyMs', result.latencyMs ?? 0, t))
+    if (result.latencyMs !== undefined) parts.push(latencyResultPart('latencyMs', result.latencyMs, t))
     if ((result.attempts ?? 1) > 1) parts.push({ key: 'attempts', text: t('attemptsUsed', { attempts: result.attempts ?? 1 }) })
     const usage = result.usage
     if (usage !== undefined) {

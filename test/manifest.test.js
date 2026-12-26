@@ -266,6 +266,10 @@ test('user READMEs stay concise while covering usage, costs, safety, and setting
   ]) {
     assert.ok(zh.includes(row), row)
   }
+  assert.match(readme, /≤ 1000 ms is green \*\*fast\*\*, 1001–3000 ms is amber \*\*medium\*\*, and > 3000 ms is red \*\*slow\*\*/)
+  assert.match(readme, /First-token and total latency are colored independently using the same thresholds/)
+  assert.match(zh, /≤ 1000 ms 为绿色的 \*\*快\*\*，1001–3000 ms 为黄色的 \*\*一般\*\*，> 3000 ms 为红色的 \*\*偏慢\*\*/)
+  assert.match(zh, /首字延迟和总耗时分别按同一组阈值着色并附文字档位/)
   assert.match(readme, /ROLLCALL_OK/)
   assert.equal(readme.includes('Reply with OK.'), false)
   assert.equal(zh.includes('Reply with OK.'), false)

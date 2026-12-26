@@ -645,6 +645,11 @@ test('normalizeProbePayload accepts only the three Host verdicts and bounds all 
   assert.equal(inconclusive.firstTokenMs, 0)
   const missingTiming = normalizeProbePayload({ status: 'available', code: 'OK', latencyMs: 30, firstTokenMs: 'fast' })
   assert.equal('firstTokenMs' in missingTiming, false)
+  for (const latencyMs of [undefined, -5, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    const invalidTiming = normalizeProbePayload({ status: 'available', code: 'OK', latencyMs, firstTokenMs: latencyMs })
+    assert.equal('latencyMs' in invalidTiming, false, `available result must not fabricate a valid total latency from ${String(latencyMs)}`)
+    assert.equal('firstTokenMs' in invalidTiming, false)
+  }
 
   for (const bad of [null, {}, { status: 'ok' }, { status: 'skipped' }, { status: 'error' }]) {
     const normalized = normalizeProbePayload(bad)
@@ -849,6 +854,8 @@ test('latency tiers classify fast, medium, and slow observations without colorin
     { key: 'latencyMs', text: '总耗时 3001 ms（偏慢）', tier: 'slow' },
     { key: 'tokens', text: '9 tokens' },
   ])
+  assert.deepEqual(describeResultParts({ status: 'available', code: 'OK', attempts: 1 }, t), [], 'missing total latency is not fabricated as a fast zero')
+  assert.deepEqual(describeResultParts(normalizeProbePayload({ status: 'available', code: 'OK', latencyMs: -1, firstTokenMs: Infinity }), t), [], 'invalid available timing is neither displayed nor colored as fast')
   assert.deepEqual(describeResultParts({ status: 'available', code: 'OK', firstTokenMs: -1, latencyMs: Number.POSITIVE_INFINITY, attempts: 1 }, t), [
     { key: 'firstTokenMs', text: '首字延迟 -1 ms' },
     { key: 'latencyMs', text: '总耗时 Infinity ms' },
