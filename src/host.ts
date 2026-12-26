@@ -1,4 +1,4 @@
-import { Config, DEFAULT_CONFIG } from './config.js'
+import { Config, DEFAULT_CONFIG, type ConfigSource } from './config.js'
 import { createRouteHandlers, type RouteHandlers, type RouteLlmService } from './routes.js'
 import type { SettingsService } from './save.js'
 
@@ -30,13 +30,23 @@ interface WebContext {
   effect(factory: () => () => void, label?: string): void
 }
 
-export interface HostContext {
-  llm: RouteLlmService
-  get?(name: string): unknown
-  inject(services: readonly string[], callback: (ctx: WebContext) => void): void
+interface SettingsPresentationService {
+  configure(presentation: { auto?: boolean }, owner?: unknown): () => void
 }
 
-export function apply(ctx: HostContext, config: Readonly<Config> = DEFAULT_CONFIG): void {
+interface SettingsPresentationContext {
+  settings: SettingsPresentationService
+  effect(factory: () => () => void, label?: string): void
+}
+
+export interface HostContext {
+  llm: RouteLlmService
+  fiber?: unknown
+  get?(name: string): unknown
+  inject(services: readonly string[], callback: (scope: any) => void): void
+}
+
+export function apply(ctx: HostContext, config: ConfigSource = DEFAULT_CONFIG): void {
   const getSettings = (): SettingsService | undefined => {
     try {
       const service = typeof ctx.get === 'function' ? ctx.get('settings') : undefined
@@ -63,4 +73,11 @@ export function apply(ctx: HostContext, config: Readonly<Config> = DEFAULT_CONFI
       }
     }, 'dsh-model-rollcall: local routes')
   })
+  if (ctx.fiber !== undefined) {
+    ctx.inject(['settings'], (scope: SettingsPresentationContext) => {
+      const settings = scope.settings
+      if (typeof settings?.configure !== 'function') return
+      scope.effect(() => settings.configure({ auto: false }, ctx.fiber), 'dsh-model-rollcall: custom settings page')
+    })
+  }
 }

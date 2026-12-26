@@ -10,7 +10,7 @@ Model Rollcall is a DeepSeek Harness (DSH) plugin that checks whether the saved 
 
 ## Requirements
 
-- DSH `>=0.4.0-alpha.1 <=0.5.0`. The plugin is developed and verified on `0.4.0-alpha.1`; newer versions in this range are supported by declaration, not individually tested.
+- DSH `>=0.4.0-alpha.1 <=0.5.0`. The plugin is developed against `0.4.0-alpha.2`; other versions in this range are supported by declaration, not individually tested.
 - A saved, routable provider whose model list is editable through DSH settings and whose credentials are already configured in DSH. Read-only or externally managed catalogs, such as WorkBuddy and DeepSeek Account, are not listed by this plugin; use each provider's own plugin or page to manage them.
 
 ## Installation
@@ -58,7 +58,7 @@ Prerelease versions are marked as prereleases on GitHub and are not stable relea
 - **Integrate into provider surfaces** is enabled by default for upgrade compatibility. When enabled, editable providers offer the embedded panel. When disabled and saved, the embedded registrations are disposed and no plugin panel is mounted in provider cards; the same settings page shows a **Standalone workbench** instead. The workbench lists only saved, currently routable providers returned by the editable-provider catalog. Choosing another provider starts a separate view and cancels or discards the previous provider's pending page-session work. Turning integration back on and saving removes the standalone workbench and restores the embedded entry.
 - The **Check parameters** section edits the timeout, retry delay, output-token cap, and browser concurrency listed under [Configuration](#configuration). Draft values are validated against the same integer ranges before anything is sent. **Save settings** submits changed fields as one revision-fenced configuration update. **Restore defaults** writes the documented defaults. A read-only, unavailable, refused, or transport-failed save is reported explicitly instead of appearing successful; an invalid draft never reaches DSH.
 - Saved parameter changes apply to later checks and refresh the limits shown in the workbench. Saving parameter changes while the standalone workbench is active starts a fresh view with the new values. Opening the settings page or editing a draft does not change a saved mode until DSH accepts the update.
-- **Current DSH `0.4.0-alpha.1` limitation:** the host's `settings.models.provider-card` extension is rendered on every supported provider directory card whenever embedded mode is enabled, not only after **Edit** opens the provider editor. Its public owner props do not expose the editor's open state. Showing the embedded plugin only while editing requires a host editing-state contract and remains tracked separately; this plugin neither guesses from host DOM/CSS nor claims that editing-only gating is already active.
+- **Current DSH `0.4.0-alpha.2` limitation:** the host's `settings.models.provider-card` extension is rendered on every supported provider directory card whenever embedded mode is enabled, not only after **Edit** opens the provider editor. Its public owner props do not expose the editor's open state. Showing the embedded plugin only while editing requires a host editing-state contract and remains tracked separately; this plugin neither guesses from host DOM/CSS nor claims that editing-only gating is already active.
 
 ### Refreshing the complete catalog
 

@@ -1,5 +1,5 @@
 import { readCatalog, type CatalogLlmService } from './catalog.js'
-import { DEFAULT_CONFIG, type Config } from './config.js'
+import { DEFAULT_CONFIG, readConfig, type ConfigSource } from './config.js'
 import { discoverProviderModels, type ModelDiscoveryFailureCode, type ModelDiscoveryLlmService } from './discover.js'
 import { HttpError, readJsonBody, sendJson, validateProbeRequest, validateRefreshRequest, validateSaveRequest, type JsonResponse, type RequestWithHeaders } from './http.js'
 import { probeModel, type LlmProbeService, type ProbeOptions } from './probe.js'
@@ -20,7 +20,7 @@ export type ProbeOverrides = Partial<Pick<ProbeOptions, 'timeoutMs' | 'retryDela
 
 export interface RouteHandlerOptions {
   llm: RouteLlmService
-  config?: Readonly<Config>
+  config?: ConfigSource
   probeOptions?: ProbeOverrides
   settings?: () => SettingsService | undefined
 }
@@ -72,10 +72,11 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
       try {
         const namespaces = editableProviderNamespaces(llm, getSettings())
         const providers = await readCatalog(llm, new Set(namespaces.keys()))
+        const currentConfig = readConfig(config)
         sendJson(res, 200, {
           ok: true,
           providers: providers.map(provider => ({ ...provider, savable: true, ...(namespaces.has(provider.id) ? { namespace: namespaces.get(provider.id) } : {}) })),
-          limits: { concurrency: config.concurrency, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs },
+          limits: { concurrency: currentConfig.concurrency, maxTokens: currentConfig.maxTokens, timeoutMs: currentConfig.timeoutMs },
         })
       } catch {
         sendJson(res, 500, errorPayload('CATALOG_FAILED', 'Could not read the configured model catalog.'))
@@ -117,14 +118,15 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
           sendJson(res, 409, errorPayload('PROVIDER_NOT_EDITABLE', 'Model Rollcall only checks providers whose model list is editable through DSH settings.'))
           return
         }
+        const currentConfig = readConfig(config)
         const result = await probeModel({
           llm,
           provider: validated.provider,
           model: validated.model,
           signal: controller.signal,
-          timeoutMs: config.timeoutMs,
-          retryDelayMs: config.retryDelayMs,
-          maxTokens: config.maxTokens,
+          timeoutMs: currentConfig.timeoutMs,
+          retryDelayMs: currentConfig.retryDelayMs,
+          maxTokens: currentConfig.maxTokens,
           ...probeOptions,
         })
         sendJson(res, 200, result)
