@@ -360,7 +360,7 @@ test('settings page and standalone workbench are wired through official client s
   for (const denied of ['rowCardOpen', 'closest(', 'parentElement', 'MutationObserver', 'querySelector(', 'getElementsByClassName', 'document.body']) {
     assert.equal(source.includes(denied), false, `embedded visibility must not probe or patch host DOM (${denied})`)
   }
-  for (const rule of ['.dmr-settingsGrid {', '.dmr-settingLabel', '.dmr-fieldset', '.dmr-fieldError', '.dmr-standaloneSelect:focus-visible', '.dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }']) {
+  for (const rule of ['.dmr-settingsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));', '.dmr-settingField .dmr-input { flex: none; min-width: 0; }', '.dmr-settingLabel', '.dmr-fieldset', '.dmr-fieldError', '.dmr-standaloneSelect:focus-visible', '.dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }']) {
     assert.ok(stylesheet.includes(rule), rule)
   }
 })

@@ -33,9 +33,10 @@
 .dmr-toggleLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }
 .dmr-help { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
 .dmr-modeNote { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-base); border: 0.5px solid var(--dsw-alias-border-l1); border-radius: 8px; font-size: 12px; line-height: 18px; }
-.dmr-settingsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.dmr-settingsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; }
 .dmr-settingField { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.dmr-settingLabel { color: var(--dsw-alias-label-primary); font-weight: 500; }
+.dmr-settingField .dmr-input { flex: none; min-width: 0; }
+.dmr-settingLabel { flex: 1 0 auto; color: var(--dsw-alias-label-primary); font-weight: 500; }
 .dmr-fieldError { margin: 0; color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
 .dmr-inlineError { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dmr-standaloneSelect { cursor: pointer; }
