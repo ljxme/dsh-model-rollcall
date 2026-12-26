@@ -451,7 +451,7 @@ test('settings page and standalone workbench are wired through official client s
   assert.match(source, /writePluginSettings\(form, snapshot, saved, candidate\)/)
   assert.match(source, /form\.mutate\(operations, snapshot\.revision\)/)
   for (const field of ['timeoutMs', 'retryDelayMs', 'maxTokens', 'concurrency']) assert.ok(source.includes(`key: '${field}'`) || source.includes(`'${field}'`), field)
-  for (const marker of ['dmr-setting-embed', 'dmr-setting-collapse', 'dmr-setting-collapse-hint', 'settingsModeLegend', 'settingsParamsLegend', 'settingsSave', 'settingsReset', 'aria-invalid', 'dmr-setting-error-', 'StandaloneWorkbench', 'dmr-standalone-provider', 'targetProviderId: selectedProviderId']) {
+  for (const marker of ['dmr-setting-embed', 'dmr-setting-collapse', 'dmr-setting-collapse-hint', 'settingsModeLegend', 'settingsParamsLegend', 'settingsSave', 'settingsReset', 'aria-invalid', 'dmr-setting-error-', 'dmr-settingHelp', 'StandaloneWorkbench', 'dmr-standalone-provider', 'targetProviderId: selectedProviderId']) {
     assert.ok(source.includes(marker), marker)
   }
   for (const key of ['settingsNav', 'settingsTitle', 'embedLabel', 'embedHint', 'embedOnNote', 'embedOffNote', 'collapseLabel', 'collapseHint', 'expandPanel', 'collapsePanel', 'collapseWarning', 'collapseExpandHint', 'embedToggleAria', 'timeoutLabel', 'retryDelayLabel', 'maxTokensLabel', 'concurrencyLabel', 'settingsSaved', 'settingsRejected', 'settingsReadOnly', 'settingsUnavailable', 'settingsInvalid', 'standaloneHeading', 'standaloneHint', 'standaloneProvider', 'standaloneEmpty']) {
@@ -465,9 +465,22 @@ test('settings page and standalone workbench are wired through official client s
   for (const denied of ['rowCardOpen', 'closest(', 'parentElement', 'MutationObserver', 'querySelector(', 'getElementsByClassName', 'document.body']) {
     assert.equal(source.includes(denied), false, `embedded visibility must not probe or patch host DOM (${denied})`)
   }
-  for (const rule of ['.dmr-settingsGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));', '.dmr-settingField .dmr-input { flex: none; min-width: 0; }', '.dmr-settingLabel', '.dmr-fieldset', '.dmr-fieldError', '.dmr-standaloneSelect:focus-visible', '.dmr-settingsGrid { grid-template-columns: minmax(0, 1fr); }']) {
+  for (const rule of [
+    '.dmr-settingsGrid { display: flex; flex-direction: column; gap: 12px; }',
+    '.dmr-settingField { display: grid; grid-template-columns: minmax(156px, 0.9fr) minmax(112px, 140px) minmax(0, 2fr);',
+    '.dmr-settingField .dmr-input { width: 100%; flex: none; min-width: 0; }',
+    '.dmr-settingHelp { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 8px; }',
+    '.dmr-settingLabel { padding-top: 7px;',
+    '.dmr-fieldset',
+    '.dmr-fieldError',
+    '.dmr-standaloneSelect:focus-visible',
+    '.dmr-settingField { grid-template-columns: minmax(0, 1fr); gap: 6px; }',
+    '.dmr-settingLabel, .dmr-settingHelp { padding-top: 0; }',
+  ]) {
     assert.ok(stylesheet.includes(rule), rule)
   }
+  assert.equal(stylesheet.includes('repeat(4'), false, 'check parameters must stack as rows, not side-by-side columns')
+  assert.ok(source.includes("h('div', { className: 'dmr-settingHelp' },"), 'hint and validation error share the explanation column')
 })
 
 test('provider cards map only configured directory rows to their own provider id', () => {
