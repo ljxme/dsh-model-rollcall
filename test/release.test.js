@@ -110,9 +110,7 @@ test('tag guard requires v-prefixed SemVer matching package.json without handwri
   assert.equal(workflow.includes('NOTES_FILE="docs/releases/${VERSION}.md"'), false, 'the workflow does not require a handwritten notes file')
   assert.equal(workflow.includes('Missing release notes'), false)
   assert.equal(workflow.includes('notes_file='), false)
-  for (const version of ['0.1.0', '0.1.1', '0.1.2', '0.1.3', '0.1.4', '0.2.0', '0.3.0', '0.4.0']) {
-    assert.equal(existsSync(path.join(root, `docs/releases/${version}.md`)), true, `${version} historical handwritten release notes remain available`)
-  }
+  assert.equal(existsSync(path.join(root, 'docs/releases')), false, 'no handwritten release-note archive is kept')
 })
 
 test('GitHub native release-note generation is configured by merged-PR labels in priority order', () => {
@@ -147,12 +145,13 @@ test('GitHub native release-note generation is configured by merged-PR labels in
   assert.match(developer, /Category order matters/)
   assert.match(developer, /breaking changes \(`breaking-change`\), features \(`enhancement`\), bug fixes \(`bug`\), accessibility \(`accessibility`\), documentation \(`documentation`\), then everything else through `"\*"`/)
   assert.match(developer, /PRs labeled `skip-release-notes`, `duplicate`, `invalid`, or `wontfix` are excluded/)
-  assert.match(developer, /existing files under `docs\/releases\/` are archived historical notes and must remain available/)
+  assert.equal(developer.includes('docs/releases/'), false, 'developer guide references no handwritten release-note archive')
   assert.equal(developer.includes('Release notes must exist at `docs/releases/'), false)
   const agents = read('AGENTS.md')
   assert.match(agents, /同时给 PR 设置实际类型标签/)
   assert.match(agents, /纯发布准备或其他不应进入用户变更列表的 PR 在合并前加 `skip-release-notes`/)
   assert.match(agents, /不要为新版本手写 `docs\/releases\/<version>\.md`/)
+  assert.match(agents, /仓库也不保留这类手写档案/)
   assert.match(agents, /gh release create --generate-notes/)
   assert.match(agents, /发布后核对正文非空、分类正确、预期合并 PR 与贡献者齐全/)
   const prTemplate = read('.github/pull_request_template.md')
