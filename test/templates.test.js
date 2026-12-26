@@ -1,8 +1,8 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = relative => readFileSync(path.join(root, relative), 'utf8')
@@ -21,7 +21,20 @@ const issueTemplates = {
     label: 'bug',
     required: ['preflight', 'ai-usage', 'latest', 'related', 'area', 'environment', 'steps', 'expected', 'actual'],
     optional: ['ai-details', 'provider-context', 'diagnostics'],
-    order: ['preflight', 'ai-usage', 'ai-details', 'latest', 'related', 'area', 'environment', 'provider-context', 'steps', 'expected', 'actual', 'diagnostics'],
+    order: [
+      'preflight',
+      'ai-usage',
+      'ai-details',
+      'latest',
+      'related',
+      'area',
+      'environment',
+      'provider-context',
+      'steps',
+      'expected',
+      'actual',
+      'diagnostics',
+    ],
   },
   'feature_request.yml': {
     prefix: 'Feature',
@@ -29,7 +42,19 @@ const issueTemplates = {
     label: 'enhancement',
     required: ['preflight', 'ai-usage', 'latest', 'related', 'area', 'problem', 'environment', 'proposal'],
     optional: ['ai-details', 'alternatives', 'context'],
-    order: ['preflight', 'ai-usage', 'ai-details', 'latest', 'related', 'area', 'problem', 'environment', 'proposal', 'alternatives', 'context'],
+    order: [
+      'preflight',
+      'ai-usage',
+      'ai-details',
+      'latest',
+      'related',
+      'area',
+      'problem',
+      'environment',
+      'proposal',
+      'alternatives',
+      'context',
+    ],
   },
 }
 
@@ -46,7 +71,11 @@ test('GitHub issue forms are bilingual, privacy-aware, and mapped to existing la
     const content = read(relative)
     assertBilingual(content, relative)
     assert.equal(content.includes('\t'), false, `${name} uses spaces for YAML indentation`)
-    assert.match(content, /^name: "[^"]*[\u3400-\u9fff][^"]* \/ [^"]*[A-Za-z][^"]*"$/m, `${name} has a bilingual chooser name`)
+    assert.match(
+      content,
+      /^name: "[^"]*[\u3400-\u9fff][^"]* \/ [^"]*[A-Za-z][^"]*"$/m,
+      `${name} has a bilingual chooser name`,
+    )
     assert.match(content, /^description: "[^"]* \/ [^"]*"$/m, `${name} has a bilingual chooser description`)
     assert.match(content, new RegExp(`^title: "\\[${expected.prefix}\\] "$`, 'm'))
     assert.match(content, new RegExp(`^labels:\\n  - ${expected.label}$`, 'm'))
@@ -66,39 +95,70 @@ test('GitHub issue forms are bilingual, privacy-aware, and mapped to existing la
     for (const id of [...expected.required, ...expected.optional]) {
       assert.match(content, new RegExp(`^    id: ${id}$`, 'm'), `${name} declares ${id}`)
     }
-    assert.deepEqual([...expected.order].sort(), [...expected.required, ...expected.optional].sort(), `${name} classifies every field exactly once`)
+    assert.deepEqual(
+      [...expected.order].sort(),
+      [...expected.required, ...expected.optional].sort(),
+      `${name} classifies every field exactly once`,
+    )
     let previous = -1
     for (const id of expected.order) {
       const index = content.indexOf(`    id: ${id}\n`)
       assert.ok(index > previous, `${name} keeps ${id} in the documented order`)
       previous = index
     }
-    for (const phrase of [`/ ${expected.chooser}`, '/ Before submitting']) assert.ok(content.includes(phrase), `${name} bilingual label ${phrase}`)
+    for (const phrase of [`/ ${expected.chooser}`, '/ Before submitting'])
+      assert.ok(content.includes(phrase), `${name} bilingual label ${phrase}`)
   }
 })
 
 test('bug report captures reproducible behavior without requesting private provider data', () => {
   const bug = read('.github/ISSUE_TEMPLATE/bug_report.yml')
-  for (const label of ['问题区域 / Affected area', '本地环境自查 / Local environment self-check', '复现步骤 / Steps to reproduce', '预期行为 / Expected behavior', '实际行为 / Actual behavior', '相关提供商上下文（可选） / Provider context (optional)', '补充信息（可选） / Additional context (optional)']) {
+  for (const label of [
+    '问题区域 / Affected area',
+    '本地环境自查 / Local environment self-check',
+    '复现步骤 / Steps to reproduce',
+    '预期行为 / Expected behavior',
+    '实际行为 / Actual behavior',
+    '相关提供商上下文（可选） / Provider context (optional)',
+    '补充信息（可选） / Additional context (optional)',
+  ]) {
     assert.ok(bug.includes(label), label)
   }
   assert.match(bug, /DSH 版本 \/ DSH version:/)
   assert.match(bug, /操作系统与版本 \/ OS and version:/)
   assert.match(bug, /dsh-model-rollcall 版本 \/ version:/)
   assert.match(bug, /不要提供 API Key、令牌、账号标识、私有 base URL 或完整配置文件/)
-  assert.match(bug, /Never include API keys, tokens, account identifiers, private base URLs, or full configuration files/)
+  assert.match(
+    bug,
+    /Never include API keys, tokens, account identifiers, private base URLs, or full configuration files/,
+  )
   assert.match(bug, /CODE_OF_CONDUCT\.md/)
   assert.match(bug, /不要提交公开 issue/)
   assert.match(bug, /do not open a public issue/)
-  assert.equal((bug.match(/^          required: true$/gm) ?? []).length, 3, 'all preflight acknowledgements are required')
+  assert.equal(
+    (bug.match(/^          required: true$/gm) ?? []).length,
+    3,
+    'all preflight acknowledgements are required',
+  )
 })
 
 test('feature request asks for the problem and proposal and states the current provider scope', () => {
   const feature = read('.github/ISSUE_TEMPLATE/feature_request.yml')
-  for (const label of ['建议涉及的区域 / Area of the proposal', '要解决的问题 / Problem or use case', '期望的解决方案 / Proposed solution', '考虑过的替代方案（可选） / Alternatives considered (optional)', '补充信息（可选） / Additional context (optional)']) {
+  for (const label of [
+    '建议涉及的区域 / Area of the proposal',
+    '要解决的问题 / Problem or use case',
+    '期望的解决方案 / Proposed solution',
+    '考虑过的替代方案（可选） / Alternatives considered (optional)',
+    '补充信息（可选） / Additional context (optional)',
+  ]) {
     assert.ok(feature.includes(label), label)
   }
-  for (const label of ['AI 使用程度自查 / AI usage self-check', '最新仓库自查 / Latest repository self-check', '关联的 Issue 或 PR / Related issue or PR', '本地环境自查 / Local environment self-check']) {
+  for (const label of [
+    'AI 使用程度自查 / AI usage self-check',
+    '最新仓库自查 / Latest repository self-check',
+    '关联的 Issue 或 PR / Related issue or PR',
+    '本地环境自查 / Local environment self-check',
+  ]) {
     assert.ok(feature.includes(label), label)
   }
   assert.match(feature, /DSH 版本 \/ DSH version:/)
@@ -109,7 +169,11 @@ test('feature request asks for the problem and proposal and states the current p
   assert.match(feature, /remain owned by those plugins/)
   assert.match(feature, /If your proposal changes that boundary, explain why/)
   assert.match(feature, /a technical implementation is not required/)
-  assert.equal((feature.match(/^          required: true$/gm) ?? []).length, 2, 'both preflight acknowledgements are required')
+  assert.equal(
+    (feature.match(/^          required: true$/gm) ?? []).length,
+    2,
+    'both preflight acknowledgements are required',
+  )
 })
 
 test('every documented required issue field requires an answer and optional fields stay optional', () => {
@@ -132,7 +196,12 @@ test('issue self-checks require AI level, latest repository, related issue or PR
       assert.match(blockFor(content, id), /^      required: true$/m, `${name} requires ${id}`)
     }
     const ai = blockFor(content, 'ai-usage')
-    for (const option of ['未使用 AI / No AI used', 'AI 辅助', 'AI 生成了主要内容', 'AI 代理自动提交 / Submitted automatically by an AI agent']) {
+    for (const option of [
+      '未使用 AI / No AI used',
+      'AI 辅助',
+      'AI 生成了主要内容',
+      'AI 代理自动提交 / Submitted automatically by an AI agent',
+    ]) {
       assert.ok(ai.includes(option), `${name} offers AI level ${option}`)
     }
     const latest = blockFor(content, 'latest')
@@ -210,5 +279,10 @@ test('pull request template has bilingual headings, verification, compatibility,
     assert.ok(pr.includes(phrase), phrase)
   }
   assert.match(pr, /No secrets, tokens, private provider information, account data, or unredacted logs/)
-  assert.ok(pr.includes('[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)'), 'PR template keeps the official DSH attribution badge')
+  assert.ok(
+    pr.includes(
+      '[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)',
+    ),
+    'PR template keeps the official DSH attribution badge',
+  )
 })

@@ -1,8 +1,8 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = relative => readFileSync(path.join(root, relative), 'utf8')
@@ -41,17 +41,50 @@ test('project guide and developer guide link to each other in both directions', 
 })
 
 test('AI-created issues must follow the repository issue forms instead of free-form submission', () => {
-  assert.match(agents, /AI 自己创建 issue 时同样必须遵循仓库的 issue 模板，不能因为通过 `gh` CLI 或 API 提交就改用自由格式/)
+  assert.match(
+    agents,
+    /AI 自己创建 issue 时同样必须遵循仓库的 issue 模板，不能因为通过 `gh` CLI 或 API 提交就改用自由格式/,
+  )
   assert.match(agents, /创建前先读.*`bug_report\.yml`、`feature_request\.yml` 与 `config\.yml`/)
   assert.match(agents, /缺陷报告使用标题前缀 `\[Bug\] ` 和 `bug` 标签/)
   assert.match(agents, /功能建议使用标题前缀 `\[Feature\] ` 和 `enhancement` 标签/)
-  for (const field of ['提交前确认', 'AI 使用程度自查', 'AI 使用说明（可选）', '最新仓库自查', '关联的 Issue 或 PR', '问题区域', '本地环境自查', '相关提供商上下文（可选）', '复现步骤', '预期行为', '实际行为', '补充信息（可选）']) {
+  for (const field of [
+    '提交前确认',
+    'AI 使用程度自查',
+    'AI 使用说明（可选）',
+    '最新仓库自查',
+    '关联的 Issue 或 PR',
+    '问题区域',
+    '本地环境自查',
+    '相关提供商上下文（可选）',
+    '复现步骤',
+    '预期行为',
+    '实际行为',
+    '补充信息（可选）',
+  ]) {
     assert.ok(agents.includes(field), `bug template field ${field} is required in AGENTS.md`)
   }
-  for (const field of ['AI 使用程度自查', '最新仓库自查', '关联的 Issue 或 PR', '建议区域', '本地环境自查', '要解决的问题', '期望解决方案', '替代方案（可选）', '补充信息（可选）']) {
+  for (const field of [
+    'AI 使用程度自查',
+    '最新仓库自查',
+    '关联的 Issue 或 PR',
+    '建议区域',
+    '本地环境自查',
+    '要解决的问题',
+    '期望解决方案',
+    '替代方案（可选）',
+    '补充信息（可选）',
+  ]) {
     assert.ok(agents.includes(field), `feature template field ${field} is required in AGENTS.md`)
   }
-  for (const field of ['摘要', '关联的 Issue 或 PR', 'AI 使用自查', '本地环境自查与最新仓库确认', '兼容性与风险', '文档与生成物状态']) {
+  for (const field of [
+    '摘要',
+    '关联的 Issue 或 PR',
+    'AI 使用自查',
+    '本地环境自查与最新仓库确认',
+    '兼容性与风险',
+    '文档与生成物状态',
+  ]) {
     assert.ok(agents.includes(field), `PR template field ${field} is required in AGENTS.md`)
   }
   assert.match(agents, /保留模板要求的双语字段标签、顺序、必填项和隐私确认/)
@@ -84,7 +117,14 @@ test('workflow guide preserves authorization, evidence, protected-main, and rele
   ]) {
     assert.match(agents, rule)
   }
-  for (const command of ['git status --short --branch', 'npm ci --ignore-scripts', 'npm run check', 'npm test', 'npm pack --dry-run --json', 'npm publish --dry-run --access public']) {
+  for (const command of [
+    'git status --short --branch',
+    'npm ci --ignore-scripts',
+    'npm run check',
+    'npm test',
+    'npm pack --dry-run --json',
+    'npm publish --dry-run --access public',
+  ]) {
     assert.ok(agents.includes(command), `pre-release command ${command}`)
   }
   assert.match(agents, /`Release`、`Publish npm` 和 `main` 推送 CI 的实际结论/)

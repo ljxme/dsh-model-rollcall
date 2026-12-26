@@ -1,13 +1,13 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
+import test from 'node:test'
 import {
+  classifyFailure,
   DEFAULT_MAX_TOKENS,
   DEFAULT_RETRY_DELAY_MS,
   DEFAULT_TIMEOUT_MS,
   EXPECTED_REPLY,
-  PROBE_PROMPT,
-  classifyFailure,
   normalizeProbeReply,
+  PROBE_PROMPT,
   probeModel,
   sanitizeDetail,
 } from '../lib/probe.js'
@@ -35,7 +35,12 @@ test('classifyFailure separates provider-wide, model-specific, transient, and am
     [{ code: 'UNKNOWN_MODEL' }, 'unavailable', false, false],
     [{ code: 'MODEL_UNSUPPORTED' }, 'unavailable', false, false],
     [{ code: 'PI_AI_ERROR', status: 404 }, 'unavailable', false, false],
-    [{ code: 'INVALID_REQUEST', status: 400, message: 'Invalid model: foo does not exist' }, 'unavailable', false, false],
+    [
+      { code: 'INVALID_REQUEST', status: 400, message: 'Invalid model: foo does not exist' },
+      'unavailable',
+      false,
+      false,
+    ],
     [{ code: 'INVALID_REQUEST', status: 400, message: '无可用渠道' }, 'unavailable', false, false],
     [{ code: 'INVALID_REQUEST', status: 400, message: 'Invalid parameter max_tokens' }, 'inconclusive', false, false],
     [{ code: 'PI_AI_ERROR', status: 503, message: 'Service unavailable' }, 'inconclusive', false, true],
@@ -65,7 +70,8 @@ test('classifyFailure separates provider-wide, model-specific, transient, and am
 })
 
 test('sanitizeDetail strips control characters, secrets, and excess length', () => {
-  const raw = 'Bad\u0000 key sk-abcdefghijklmnop; Authorization: Bearer abc.def.ghi; https://example.test/v1?api_key=secret123&x=1  \n done'
+  const raw =
+    'Bad\u0000 key sk-abcdefghijklmnop; Authorization: Bearer abc.def.ghi; https://example.test/v1?api_key=secret123&x=1  \n done'
   const clean = sanitizeDetail(raw)
   assert.equal(clean.includes('abcdefghijklmnop'), false)
   assert.equal(clean.includes('abc.def.ghi'), false)
@@ -83,18 +89,21 @@ function finiteClock(step = 0) {
   return {
     clock,
     now: () => clock.value,
-    tick: (amount = step) => { clock.value += amount },
+    tick: (amount = step) => {
+      clock.value += amount
+    },
   }
 }
 
 function terminalStream(events, tick) {
-  return (options) => (async function* () {
-    for (const event of events) {
-      tick(10)
-      if (event.type === 'throw') throw event.error
-      yield event
-    }
-  })()
+  return _options =>
+    (async function* () {
+      for (const event of events) {
+        tick(10)
+        if (event.type === 'throw') throw event.error
+        yield event
+      }
+    })()
 }
 
 test('probeModel returns available only after matching visible text, with first-token and total latency', async () => {
@@ -103,13 +112,16 @@ test('probeModel returns available only after matching visible text, with first-
   const llm = {
     stream(options) {
       seen.push(options)
-      return terminalStream([
-        { type: 'usage', usage: { inputTokens: 5, outputTokens: 1, totalTokens: 6 } },
-        { type: 'text-delta', index: 0, text: 'ROLL' },
-        { type: 'text-delta', index: 0, text: 'CALL_OK' },
-        { type: 'block-end', index: 0, block: { type: 'text', text: ` ${EXPECTED_REPLY}\n` } },
-        { type: 'finish', reason: { kind: 'stop' } },
-      ], time.tick)(options)
+      return terminalStream(
+        [
+          { type: 'usage', usage: { inputTokens: 5, outputTokens: 1, totalTokens: 6 } },
+          { type: 'text-delta', index: 0, text: 'ROLL' },
+          { type: 'text-delta', index: 0, text: 'CALL_OK' },
+          { type: 'block-end', index: 0, block: { type: 'text', text: ` ${EXPECTED_REPLY}\n` } },
+          { type: 'finish', reason: { kind: 'stop' } },
+        ],
+        time.tick,
+      )(options)
     },
   }
   const result = await probeModel({ llm, provider: 'demo', model: 'demo-chat', now: time.now })
@@ -143,10 +155,15 @@ test('reply normalization trims outer whitespace but remains exact and case-sens
 
 test('a max-tokens finish counts as available only when the visible text matches', async () => {
   const time = finiteClock()
-  const llm = { stream: terminalStream([
-    { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
-    { type: 'finish', reason: { kind: 'max-tokens', maxTokens: 16 } },
-  ], time.tick) }
+  const llm = {
+    stream: terminalStream(
+      [
+        { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
+        { type: 'finish', reason: { kind: 'max-tokens', maxTokens: 16 } },
+      ],
+      time.tick,
+    ),
+  }
   const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now })
   assert.equal(result.status, 'available')
   assert.equal(result.code, 'OK')
@@ -157,10 +174,15 @@ test('a max-tokens finish counts as available only when the visible text matches
 
 test('a non-streaming adapter may supply the complete matching text block in block-end', async () => {
   const time = finiteClock()
-  const llm = { stream: terminalStream([
-    { type: 'block-end', index: 0, block: { type: 'text', text: EXPECTED_REPLY } },
-    { type: 'finish', reason: { kind: 'stop' } },
-  ], time.tick) }
+  const llm = {
+    stream: terminalStream(
+      [
+        { type: 'block-end', index: 0, block: { type: 'text', text: EXPECTED_REPLY } },
+        { type: 'finish', reason: { kind: 'stop' } },
+      ],
+      time.tick,
+    ),
+  }
   const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now })
   assert.equal(result.status, 'available')
   assert.equal(result.code, 'OK')
@@ -175,16 +197,23 @@ test('a transient failure is retried once and a later answer makes the model ava
   const llm = {
     stream(options) {
       calls += 1
-      const events = calls === 1
-        ? [
-          { type: 'usage', usage: { inputTokens: 4, outputTokens: 0, totalTokens: 4 } },
-          { type: 'finish', reason: { kind: 'error', failure: { code: 'RATE_LIMIT', status: 429, message: 'slow down sk-abcdefghijklmnop' } } },
-        ]
-        : [
-          { type: 'usage', usage: { inputTokens: 4, outputTokens: 1, totalTokens: 5 } },
-          { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
-          { type: 'finish', reason: { kind: 'stop' } },
-        ]
+      const events =
+        calls === 1
+          ? [
+              { type: 'usage', usage: { inputTokens: 4, outputTokens: 0, totalTokens: 4 } },
+              {
+                type: 'finish',
+                reason: {
+                  kind: 'error',
+                  failure: { code: 'RATE_LIMIT', status: 429, message: 'slow down sk-abcdefghijklmnop' },
+                },
+              },
+            ]
+          : [
+              { type: 'usage', usage: { inputTokens: 4, outputTokens: 1, totalTokens: 5 } },
+              { type: 'text-delta', index: 0, text: EXPECTED_REPLY },
+              { type: 'finish', reason: { kind: 'stop' } },
+            ]
       return terminalStream(events, time.tick)(options)
     },
   }
@@ -193,7 +222,10 @@ test('a transient failure is retried once and a later answer makes the model ava
     provider: 'p',
     model: 'm',
     now: time.now,
-    sleep: async (ms) => { sleeps.push(ms); time.tick(100) },
+    sleep: async ms => {
+      sleeps.push(ms)
+      time.tick(100)
+    },
   })
   assert.equal(calls, 2)
   assert.deepEqual(sleeps, [DEFAULT_RETRY_DELAY_MS])
@@ -212,7 +244,18 @@ test('persistent transient failures are reported as inconclusive after at most t
   const llm = {
     stream(options) {
       calls += 1
-      return terminalStream([{ type: 'finish', reason: { kind: 'error', failure: { code: 'RATE_LIMIT', status: 429, message: 'slow down sk-abcdefghijklmnop' } } }], time.tick)(options)
+      return terminalStream(
+        [
+          {
+            type: 'finish',
+            reason: {
+              kind: 'error',
+              failure: { code: 'RATE_LIMIT', status: 429, message: 'slow down sk-abcdefghijklmnop' },
+            },
+          },
+        ],
+        time.tick,
+      )(options)
     },
   }
   const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now, sleep: async () => {} })
@@ -239,7 +282,15 @@ test('provider-wide auth and quota failures stop immediately and remain flagged 
         return terminalStream([{ type: 'finish', reason: { kind: 'error', failure } }], time.tick)(options)
       },
     }
-    const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now, sleep: async () => { throw new Error('must not sleep') } })
+    const result = await probeModel({
+      llm,
+      provider: 'p',
+      model: 'm',
+      now: time.now,
+      sleep: async () => {
+        throw new Error('must not sleep')
+      },
+    })
     assert.equal(calls, 1)
     assert.equal(result.status, 'unavailable')
     assert.equal(result.providerWide, true)
@@ -253,7 +304,10 @@ test('a model-specific error is unavailable without retry or batch-level flag', 
   const llm = {
     stream(options) {
       calls += 1
-      return terminalStream([{ type: 'finish', reason: { kind: 'error', failure: { code: 'UNKNOWN_MODEL', message: 'no such model' } } }], time.tick)(options)
+      return terminalStream(
+        [{ type: 'finish', reason: { kind: 'error', failure: { code: 'UNKNOWN_MODEL', message: 'no such model' } } }],
+        time.tick,
+      )(options)
     },
   }
   const result = await probeModel({ llm, provider: 'p', model: 'missing', now: time.now, sleep: async () => {} })
@@ -289,21 +343,35 @@ test('a request that never completes times out, is aborted, retried once, and re
       calls += 1
       signals.push(options.signal)
       return (async function* () {
-        await new Promise((resolve, reject) => {
+        await new Promise((_resolve, reject) => {
           if (options.signal.aborted) {
             reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
             return
           }
-          options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true })
+          options.signal.addEventListener(
+            'abort',
+            () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+            { once: true },
+          )
         })
       })()
     },
   }
   const started = performance.now()
-  const result = await probeModel({ llm, provider: 'p', model: 'slow', timeoutMs: 20, retryDelayMs: 1, sleep: async () => {} })
+  const result = await probeModel({
+    llm,
+    provider: 'p',
+    model: 'slow',
+    timeoutMs: 20,
+    retryDelayMs: 1,
+    sleep: async () => {},
+  })
   const elapsed = performance.now() - started
   assert.equal(calls, 2)
-  assert.equal(signals.every(signal => signal.aborted), true)
+  assert.equal(
+    signals.every(signal => signal.aborted),
+    true,
+  )
   assert.equal(result.status, 'inconclusive')
   assert.equal(result.code, 'TIMEOUT')
   assert.equal(result.attempts, 2)
@@ -319,14 +387,26 @@ test('external cancellation aborts the upstream signal, does not retry, and neve
     stream(options) {
       calls += 1
       return (async function* () {
-        await new Promise((resolve, reject) => {
-          options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true })
+        await new Promise((_resolve, reject) => {
+          options.signal.addEventListener(
+            'abort',
+            () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+            { once: true },
+          )
           controller.abort()
         })
       })()
     },
   }
-  const result = await probeModel({ llm, provider: 'p', model: 'm', signal: controller.signal, sleep: async () => { throw new Error('must not sleep') } })
+  const result = await probeModel({
+    llm,
+    provider: 'p',
+    model: 'm',
+    signal: controller.signal,
+    sleep: async () => {
+      throw new Error('must not sleep')
+    },
+  })
   assert.equal(calls, 1)
   assert.equal(result.status, 'inconclusive')
   assert.equal(result.code, 'ABORTED')
@@ -341,7 +421,10 @@ test('cancellation during retry sleep stops without another attempt', async () =
   const llm = {
     stream(options) {
       calls += 1
-      return terminalStream([{ type: 'finish', reason: { kind: 'error', failure: { code: 'RATE_LIMIT' } } }], time.tick)(options)
+      return terminalStream(
+        [{ type: 'finish', reason: { kind: 'error', failure: { code: 'RATE_LIMIT' } } }],
+        time.tick,
+      )(options)
     },
   }
   const result = await probeModel({
@@ -406,20 +489,37 @@ test('a normal finish without visible assistant text is never available', async 
 })
 
 test('visible text that does not exactly match the fixed reply is unavailable without retry or raw echo', async () => {
-  for (const reply of ['OK', 'rollcall_ok', `${EXPECTED_REPLY}!`, `The answer is ${EXPECTED_REPLY}`, 'I cannot help with that.']) {
+  for (const reply of [
+    'OK',
+    'rollcall_ok',
+    `${EXPECTED_REPLY}!`,
+    `The answer is ${EXPECTED_REPLY}`,
+    'I cannot help with that.',
+  ]) {
     const time = finiteClock()
     let calls = 0
     const llm = {
       stream(options) {
         calls += 1
-        return terminalStream([
-          { type: 'reasoning-delta', index: 0, text: EXPECTED_REPLY },
-          { type: 'text-delta', index: 1, text: reply },
-          { type: 'finish', reason: { kind: 'stop' } },
-        ], time.tick)(options)
+        return terminalStream(
+          [
+            { type: 'reasoning-delta', index: 0, text: EXPECTED_REPLY },
+            { type: 'text-delta', index: 1, text: reply },
+            { type: 'finish', reason: { kind: 'stop' } },
+          ],
+          time.tick,
+        )(options)
       },
     }
-    const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now, sleep: async () => { throw new Error('must not retry a wrong reply') } })
+    const result = await probeModel({
+      llm,
+      provider: 'p',
+      model: 'm',
+      now: time.now,
+      sleep: async () => {
+        throw new Error('must not retry a wrong reply')
+      },
+    })
     assert.equal(calls, 1, reply)
     assert.equal(result.status, 'unavailable', reply)
     assert.equal(result.code, 'UNEXPECTED_CONTENT')
@@ -428,13 +528,22 @@ test('visible text that does not exactly match the fixed reply is unavailable wi
     assert.equal(result.firstTokenMs, 20)
     assert.equal(result.latencyMs, 30)
     assert.equal(result.finish, 'stop')
-    assert.equal(result.detail, 'Expected the complete visible reply to be ROLLCALL_OK.', 'diagnostic is constant and never echoes the model output')
+    assert.equal(
+      result.detail,
+      'Expected the complete visible reply to be ROLLCALL_OK.',
+      'diagnostic is constant and never echoes the model output',
+    )
   }
 })
 
 test('an empty or malformed response is not called available', async () => {
   const time = finiteClock()
-  const llm = { stream: terminalStream([{ type: 'finish', reason: { kind: 'error', failure: { code: 'EMPTY_RESPONSE', message: 'empty completion' } } }], time.tick) }
+  const llm = {
+    stream: terminalStream(
+      [{ type: 'finish', reason: { kind: 'error', failure: { code: 'EMPTY_RESPONSE', message: 'empty completion' } } }],
+      time.tick,
+    ),
+  }
   const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now, sleep: async () => {} })
   assert.equal(result.status, 'inconclusive')
   assert.equal(result.code, 'EMPTY_RESPONSE')
@@ -465,10 +574,13 @@ test('a content refusal is unavailable rather than a successful probe', async ()
   const llm = {
     stream(options) {
       calls += 1
-      return terminalStream([
-        { type: 'text-delta', index: 0, text: 'I cannot comply.' },
-        { type: 'finish', reason: { kind: 'error', failure: { code: 'CONTENT_REFUSED', message: 'refused' } } },
-      ], time.tick)(options)
+      return terminalStream(
+        [
+          { type: 'text-delta', index: 0, text: 'I cannot comply.' },
+          { type: 'finish', reason: { kind: 'error', failure: { code: 'CONTENT_REFUSED', message: 'refused' } } },
+        ],
+        time.tick,
+      )(options)
     },
   }
   const result = await probeModel({ llm, provider: 'p', model: 'm', now: time.now })

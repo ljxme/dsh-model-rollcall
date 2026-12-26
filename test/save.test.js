@@ -1,7 +1,7 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
-import { editableProviderIds, planModelListSave, saveProviderModels } from '../lib/save.js'
+import test from 'node:test'
 import { validateSaveRequest } from '../lib/http.js'
+import { editableProviderIds, planModelListSave, saveProviderModels } from '../lib/save.js'
 
 function fakeSettings(descriptors, mutate) {
   const calls = { describe: [], mutate: [] }
@@ -18,7 +18,7 @@ function fakeSettings(descriptors, mutate) {
   }
 }
 
-function fakeLlm(providers, directory, models) {
+function fakeLlm(_providers, directory, models) {
   return {
     listProviders: () => [{ id: 'unused', name: 'Unused' }],
     listConfigurableProviders: () => directory,
@@ -31,71 +31,112 @@ function fakeLlm(providers, directory, models) {
 
 test('saving a pi-ai dict provider replaces only its models path with minimal explicit entries in catalog order using the read revision', async () => {
   const directory = [{ provider: 'relay', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'relay'] }]
-  const descriptors = [{
-    ns: 'llm-pi-ai',
-    revision: 7,
-    value: { providers: { relay: { baseURL: 'https://relay.invalid', apiKeyEnv: '[redacted]', models: [] }, other: { models: [{ id: 'untouched' }] } } },
-  }]
+  const descriptors = [
+    {
+      ns: 'llm-pi-ai',
+      revision: 7,
+      value: {
+        providers: {
+          relay: { baseURL: 'https://relay.invalid', apiKeyEnv: '[redacted]', models: [] },
+          other: { models: [{ id: 'untouched' }] },
+        },
+      },
+    },
+  ]
   const settings = fakeSettings(descriptors)
   const llm = fakeLlm([], directory, { relay: [{ id: 'alpha' }, { id: 'beta' }, { id: 'gamma' }, { id: 'alpha' }] })
   const result = await saveProviderModels({ llm, settings, providerId: 'relay', modelIds: ['gamma', 'alpha', 'gamma'] })
-  assert.deepEqual(result, { ok: true, provider: 'relay', namespace: 'llm-pi-ai', models: ['alpha', 'gamma'], count: 2 })
+  assert.deepEqual(result, {
+    ok: true,
+    provider: 'relay',
+    namespace: 'llm-pi-ai',
+    models: ['alpha', 'gamma'],
+    count: 2,
+  })
   assert.deepEqual(settings.calls.describe, [{ redactSecrets: true }])
-  assert.deepEqual(settings.calls.mutate, [{
-    ns: 'llm-pi-ai',
-    revision: 7,
-    operations: [{ op: 'set', path: ['providers', 'relay', 'models'], value: [{ id: 'alpha' }, { id: 'gamma' }] }],
-  }])
+  assert.deepEqual(settings.calls.mutate, [
+    {
+      ns: 'llm-pi-ai',
+      revision: 7,
+      operations: [{ op: 'set', path: ['providers', 'relay', 'models'], value: [{ id: 'alpha' }, { id: 'gamma' }] }],
+    },
+  ])
 })
 
 test('saving preserves tuned fields of retained entries and does not touch other providers or credentials', async () => {
   const directory = [{ provider: 'relay', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'relay'] }]
-  const alpha = { id: 'alpha', name: 'Relay Alpha', contextWindow: 128000, maxTokens: 8192, input: ['text', 'image'], compat: { supportsTemperature: false } }
+  const alpha = {
+    id: 'alpha',
+    name: 'Relay Alpha',
+    contextWindow: 128000,
+    maxTokens: 8192,
+    input: ['text', 'image'],
+    compat: { supportsTemperature: false },
+  }
   const beta = { id: 'beta', name: 'Relay Beta', input: ['text'] }
   const gamma = { id: 'gamma', name: 'Relay Gamma' }
-  const descriptors = [{
-    ns: 'llm-pi-ai',
-    revision: 11,
-    value: { providers: { relay: { apiKeyEnv: '[redacted]', models: [alpha, beta, gamma] }, other: { apiKeyEnv: '[redacted]', models: [{ id: 'other-model', name: 'Other' }] } } },
-  }]
+  const descriptors = [
+    {
+      ns: 'llm-pi-ai',
+      revision: 11,
+      value: {
+        providers: {
+          relay: { apiKeyEnv: '[redacted]', models: [alpha, beta, gamma] },
+          other: { apiKeyEnv: '[redacted]', models: [{ id: 'other-model', name: 'Other' }] },
+        },
+      },
+    },
+  ]
   const settings = fakeSettings(descriptors)
   const llm = fakeLlm([], directory, { relay: [{ id: 'alpha' }, { id: 'beta' }, { id: 'gamma' }] })
   const result = await saveProviderModels({ llm, settings, providerId: 'relay', modelIds: ['gamma', 'alpha'] })
   assert.equal(result.ok, true)
-  assert.deepEqual(settings.calls.mutate[0].operations, [{
-    op: 'set',
-    path: ['providers', 'relay', 'models'],
-    value: [alpha, gamma],
-  }])
+  assert.deepEqual(settings.calls.mutate[0].operations, [
+    {
+      op: 'set',
+      path: ['providers', 'relay', 'models'],
+      value: [alpha, gamma],
+    },
+  ])
   assert.equal(JSON.stringify(settings.calls.mutate[0]).includes('other-model'), false)
   assert.equal(JSON.stringify(settings.calls.mutate[0]).includes('[redacted]'), false)
   assert.equal(JSON.stringify(settings.calls.mutate[0]).includes('beta'), false)
-  assert.notEqual(settings.calls.mutate[0].operations[0].value[0], alpha, 'stored rows are detached from the descriptor snapshot')
+  assert.notEqual(
+    settings.calls.mutate[0].operations[0].value[0],
+    alpha,
+    'stored rows are detached from the descriptor snapshot',
+  )
 })
 
 test('saving folds kept pi-ai modelOverrides into explicit entries and removes the incompatible override map', async () => {
   const directory = [{ provider: 'relay', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'relay'] }]
-  const descriptors = [{
-    ns: 'llm-pi-ai',
-    revision: 3,
-    value: {
-      providers: {
-        relay: {
-          models: [],
-          modelOverrides: {
-            alpha: { name: 'Alpha Tuned', maxTokens: 4096 },
-            dropped: { name: 'Dropped Tune' },
+  const descriptors = [
+    {
+      ns: 'llm-pi-ai',
+      revision: 3,
+      value: {
+        providers: {
+          relay: {
+            models: [],
+            modelOverrides: {
+              alpha: { name: 'Alpha Tuned', maxTokens: 4096 },
+              dropped: { name: 'Dropped Tune' },
+            },
           },
         },
       },
     },
-  }]
+  ]
   const settings = fakeSettings(descriptors)
   const llm = fakeLlm([], directory, { relay: [{ id: 'alpha' }, { id: 'beta' }] })
   const plan = await planModelListSave({ llm, settings, providerId: 'relay', modelIds: ['alpha', 'beta'] })
   assert.equal(plan.ok, true)
   assert.deepEqual(plan.operations, [
-    { op: 'set', path: ['providers', 'relay', 'models'], value: [{ name: 'Alpha Tuned', maxTokens: 4096, id: 'alpha' }, { id: 'beta' }] },
+    {
+      op: 'set',
+      path: ['providers', 'relay', 'models'],
+      value: [{ name: 'Alpha Tuned', maxTokens: 4096, id: 'alpha' }, { id: 'beta' }],
+    },
     { op: 'unset', path: ['providers', 'relay', 'modelOverrides'] },
   ])
 })
@@ -107,18 +148,41 @@ test('saving standalone provider rows and DeepSeek API uses each provider profil
   ]
   const model = { id: 'deepseek-chat', name: 'DeepSeek Chat', inputModalities: ['text'] }
   const descriptors = [
-    { ns: 'custom-row', revision: 2, value: { provider: 'custom-row', models: [{ id: 'row-a', name: 'Row A' }, { id: 'row-b' }] } },
-    { ns: 'llm-deepseek-api-key', revision: 9, value: { apiKeyEnv: '[redacted]', baseURL: 'https://api.deepseek.invalid', models: [model, { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner' }] } },
+    {
+      ns: 'custom-row',
+      revision: 2,
+      value: { provider: 'custom-row', models: [{ id: 'row-a', name: 'Row A' }, { id: 'row-b' }] },
+    },
+    {
+      ns: 'llm-deepseek-api-key',
+      revision: 9,
+      value: {
+        apiKeyEnv: '[redacted]',
+        baseURL: 'https://api.deepseek.invalid',
+        models: [model, { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner' }],
+      },
+    },
   ]
   const settings = fakeSettings(descriptors)
-  const llm = fakeLlm([], directory, { 'custom-row': [{ id: 'row-a' }, { id: 'row-b' }], 'deepseek-official': [{ id: 'deepseek-chat' }, { id: 'deepseek-reasoner' }] })
+  const llm = fakeLlm([], directory, {
+    'custom-row': [{ id: 'row-a' }, { id: 'row-b' }],
+    'deepseek-official': [{ id: 'deepseek-chat' }, { id: 'deepseek-reasoner' }],
+  })
   assert.deepEqual([...editableProviderIds(llm, settings)], ['custom-row', 'deepseek-official'])
   const row = await saveProviderModels({ llm, settings, providerId: 'custom-row', modelIds: ['row-b'] })
   assert.deepEqual(row.models, ['row-b'])
-  assert.deepEqual(settings.calls.mutate.at(-1), { ns: 'custom-row', revision: 2, operations: [{ op: 'set', path: ['models'], value: [{ id: 'row-b' }] }] })
+  assert.deepEqual(settings.calls.mutate.at(-1), {
+    ns: 'custom-row',
+    revision: 2,
+    operations: [{ op: 'set', path: ['models'], value: [{ id: 'row-b' }] }],
+  })
   const api = await saveProviderModels({ llm, settings, providerId: 'deepseek-official', modelIds: ['deepseek-chat'] })
   assert.deepEqual(api.models, ['deepseek-chat'])
-  assert.deepEqual(settings.calls.mutate.at(-1), { ns: 'llm-deepseek-api-key', revision: 9, operations: [{ op: 'set', path: ['models'], value: [model] }] })
+  assert.deepEqual(settings.calls.mutate.at(-1), {
+    ns: 'llm-deepseek-api-key',
+    revision: 9,
+    operations: [{ op: 'set', path: ['models'], value: [model] }],
+  })
   assert.equal(JSON.stringify(settings.calls.mutate.at(-1)).includes('apiKeyEnv'), false)
 })
 
@@ -128,12 +192,22 @@ test('providers without an editable models field are not offered for saving', as
   const settings = fakeSettings(descriptors)
   const llm = fakeLlm([], directory, { 'deepseek-account': [{ id: 'deepseek-chat' }] })
   assert.deepEqual([...editableProviderIds(llm, settings)], [])
-  const result = await saveProviderModels({ llm, settings, providerId: 'deepseek-account', modelIds: ['deepseek-chat'] })
+  const result = await saveProviderModels({
+    llm,
+    settings,
+    providerId: 'deepseek-account',
+    modelIds: ['deepseek-chat'],
+  })
   assert.equal(result.ok, false)
   assert.equal(result.code, 'MODEL_LIST_UNSUPPORTED')
   assert.equal(settings.calls.mutate.length, 0)
   assert.deepEqual([...editableProviderIds(llm, undefined)], [])
-  const unavailable = await saveProviderModels({ llm, settings: undefined, providerId: 'deepseek-account', modelIds: ['deepseek-chat'] })
+  const unavailable = await saveProviderModels({
+    llm,
+    settings: undefined,
+    providerId: 'deepseek-account',
+    modelIds: ['deepseek-chat'],
+  })
   assert.equal(unavailable.code, 'SETTINGS_UNAVAILABLE')
 })
 
@@ -145,9 +219,25 @@ test('save rejects empty selections, unknown models, unavailable catalogs, and n
   const empty = await saveProviderModels({ llm, settings, providerId: 'relay', modelIds: [] })
   assert.equal(empty.code, 'EMPTY_SELECTION')
   assert.match(empty.message, /DSH cannot save an empty model list/)
-  assert.equal((await saveProviderModels({ llm, settings, providerId: 'relay', modelIds: ['alpha', 'forged'] })).code, 'MODEL_NOT_AVAILABLE')
-  assert.equal((await saveProviderModels({ llm, settings, providerId: 'unknown', modelIds: ['alpha'] })).code, 'MODEL_LIST_UNSUPPORTED')
-  const broken = await saveProviderModels({ llm: { ...llm, listModels: async () => { throw new Error('down') } }, settings, providerId: 'relay', modelIds: ['alpha'] })
+  assert.equal(
+    (await saveProviderModels({ llm, settings, providerId: 'relay', modelIds: ['alpha', 'forged'] })).code,
+    'MODEL_NOT_AVAILABLE',
+  )
+  assert.equal(
+    (await saveProviderModels({ llm, settings, providerId: 'unknown', modelIds: ['alpha'] })).code,
+    'MODEL_LIST_UNSUPPORTED',
+  )
+  const broken = await saveProviderModels({
+    llm: {
+      ...llm,
+      listModels: async () => {
+        throw new Error('down')
+      },
+    },
+    settings,
+    providerId: 'relay',
+    modelIds: ['alpha'],
+  })
   assert.equal(broken.code, 'CATALOG_UNAVAILABLE')
   assert.equal(settings.calls.mutate.length, 0)
 })
@@ -158,7 +248,9 @@ test('save reports revision conflicts and sanitizes settings rejections', async 
   const llm = fakeLlm([], directory, { relay: [{ id: 'alpha' }] })
   const conflict = await saveProviderModels({
     llm,
-    settings: fakeSettings(descriptors, async () => { throw Object.assign(new Error('stale'), { code: 'SETTINGS_CONFLICT' }) }),
+    settings: fakeSettings(descriptors, async () => {
+      throw Object.assign(new Error('stale'), { code: 'SETTINGS_CONFLICT' })
+    }),
     providerId: 'relay',
     modelIds: ['alpha'],
   })
@@ -166,7 +258,9 @@ test('save reports revision conflicts and sanitizes settings rejections', async 
   assert.match(conflict.message, /changed after they were read/)
   const rejected = await saveProviderModels({
     llm,
-    settings: fakeSettings(descriptors, async () => { throw Object.assign(new Error('Invalid model list with sk-abcdefghijklmnop'), { code: 'SETTINGS_REJECTED' }) }),
+    settings: fakeSettings(descriptors, async () => {
+      throw Object.assign(new Error('Invalid model list with sk-abcdefghijklmnop'), { code: 'SETTINGS_REJECTED' })
+    }),
     providerId: 'relay',
     modelIds: ['alpha'],
   })
@@ -195,8 +289,26 @@ test('editable discovery reads the provider directory and settings once across e
 })
 
 test('validateSaveRequest accepts only bounded provider and model id arrays', () => {
-  assert.deepEqual(validateSaveRequest({ provider: ' relay ', models: [' alpha ', 'beta', 'alpha'] }), { ok: true, provider: 'relay', models: ['alpha', 'beta'] })
-  for (const body of [null, [], 'x', {}, { provider: 'p' }, { provider: 'p', models: 'm' }, { provider: '', models: ['m'] }, { provider: 'p', models: [1] }, { provider: 'p', models: [''] }, { provider: 'p', models: ['\t'] }, { provider: 'p', models: ['m'.repeat(257)] }, { provider: 'p', models: ['m\n'] }, { provider: 'p', models: Array.from({ length: 513 }, (_, i) => `m${i}`) }]) {
+  assert.deepEqual(validateSaveRequest({ provider: ' relay ', models: [' alpha ', 'beta', 'alpha'] }), {
+    ok: true,
+    provider: 'relay',
+    models: ['alpha', 'beta'],
+  })
+  for (const body of [
+    null,
+    [],
+    'x',
+    {},
+    { provider: 'p' },
+    { provider: 'p', models: 'm' },
+    { provider: '', models: ['m'] },
+    { provider: 'p', models: [1] },
+    { provider: 'p', models: [''] },
+    { provider: 'p', models: ['\t'] },
+    { provider: 'p', models: ['m'.repeat(257)] },
+    { provider: 'p', models: ['m\n'] },
+    { provider: 'p', models: Array.from({ length: 513 }, (_, i) => `m${i}`) },
+  ]) {
     assert.equal(validateSaveRequest(body).ok, false, JSON.stringify(body).slice(0, 100))
   }
 })
