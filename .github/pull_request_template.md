@@ -9,9 +9,12 @@ Read the Code of Conduct and Developer Guide first: CODE_OF_CONDUCT.md
 
 <!-- 这个 PR 改了什么，为什么需要它？ / What does this PR change, and why is it needed? -->
 
-## 关联 Issue / Related Issues
+## 关联的 Issue 或 PR / Related Issue or PR
 
-<!-- 例如 Closes #123；没有关联 issue 请写 N/A。 / For example, Closes #123. Write N/A when there is no related issue. -->
+<!--
+是否关联某个 issue 或 PR？请填写关闭关键字（例如 Closes #123）、引用（例如 Refs #123）或其他相关 issue/PR 的编号或链接；没有关联请写 N/A。
+Is this linked to an issue or PR? Write closing keywords (for example Closes #123), references (for example Refs #123), or numbers or links for other related issues/PRs. Write N/A when there is no related issue or PR.
+-->
 
 ## 改动类型 / Type of Change
 
@@ -46,6 +49,29 @@ Briefly list the key implementation, documentation, test, or generated-artifact 
 
 <!-- 实际测试数量、额外验证、截图或未覆盖的限制 / Actual test counts, extra checks, screenshots, or remaining limits -->
 
+## AI 使用自查 / AI Usage Self-check
+
+<!--
+请勾选最符合实际的一项，并补充 AI 工具与参与范围；未使用 AI 也请勾选第一项。使用 AI 时，请人工复核事实、代码、测试结果和脱敏结果。
+Check the one item that best matches reality and add the AI tools and scope. Check the first item when no AI was used. When AI was used, review facts, code, test results, and redaction yourself.
+-->
+
+- [ ] 未使用 AI / No AI used
+- [ ] AI 辅助：翻译、润色、排查思路或局部代码 / AI-assisted: translation, wording, troubleshooting, or partial code
+- [ ] AI 生成了主要内容，我已人工复核并运行验证 / AI drafted the main content; I reviewed it and ran the verification
+- [ ] AI 代理自动提交 / Submitted automatically by an AI agent
+
+AI 工具与参与范围 / AI tools and scope:
+
+## 本地环境自查 / Local environment self-check
+
+<!-- 请填写实际用于开发和验证的环境，包括 DSH 版本与操作系统；未在真实 DSH 中运行时也请如实注明。 / Fill in the environment used for development and verification, including DSH version and OS. State honestly when real DSH was not used. -->
+
+- DSH 版本 / DSH version:
+- 操作系统与版本 / OS and version:
+- Node.js 版本 / Node.js version:
+- DSH profile（如适用）/ DSH profile (if applicable):
+
 ## 兼容性与风险 / Compatibility and Risk
 
 <!--
@@ -63,6 +89,9 @@ Describe any impact on supported DSH versions, provider scope, checking semantic
 ## 提交前检查 / Pre-submission Checklist
 
 - [ ] 我已阅读并遵守行为准则与开发指南 / I have read and follow the Code of Conduct and Developer Guide
+- [ ] 我已拉取最新仓库，PR 基于最新 `main`，或已说明分叉原因 / I pulled the latest repository and this PR is based on the latest `main`, or I explained the divergence
+- [ ] 我已填写关联的 Issue 或 PR（没有则写 N/A）/ I filled in the related issue or PR (or wrote N/A)
+- [ ] 我已如实填写 AI 使用自查与本地环境自查 / I filled in the AI usage self-check and local environment self-check honestly
 - [ ] 变更范围集中，没有无关重构或格式噪声 / The change is focused and contains no unrelated refactors or formatting noise
 - [ ] 测试覆盖了新的行为结果及相关错误或边界路径（如适用）/ Tests cover the new outcome and relevant error or boundary paths where applicable
 - [ ] 未包含密钥、令牌、私有提供商信息、账号数据或未脱敏日志 / No secrets, tokens, private provider information, account data, or unredacted logs are included

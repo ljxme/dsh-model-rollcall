@@ -27,6 +27,43 @@ body:
         - label: "我已移除所有密钥、令牌、Cookie、账号标识、私有地址及敏感数据。 / I removed all secrets, tokens, cookies, account identifiers, private addresses, and sensitive data."
           required: true
   - type: dropdown
+    id: ai-usage
+    attributes:
+      label: "AI 使用程度自查 / AI usage self-check"
+      description: "请选择最符合本次建议实际情况的一项；使用 AI 时请在提交前人工复核事实、场景与脱敏结果。 / Choose the option that best matches this proposal. When AI was used, review the facts, use case, and redaction yourself before submitting."
+      options:
+        - "未使用 AI / No AI used"
+        - "AI 辅助：翻译、润色、排查思路或局部内容 / AI-assisted: translation, wording, troubleshooting, or partial content"
+        - "AI 生成了主要内容，我已人工复核 / AI drafted the main content; I reviewed it"
+        - "AI 代理自动提交 / Submitted automatically by an AI agent"
+    validations:
+      required: true
+  - type: textarea
+    id: ai-details
+    attributes:
+      label: "AI 使用说明（可选） / AI usage details (optional)"
+      description: "如使用了 AI，可说明工具名称与参与范围，便于判断信息可靠程度；未使用可留空。 / If AI was used, describe the tool and scope to help assess reliability; leave blank when no AI was used."
+      render: text
+  - type: dropdown
+    id: latest
+    attributes:
+      label: "最新仓库自查 / Latest repository self-check"
+      description: "提交前是否已拉取最新仓库，或确认正在使用最新 Release / npm 版本？ / Did you pull the latest repository before submitting, or confirm you are on the latest Release / npm version?"
+      options:
+        - "已拉取最新仓库并在最新 main 上确认 / Pulled the latest repository and confirmed on the latest main"
+        - "已确认使用最新 Release 或 npm 版本 / Confirmed on the latest Release or npm version"
+        - "未拉取最新仓库，使用的是较旧版本 / Did not pull the latest repository; using an older version"
+    validations:
+      required: true
+  - type: input
+    id: related
+    attributes:
+      label: "关联的 Issue 或 PR / Related issue or PR"
+      description: "是否已有相关的 issue 或 PR（类似建议、相关实现或背景）？请填写编号或链接；没有请写“无 / None”。 / Is there a related issue or PR (a similar proposal, related implementation, or background)? List numbers or links, or write “None”."
+      placeholder: "例如 #123；无 / e.g. #123; None"
+    validations:
+      required: true
+  - type: dropdown
     id: area
     attributes:
       label: "建议涉及的区域 / Area of the proposal"
@@ -47,6 +84,20 @@ body:
     attributes:
       label: "要解决的问题 / Problem or use case"
       description: "现在哪里不方便、容易误解或做不到？请说明实际场景与影响。 / What is inconvenient, confusing, or missing today? Describe the real workflow and its impact."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: "本地环境自查 / Local environment self-check"
+      description: "请填写本地实际使用的环境；从源码运行时也请注明 Node.js 版本。 / Describe the environment you actually used. If running from source, also include the Node.js version."
+      value: |
+        - DSH 版本 / DSH version:
+        - 操作系统与版本 / OS and version:
+        - dsh-model-rollcall 版本 / version:
+        - DSH profile（desktop / web / other）:
+        - Node.js 版本（如从源码运行）/ Node.js version (if running from source):
       render: text
     validations:
       required: true
