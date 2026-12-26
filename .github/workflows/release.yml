@@ -137,15 +137,31 @@ jobs:
         run: |
           set -euo pipefail
           flags=()
+          expected_prerelease=false
           if [[ "$VERSION" == *-* ]]; then
             flags+=(--prerelease)
+            expected_prerelease=true
           else
             flags+=(--latest)
           fi
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' > dist/release-assets.txt 2>/dev/null; then
-            grep -Fxq "${TGZ}" dist/release-assets.txt
-            grep -Fxq "SHA256SUMS.txt" dist/release-assets.txt
-            echo "GitHub Release ${TAG} already exists with the expected assets; verifying instead of recreating."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,body,assets > dist/release.json 2>/dev/null; then
+            jq -e --argjson prerelease "$expected_prerelease" --arg tgz "$TGZ" '
+              .isDraft == false and
+              .isPrerelease == $prerelease and
+              ((.body // "") | length > 0) and
+              ((.assets // []) | map(.name) | index($tgz) != null) and
+              ((.assets // []) | map(.name) | index("SHA256SUMS.txt") != null)
+            ' dist/release.json >/dev/null
+            if [[ "$expected_prerelease" == false ]]; then
+              latest_tag="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name')"
+              test "$latest_tag" = "$TAG"
+            fi
+            rm -rf dist/existing-release
+            mkdir -p dist/existing-release
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$TGZ" --pattern "SHA256SUMS.txt" --dir dist/existing-release --clobber
+            cmp -s "dist/${TGZ}" "dist/existing-release/${TGZ}"
+            cmp -s "dist/SHA256SUMS.txt" "dist/existing-release/SHA256SUMS.txt"
+            echo "GitHub Release ${TAG} already exists with matching state and rebuilt assets; verifying instead of recreating."
           else
             gh release create "$TAG" \
               "dist/${TGZ}" \
