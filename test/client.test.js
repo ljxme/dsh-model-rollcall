@@ -48,7 +48,7 @@ test('panel styles live in a standalone stylesheet imported by the client entry 
   assert.equal(PANEL_STYLES, stylesheet, 'the built client receives the stylesheet as text without rewriting it')
   assert.match(source, /^import PANEL_STYLES from '\.\/styles\.css'$/m)
   assert.equal((source.match(/h\('style', null, PANEL_STYLES\)/g) ?? []).length, 1)
-  assert.equal(source.includes('.dmr-card {'), false, 'component logic no longer embeds CSS rules')
+  assert.equal(source.includes('.dmr-card {'), false, 'component logic keeps CSS rules out of the source module')
   assert.equal(source.includes('@keyframes'), false)
   assert.match(build, /loader: \{ '\.css': 'text' \}/)
   for (const rule of ['.dmr-card {', '.dmr-input:focus-visible', '@keyframes dmr-pulse', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 560px)']) {

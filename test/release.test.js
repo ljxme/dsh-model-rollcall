@@ -107,7 +107,7 @@ test('tag guard requires v-prefixed SemVer matching package.json without handwri
   assert.equal(pkg.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0')
   assert.match(pkg.version, /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/)
   assert.match(workflow, /\[\[ "\$TAG" != "v\$\{VERSION\}" \]\]/)
-  assert.equal(workflow.includes('NOTES_FILE="docs/releases/${VERSION}.md"'), false, 'new releases no longer require a handwritten notes file')
+  assert.equal(workflow.includes('NOTES_FILE="docs/releases/${VERSION}.md"'), false, 'the workflow does not require a handwritten notes file')
   assert.equal(workflow.includes('Missing release notes'), false)
   assert.equal(workflow.includes('notes_file='), false)
   for (const version of ['0.1.0', '0.1.1', '0.1.2', '0.1.3', '0.1.4', '0.2.0', '0.3.0', '0.4.0']) {

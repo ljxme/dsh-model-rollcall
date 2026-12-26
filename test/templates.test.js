@@ -210,4 +210,5 @@ test('pull request template has bilingual headings, verification, compatibility,
     assert.ok(pr.includes(phrase), phrase)
   }
   assert.match(pr, /No secrets, tokens, private provider information, account data, or unredacted logs/)
+  assert.ok(pr.includes('[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)'), 'PR template keeps the official DSH attribution badge')
 })
