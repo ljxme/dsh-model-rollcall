@@ -1,0 +1,72 @@
+name: "功能建议 / Feature request"
+description: "提出模型点名的功能或体验改进，并说明要解决的问题。 / Propose a Model Rollcall feature or experience improvement and the problem it solves."
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## 中文
+
+        请用中文或英文任选一种填写，无需重复翻译。先描述要解决的问题和使用场景，再提出希望的做法。当前模型点名只处理已保存且模型列表可在 DSH 设置中编辑的提供商；WorkBuddy 等由账号或自身插件管理目录的提供商仍由各自的插件负责。如果建议涉及调整这个边界，请在提案中说明理由。
+
+        ## English
+
+        Answer in either Chinese or English; there is no need to duplicate. Start with the problem and use case, then describe the behavior you want. Model Rollcall currently handles only saved providers whose model lists are editable in DSH settings; providers whose catalogs are managed by an account or by their own plugin, such as WorkBuddy, remain owned by those plugins. If your proposal changes that boundary, explain why.
+
+        Do not include API keys, tokens, cookies, account identifiers, private base URLs, or other sensitive data.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: "提交前确认 / Before submitting"
+      description: "请勾选全部项目。 / Check every item."
+      options:
+        - label: "我已搜索现有 issue 和 README 中的行为与限制，并确认没有重复建议。 / I searched existing issues and the README behavior and limits, and this is not a duplicate."
+          required: true
+        - label: "我已移除所有密钥、令牌、Cookie、账号标识、私有地址及敏感数据。 / I removed all secrets, tokens, cookies, account identifiers, private addresses, and sensitive data."
+          required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "建议涉及的区域 / Area of the proposal"
+      description: "可以选择多个区域。 / You can select more than one area."
+      multiple: true
+      options:
+        - "提供商范围与目录 / Provider scope and catalog"
+        - "检测流程与结果 / Checking flow and results"
+        - "保存到提供商 / Saving to provider"
+        - "界面、文案或无障碍 / UI, copy, or accessibility"
+        - "安装、升级或兼容性 / Installation, upgrade, or compatibility"
+        - "文档 / Documentation"
+        - "其他 / Other"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: "要解决的问题 / Problem or use case"
+      description: "现在哪里不方便、容易误解或做不到？请说明实际场景与影响。 / What is inconvenient, confusing, or missing today? Describe the real workflow and its impact."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "期望的解决方案 / Proposed solution"
+      description: "描述你希望看到的行为和结果，不必先写成技术实现。 / Describe the behavior and outcome you want; a technical implementation is not required."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "考虑过的替代方案（可选） / Alternatives considered (optional)"
+      description: "有哪些现有办法或替代设计？为什么不够好？ / What workarounds or alternative designs did you consider, and why are they insufficient?"
+      render: text
+  - type: textarea
+    id: context
+    attributes:
+      label: "补充信息（可选） / Additional context (optional)"
+      description: "可补充示例、草图或相关文档链接。请勿包含密钥、账号信息、私有提供商地址或未脱敏日志。 / Add examples, sketches, or relevant documentation links. Do not include secrets, account information, private provider addresses, or unredacted logs."
+      render: text
