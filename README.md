@@ -6,12 +6,12 @@ English | [Simplified Chinese](README-zh-CN.md)
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness) [![npm](https://img.shields.io/npm/v/dsh-model-rollcall?color=4D6BFE&label=npm&style=flat-square)](https://www.npmjs.com/package/dsh-model-rollcall) [![release](https://img.shields.io/github/v/release/ljxme/dsh-model-rollcall?label=release&color=4D6BFE&style=flat-square)](https://github.com/ljxme/dsh-model-rollcall/releases) [![license: MIT](https://img.shields.io/github/license/ljxme/dsh-model-rollcall?color=2DA44E&style=flat-square)](LICENSE) [![DSH 0.4.0-alpha.1 to 0.5.0](https://img.shields.io/badge/DSH-0.4.0--alpha.1%20to%200.5.0-4D6BFE?style=flat-square)](package.json)
 
-Model Rollcall is a DeepSeek Harness (DSH) plugin that checks whether saved models return usable content. It adds a panel to **Settings → Models**, sends each selected model a minimal real conversation, and reports availability and latency from the reply.
+Model Rollcall is a DeepSeek Harness (DSH) plugin that checks whether the saved models of settings-editable providers return usable content. It adds a panel to **Settings → Models**, sends each selected model a minimal real conversation, reports availability and latency, and can save the verified models back to that provider. Providers whose catalogs are managed by their own plugins or accounts, such as WorkBuddy, remain owned and managed by those providers and are outside this plugin's scope.
 
 ## Requirements
 
 - DSH `>=0.4.0-alpha.1 <=0.5.0`. The plugin is developed and verified on `0.4.0-alpha.1`; newer versions in this range are supported by declaration, not individually tested.
-- A saved, routable provider whose credentials are already configured in DSH.
+- A saved, routable provider whose model list is editable through DSH settings and whose credentials are already configured in DSH. Read-only or externally managed catalogs, such as WorkBuddy and DeepSeek Account, are not listed by this plugin; use each provider's own plugin or page to manage them.
 
 ## Installation
 
@@ -46,14 +46,14 @@ Prerelease versions are marked as prereleases on GitHub and are not stable relea
 ## Usage
 
 1. Open **Settings → Models**. The **Model Rollcall** panel is at the bottom of the page, below the provider cards and the add-provider area. It is not placed beside **Get available models**.
-2. Select a saved, currently routable provider. The panel reads saved provider and model catalogs only; save a new provider draft first.
+2. Select a saved, currently routable provider whose model list is editable in DSH settings. The panel lists only settings-editable providers; save a new provider draft first, and manage providers with their own catalog pages outside this panel.
 3. Filter by model ID, name, or description. **Select all** and **Clear** apply to the whole provider catalog, while the filter only changes which rows are visible. Models whose IDs or names look non-chat, such as embeddings or image generation, are deselected by default.
 4. Click **Check available models**. You can cancel while requests are pending. Each finished row shows its status and summary; successful probes include first-token latency, total latency, attempts, and reported token usage when available.
 5. After a complete check, the selection is updated automatically: only **Available** models remain checked; **Unavailable**, **Inconclusive**, skipped, and untested models are unchecked while their result badges remain visible. Click **Save to provider** to make the checked models that provider's saved model list. Saving replaces the list, so unchecked models are removed. At least one available model must be checked. A cancelled or provider-interrupted check cannot be saved.
 
 ### Saving to a provider
 
-**Save to provider** writes only through the provider's DSH-editable `models` configuration. The button is disabled until a complete check finishes and stays unavailable for providers whose model list is managed elsewhere by DSH, such as an account-supplied catalog. The UI states how many checked models will replace the list before you save. After a successful save, the panel shows the saved count and refreshes its local catalog to the retained models. A settings conflict is reported instead of overwriting a concurrent change.
+**Save to provider** writes only through the provider's DSH-editable `models` configuration. Only providers with such an editable model list appear in the panel, so providers managed by DSH or by their own plugin are never offered for checking or saving here. The button is disabled until a complete check finishes with at least one available model checked. The UI states how many checked models will replace the list before you save. After a successful save, the panel shows the saved count and refreshes its local catalog to the retained models. A settings conflict is reported instead of overwriting a concurrent change.
 
 ### Result statuses
 
@@ -66,6 +66,7 @@ Prerelease versions are marked as prereleases on GitHub and are not stable relea
 
 ## Behavior and limits
 
+- Model Rollcall handles only saved, currently routable providers whose model lists are editable through DSH settings. Providers whose catalogs are managed by an account or by their own plugin, such as WorkBuddy, are not listed, checked, or modified by this plugin; their own pages and plugins remain responsible for them.
 - Each check sends a real text-generation request through the provider's registered adapter, credentials, and network path. The single user message is `Reply with exactly ROLLCALL_OK and nothing else.`, with no system prompt or tools and a default output cap of 16 tokens.
 - A normal finish alone is not enough for **Available**. The plugin evaluates visible assistant text only: streamed text fragments are assembled in order, a completed text block is used when provided, and reasoning or tool-call payloads are ignored. Outer whitespace is trimmed; matching remains exact and case-sensitive. Empty visible text is inconclusive, while non-empty text that does not match `ROLLCALL_OK` is unavailable without retry. The plugin does not echo model output into its result diagnostics.
 - Successful probes report two latency measurements. **First-token latency** is the time from the start of the final successful attempt to its first non-whitespace visible assistant text. **Total latency** runs from the start of the first attempt through any failed attempt, retry wait, and final terminal status.

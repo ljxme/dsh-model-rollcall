@@ -75,14 +75,16 @@ function getPath(root: unknown, path: readonly string[]): unknown {
   return current
 }
 
-function locateProvider(providerId: string, llm: ModelSaveLlmService, settings: SettingsService): EditableProvider | undefined {
-  if (typeof llm.listConfigurableProviders !== 'function') return undefined
-  const listed = llm.listConfigurableProviders()
-  if (!Array.isArray(listed)) return undefined
-  const entry = listed.find(candidate => candidate !== null && typeof candidate === 'object' && candidate.provider === providerId)
-  if (entry === undefined || typeof entry.settingsNs !== 'string' || entry.settingsNs.length === 0 || !Array.isArray(entry.settingsPath) || !entry.settingsPath.every((part: unknown) => typeof part === 'string')) return undefined
-  const descriptors = settings.describe({ redactSecrets: true })
-  if (!Array.isArray(descriptors)) return undefined
+function directoryEntry(entry: unknown): ConfigurableProviderInfo | undefined {
+  if (entry === null || typeof entry !== 'object') return undefined
+  const candidate = entry as Partial<ConfigurableProviderInfo>
+  if (typeof candidate.provider !== 'string' || candidate.provider.length === 0) return undefined
+  if (typeof candidate.settingsNs !== 'string' || candidate.settingsNs.length === 0) return undefined
+  if (!Array.isArray(candidate.settingsPath) || !candidate.settingsPath.every((part: unknown) => typeof part === 'string')) return undefined
+  return candidate as ConfigurableProviderInfo
+}
+
+function projectEditableProvider(entry: ConfigurableProviderInfo, descriptors: readonly SettingsDescriptor[]): EditableProvider | undefined {
   const descriptor = descriptors.find(candidate => candidate !== null && typeof candidate === 'object' && candidate.ns === entry.settingsNs)
   if (descriptor === undefined) return undefined
   const settingsPath = [...entry.settingsPath]
@@ -91,12 +93,28 @@ function locateProvider(providerId: string, llm: ModelSaveLlmService, settings: 
   return { entry, descriptor, settingsPath, modelsPath }
 }
 
+function locateProvider(providerId: string, llm: ModelSaveLlmService, settings: SettingsService): EditableProvider | undefined {
+  if (typeof llm.listConfigurableProviders !== 'function') return undefined
+  const listed = llm.listConfigurableProviders()
+  if (!Array.isArray(listed)) return undefined
+  const address = directoryEntry(listed.find(candidate => candidate !== null && typeof candidate === 'object' && candidate.provider === providerId))
+  if (address === undefined) return undefined
+  const descriptors = settings.describe({ redactSecrets: true })
+  if (!Array.isArray(descriptors)) return undefined
+  return projectEditableProvider(address, descriptors)
+}
+
 export function editableProviderIds(llm: ModelSaveLlmService, settings: SettingsService | undefined): Set<string> {
   if (settings === undefined || llm === null || typeof llm !== 'object' || typeof llm.listConfigurableProviders !== 'function') return new Set()
   try {
+    const listed = llm.listConfigurableProviders()
+    if (!Array.isArray(listed)) return new Set()
+    const descriptors = settings.describe({ redactSecrets: true })
+    if (!Array.isArray(descriptors)) return new Set()
     const ids = new Set<string>()
-    for (const entry of llm.listConfigurableProviders()) {
-      if (entry !== null && typeof entry === 'object' && typeof entry.provider === 'string' && locateProvider(entry.provider, llm, settings) !== undefined) ids.add(entry.provider)
+    for (const entry of listed) {
+      const address = directoryEntry(entry)
+      if (address !== undefined && projectEditableProvider(address, descriptors) !== undefined) ids.add(address.provider)
     }
     return ids
   } catch {

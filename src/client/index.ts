@@ -47,7 +47,6 @@ interface ProviderInfo {
   name: string
   models: ModelInfo[]
   error?: string
-  savable?: boolean
 }
 
 interface SaveState {
@@ -107,13 +106,13 @@ interface ClientContext {
 
 const ZH = {
   title: '模型点名',
-  intro: '逐个检测已保存提供商的模型，并可将通过检测的可用模型保存为该提供商的模型列表。',
-  scopeNote: '检测范围是已保存且当前可路由的提供商；新增草稿请先保存。检测本身只读；只有点击“保存到提供商”才会更新所选提供商的模型列表，不会改动其他设置。',
+  intro: '逐个检测模型列表可在 DSH 设置中编辑的已保存提供商，并可将通过检测的可用模型保存为该提供商的模型列表。',
+  scopeNote: '只检测模型列表可在 DSH 设置中编辑、已保存且当前可路由的提供商；WorkBuddy 等由账号或自身插件管理目录的提供商不在此列出，本插件不会检测或修改它们。检测本身只读；只有点击“保存到提供商”才会更新所选提供商的模型列表，不会改动其他设置。',
   refresh: '刷新列表',
   loading: '正在读取模型列表…',
   loadFailed: '无法读取模型列表：{message}',
   invalidCatalog: '模型目录响应格式不正确。',
-  empty: '还没有已保存且可用的提供商。先在“设置 → 模型”添加并保存一个提供商，再回来点名。',
+  empty: '还没有可点名的提供商。这里只列出模型列表可在 DSH 设置中编辑、已保存且当前可路由的提供商；由账号或自身插件管理目录的提供商不在此列。先在“设置 → 模型”添加并保存一个提供商，再回来点名。',
   providerLabel: '提供商',
   providerLoadError: '模型目录读取失败：{message}',
   providerEmpty: '这个提供商没有列出可检测的模型。',
@@ -137,7 +136,6 @@ const ZH = {
   saveSummary: '将把已勾选的 {count} 个模型保存到该提供商；未勾选的模型会从此列表移除。',
   saveNeedOne: '没有可用模型被勾选；至少保留一个可用模型才能保存。',
   saveNeedsComplete: '整轮检测已中断，本次结果不能保存；请重新检测并等待全部完成。',
-  saveUnavailable: '该提供商的模型列表由 DSH 管理或当前不可编辑，无法在此保存。',
   noSelection: '请至少勾选一个模型。',
   progressLabel: '模型检测进度',
   progressText: '已完成 {done} / {total}',
@@ -182,13 +180,13 @@ const ZH = {
 
 const EN = {
   title: 'Model rollcall',
-  intro: 'Check saved provider models and save the available ones as that provider\'s model list.',
-  scopeNote: 'Only saved providers that are currently routable are checked; save new drafts first. Checks are read-only. Only Save to provider updates the selected provider\'s model list; other settings are left unchanged.',
+  intro: 'Check saved providers whose model lists are editable in DSH settings, and save the available ones as that provider\'s model list.',
+  scopeNote: 'Only saved, currently routable providers whose model lists are editable in DSH settings are checked. Providers whose catalog is managed by an account or by their own plugin, such as WorkBuddy, are not listed here and are never checked or changed by this plugin. Checks are read-only. Only Save to provider updates the selected provider\'s model list; other settings are left unchanged.',
   refresh: 'Refresh',
   loading: 'Loading models…',
   loadFailed: 'Could not load models: {message}',
   invalidCatalog: 'The model catalog response was not valid.',
-  empty: 'There are no saved, available providers yet. Add and save a provider under Settings → Models, then come back.',
+  empty: 'There are no providers to check yet. This panel lists only saved, currently routable providers whose model lists are editable in DSH settings; providers whose catalog is managed by an account or by their own plugin are not included. Add and save a provider under Settings → Models, then come back.',
   providerLabel: 'Provider',
   providerLoadError: 'Could not read this model catalog: {message}',
   providerEmpty: 'This provider lists no models to check.',
@@ -212,7 +210,6 @@ const EN = {
   saveSummary: '{count} checked models will replace this provider\'s model list; unchecked models will be removed from it.',
   saveNeedOne: 'No available model is checked. At least one available model is required to save.',
   saveNeedsComplete: 'The check was interrupted, so these results cannot be saved. Run a complete check and wait for it to finish.',
-  saveUnavailable: 'This provider\'s model list is managed by DSH or is not editable here, so it cannot be saved.',
   noSelection: 'Select at least one model.',
   progressLabel: 'Model check progress',
   progressText: '{done} / {total} finished',
@@ -325,7 +322,7 @@ function normalizeProviders(value: unknown): ProviderInfo[] {
   const seen = new Set<string>()
   const providers: ProviderInfo[] = []
   for (const raw of value as any[]) {
-    if (raw === null || typeof raw !== 'object' || typeof raw.id !== 'string' || raw.id.length === 0 || seen.has(raw.id)) continue
+    if (raw === null || typeof raw !== 'object' || typeof raw.id !== 'string' || raw.id.length === 0 || raw.savable !== true || seen.has(raw.id)) continue
     seen.add(raw.id)
     const models: ModelInfo[] = []
     const modelIds = new Set<string>()
@@ -346,7 +343,6 @@ function normalizeProviders(value: unknown): ProviderInfo[] {
       name: typeof raw.name === 'string' && raw.name.length > 0 ? raw.name : raw.id,
       models,
       ...(typeof raw.error === 'string' && raw.error.length > 0 ? { error: safeDetail(raw.error) } : {}),
-      ...(raw.savable === true ? { savable: true } : {}),
     })
   }
   return providers
@@ -620,7 +616,6 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   const saving = saveState.status === 'saving'
   const busy = checking || saving
   const loading = catalogState.status === 'loading'
-  const savable = provider?.savable === true
 
   const clearOutcome = useCallback(() => {
     setResults(new Map())
@@ -706,7 +701,7 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   }, [busy, limits.concurrency, provider, selectedTargets])
 
   const saveModels = useCallback(() => {
-    if (busy || provider === null || !savable || phase !== 'done' || !saveReady || selectedTargets.length === 0) return
+    if (busy || provider === null || phase !== 'done' || !saveReady || selectedTargets.length === 0) return
     const providerKey = provider.id
     const ids = selectedTargets.map(model => model.id)
     setSaveState({ status: 'saving' })
@@ -751,7 +746,7 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
         setSaveState({ status: 'error', message })
       }
     })()
-  }, [busy, phase, provider, saveReady, savable, selectedTargets, t])
+  }, [busy, phase, provider, saveReady, selectedTargets, t])
 
   const cancelBatch = useCallback(() => {
     batchRef.current?.cancel()
@@ -760,17 +755,16 @@ function RollcallPanel({ ctx, t }: { ctx: ClientContext; t: Translate }) {
   const titleId = 'dmr-title'
   const noticeText = notice?.kind === 'stopped' ? t('stoppedNotice', { reason: reasonForCode(notice, t) }) : ''
   const showEmptyProviders = catalogState.status === 'ready' && providers.length === 0
-  const canSave = savable && phase === 'done' && saveReady && !busy && selectedTargets.length > 0
+  const canSave = phase === 'done' && saveReady && !busy && selectedTargets.length > 0
   const saveMessageText = saveState.status === 'saved'
     ? t('saveSuccess', { count: saveState.count ?? 0 })
     : saveState.status === 'error' ? t('saveFailed', { message: saveState.message ?? '' }) : ''
   const saveGuidance = saveState.status === 'saved'
     ? ''
-    : !savable ? t('saveUnavailable')
-      : phase !== 'done' ? t('saveHint')
-        : !saveReady ? t('saveNeedsComplete')
-          : selectedTargets.length === 0 ? t('saveNeedOne')
-            : t('saveSummary', { count: selectedTargets.length })
+    : phase !== 'done' ? t('saveHint')
+      : !saveReady ? t('saveNeedsComplete')
+        : selectedTargets.length === 0 ? t('saveNeedOne')
+          : t('saveSummary', { count: selectedTargets.length })
 
   return h(React.Fragment, null,
     h('style', null, CSS),
