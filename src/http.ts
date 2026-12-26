@@ -88,6 +88,24 @@ export function validateProbeRequest(body: unknown): ProbeValidation {
   return { ok: true, provider: normalizedProvider, model: normalizedModel }
 }
 
+export type RefreshValidation =
+  | { ok: true; provider: string }
+  | { ok: false; message: string }
+
+export function validateRefreshRequest(body: unknown): RefreshValidation {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, message: 'Request body must be a JSON object.' }
+  }
+  const { provider } = body as { provider?: unknown }
+  if (typeof provider !== 'string') return { ok: false, message: 'provider must be a string.' }
+  if (/[\u0000-\u001f\u007f]/.test(provider)) return { ok: false, message: 'provider must not contain control characters.' }
+  const normalizedProvider = provider.trim()
+  if (normalizedProvider.length === 0 || normalizedProvider.length > 128) {
+    return { ok: false, message: 'provider must contain between 1 and 128 characters.' }
+  }
+  return { ok: true, provider: normalizedProvider }
+}
+
 export type SaveValidation =
   | { ok: true; provider: string; models: string[] }
   | { ok: false; message: string }

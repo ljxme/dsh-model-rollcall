@@ -38,7 +38,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "check": "npm run typecheck && npm run build && node --check index.js && node --check client.js && node --check lib/config.js && node --check lib/probe.js && node --check lib/catalog.js && node --check lib/http.js && node --check lib/routes.js && node --check lib/save.js && node --check lib/host.js",
+    "check": "npm run typecheck && npm run build && node --check index.js && node --check client.js && node --check lib/config.js && node --check lib/probe.js && node --check lib/catalog.js && node --check lib/discover.js && node --check lib/http.js && node --check lib/routes.js && node --check lib/save.js && node --check lib/host.js",
     "pretest": "npm run build",
     "test": "node --test test/*.test.js",
     "prepack": "npm run build"

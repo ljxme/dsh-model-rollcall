@@ -54,7 +54,7 @@ export type ModelSaveResult =
   | { ok: true; provider: string; namespace: string; models: string[]; count: number }
   | ModelSaveFailure
 
-interface EditableProvider {
+export interface EditableProvider {
   entry: ConfigurableProviderInfo
   descriptor: SettingsDescriptor
   settingsPath: string[]
@@ -93,7 +93,7 @@ function projectEditableProvider(entry: ConfigurableProviderInfo, descriptors: r
   return { entry, descriptor, settingsPath, modelsPath }
 }
 
-function locateProvider(providerId: string, llm: ModelSaveLlmService, settings: SettingsService): EditableProvider | undefined {
+export function locateEditableProvider(providerId: string, llm: ModelSaveLlmService, settings: SettingsService): EditableProvider | undefined {
   if (typeof llm.listConfigurableProviders !== 'function') return undefined
   const listed = llm.listConfigurableProviders()
   if (!Array.isArray(listed)) return undefined
@@ -104,29 +104,33 @@ function locateProvider(providerId: string, llm: ModelSaveLlmService, settings: 
   return projectEditableProvider(address, descriptors)
 }
 
-export function editableProviderIds(llm: ModelSaveLlmService, settings: SettingsService | undefined): Set<string> {
-  if (settings === undefined || llm === null || typeof llm !== 'object' || typeof llm.listConfigurableProviders !== 'function') return new Set()
+export function editableProviderNamespaces(llm: ModelSaveLlmService, settings: SettingsService | undefined): Map<string, string> {
+  if (settings === undefined || llm === null || typeof llm !== 'object' || typeof llm.listConfigurableProviders !== 'function') return new Map()
   try {
     const listed = llm.listConfigurableProviders()
-    if (!Array.isArray(listed)) return new Set()
+    if (!Array.isArray(listed)) return new Map()
     const descriptors = settings.describe({ redactSecrets: true })
-    if (!Array.isArray(descriptors)) return new Set()
-    const ids = new Set<string>()
+    if (!Array.isArray(descriptors)) return new Map()
+    const namespaces = new Map<string, string>()
     for (const entry of listed) {
       const address = directoryEntry(entry)
-      if (address !== undefined && projectEditableProvider(address, descriptors) !== undefined) ids.add(address.provider)
+      if (address !== undefined && projectEditableProvider(address, descriptors) !== undefined) namespaces.set(address.provider, address.settingsNs)
     }
-    return ids
+    return namespaces
   } catch {
-    return new Set()
+    return new Map()
   }
+}
+
+export function editableProviderIds(llm: ModelSaveLlmService, settings: SettingsService | undefined): Set<string> {
+  return new Set(editableProviderNamespaces(llm, settings).keys())
 }
 
 export async function planModelListSave({ llm, settings, providerId, modelIds }: ModelSaveRequest): Promise<ModelSavePlan> {
   if (settings === undefined) return { ok: false, code: 'SETTINGS_UNAVAILABLE', message: 'The DSH settings service is unavailable in this profile.' }
   let target: EditableProvider | undefined
   try {
-    target = locateProvider(providerId, llm, settings)
+    target = locateEditableProvider(providerId, llm, settings)
   } catch {
     return { ok: false, code: 'SETTINGS_UNAVAILABLE', message: 'The DSH settings service could not be read.' }
   }

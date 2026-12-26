@@ -15,6 +15,7 @@ await build({
     config: path.join(src, 'config.ts'),
     probe: path.join(src, 'probe.ts'),
     catalog: path.join(src, 'catalog.ts'),
+    discover: path.join(src, 'discover.ts'),
     http: path.join(src, 'http.ts'),
     routes: path.join(src, 'routes.ts'),
     save: path.join(src, 'save.ts'),

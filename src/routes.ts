@@ -1,8 +1,9 @@
 import { readCatalog, type CatalogLlmService } from './catalog.js'
 import { DEFAULT_CONFIG, type Config } from './config.js'
-import { HttpError, readJsonBody, sendJson, validateProbeRequest, validateSaveRequest, type JsonResponse, type RequestWithHeaders } from './http.js'
+import { discoverProviderModels, type ModelDiscoveryFailureCode, type ModelDiscoveryLlmService } from './discover.js'
+import { HttpError, readJsonBody, sendJson, validateProbeRequest, validateRefreshRequest, validateSaveRequest, type JsonResponse, type RequestWithHeaders } from './http.js'
 import { probeModel, type LlmProbeService, type ProbeOptions } from './probe.js'
-import { editableProviderIds, saveProviderModels, type ModelSaveFailure, type ModelSaveLlmService, type SettingsService } from './save.js'
+import { editableProviderIds, editableProviderNamespaces, saveProviderModels, type ModelSaveFailure, type ModelSaveLlmService, type SettingsService } from './save.js'
 
 export interface RouteRequest extends RequestWithHeaders {
   method?: string
@@ -13,7 +14,7 @@ export interface RouteResponse extends JsonResponse {
   off?(event: string, listener: (...args: unknown[]) => void): unknown
 }
 
-export interface RouteLlmService extends CatalogLlmService, LlmProbeService, ModelSaveLlmService {}
+export interface RouteLlmService extends CatalogLlmService, LlmProbeService, ModelSaveLlmService, ModelDiscoveryLlmService {}
 
 export type ProbeOverrides = Partial<Pick<ProbeOptions, 'timeoutMs' | 'retryDelayMs' | 'maxTokens' | 'sleep' | 'now'>>
 
@@ -27,7 +28,16 @@ export interface RouteHandlerOptions {
 export interface RouteHandlers {
   catalog(req: RouteRequest, res: RouteResponse): Promise<void>
   probe(req: RouteRequest, res: RouteResponse): Promise<void>
+  refresh(req: RouteRequest, res: RouteResponse): Promise<void>
   save(req: RouteRequest, res: RouteResponse): Promise<void>
+}
+
+const REFRESH_ERROR_STATUS: Record<ModelDiscoveryFailureCode, number> = {
+  SETTINGS_UNAVAILABLE: 503,
+  MODEL_LIST_UNSUPPORTED: 409,
+  DISCOVERY_UNAVAILABLE: 501,
+  DISCOVERY_EMPTY: 502,
+  DISCOVERY_FAILED: 502,
 }
 
 const SAVE_ERROR_STATUS: Record<ModelSaveFailure['code'], number> = {
@@ -60,11 +70,11 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
         return
       }
       try {
-        const editable = editableProviderIds(llm, getSettings())
-        const providers = await readCatalog(llm, editable)
+        const namespaces = editableProviderNamespaces(llm, getSettings())
+        const providers = await readCatalog(llm, new Set(namespaces.keys()))
         sendJson(res, 200, {
           ok: true,
-          providers: providers.map(provider => ({ ...provider, savable: true })),
+          providers: providers.map(provider => ({ ...provider, savable: true, ...(namespaces.has(provider.id) ? { namespace: namespaces.get(provider.id) } : {}) })),
           limits: { concurrency: config.concurrency, maxTokens: config.maxTokens, timeoutMs: config.timeoutMs },
         })
       } catch {
@@ -121,6 +131,56 @@ export function createRouteHandlers({ llm, config = DEFAULT_CONFIG, probeOptions
       } catch {
         try {
           sendJson(res, 500, errorPayload('INTERNAL', 'The probe could not be completed.'))
+        } catch {
+          // The peer may already have closed the connection.
+        }
+      } finally {
+        res.off?.('close', onClose)
+      }
+    },
+
+    async refresh(req, res) {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, errorPayload('METHOD_NOT_ALLOWED', 'Use POST to refresh the full model catalog.'), { allow: 'POST' })
+        return
+      }
+      const controller = new AbortController()
+      const onClose = (): void => {
+        if (!res.writableEnded) controller.abort()
+      }
+      res.on?.('close', onClose)
+      try {
+        let body: Record<string, unknown>
+        try {
+          body = await readJsonBody(req)
+        } catch (error: unknown) {
+          if (error instanceof HttpError) {
+            sendJson(res, error.status, errorPayload(error.code, error.message), error.status === 413 ? { connection: 'close' } : {})
+            return
+          }
+          throw error
+        }
+        const validated = validateRefreshRequest(body)
+        if (!validated.ok) {
+          sendJson(res, 400, errorPayload('BAD_REQUEST', validated.message))
+          return
+        }
+        if (!llm.listProviders().some(provider => provider.id === validated.provider)) {
+          sendJson(res, 404, errorPayload('PROVIDER_NOT_FOUND', `Provider "${validated.provider}" is not currently configured.`))
+          return
+        }
+        const result = await discoverProviderModels({
+          llm,
+          settings: getSettings(),
+          providerId: validated.provider,
+          signal: controller.signal,
+        })
+        if (controller.signal.aborted) return
+        if (result.ok) sendJson(res, 200, result)
+        else sendJson(res, REFRESH_ERROR_STATUS[result.code], errorPayload(result.code, result.message))
+      } catch {
+        try {
+          sendJson(res, 500, errorPayload('REFRESH_FAILED', 'The full model catalog could not be refreshed.'))
         } catch {
           // The peer may already have closed the connection.
         }

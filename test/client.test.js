@@ -24,7 +24,7 @@ function loadClientPlugin() {
 
 const { definition, plugin } = loadClientPlugin()
 const testing = plugin.__testing
-const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, completedAvailableSelection, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, API_ROOT, CONCURRENCY } = testing
+const { createProbeBatch, normalizeProbePayload, normalizeProviders, defaultSelection, filterModels, countResults, availableModelIds, mergeRefreshedModels, retainedSelection, providerCardTarget, canSaveModels, reasonForCode, describeResult, dictionaries, PANEL_STYLES, PROVIDER_CARD_SLOT, KNOWN_PROVIDER_NAMESPACES, API_ROOT, CONCURRENCY } = testing
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 
@@ -50,9 +50,14 @@ test('panel styles live in a standalone stylesheet imported by the client entry 
   assert.equal(source.includes('.dmr-card {'), false, 'component logic no longer embeds CSS rules')
   assert.equal(source.includes('@keyframes'), false)
   assert.match(build, /loader: \{ '\.css': 'text' \}/)
-  for (const rule of ['.dmr-card {', '.dmr-select:focus-visible', '@keyframes dmr-pulse', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 560px)']) {
+  for (const rule of ['.dmr-card {', '.dmr-input:focus-visible', '@keyframes dmr-pulse', '@media (prefers-reduced-motion: reduce)', '@media (max-width: 560px)']) {
     assert.ok(stylesheet.includes(rule), rule)
   }
+  for (const retired of ['.dmr-providerRow', '.dmr-select', '.dmr-fieldLabel']) {
+    assert.equal(stylesheet.includes(retired), false, `${retired} belonged to the removed global provider selector`)
+  }
+  assert.match(source, /setSelectedIds\(availableModelIds\(finalResults\)\)/, 'every terminal batch applies the available-only selection')
+  assert.equal(source.includes('completedAvailableSelection'), false)
 })
 
 test('zh and en dictionaries have identical, non-empty keys', () => {
@@ -74,11 +79,12 @@ test('zh and en dictionaries have identical, non-empty keys', () => {
   assert.match(dictionaries.en.scopeNote, /Only Save to provider updates/)
 })
 
-test('apply registers locale dictionaries and the models footer slot through official services', () => {
+test('apply registers keyed provider-card slots for official and catalog-discovered adapter namespaces', async () => {
   const localeRegistrations = []
   const slotRegistrations = []
   const disposers = []
   let unregisterLocale = false
+  const originalFetch = globalThis.fetch
   const ctx = {
     effect(factory) {
       const dispose = factory()
@@ -96,25 +102,60 @@ test('apply registers locale dictionaries and the models footer slot through off
     },
     slots: {
       inject(name, callback) {
-        assert.equal(name, 'settings.models.footer')
-        return callback()
+        assert.equal(name, PROVIDER_CARD_SLOT)
+        const dispose = callback()
+        if (typeof dispose === 'function') disposers.push(dispose)
       },
       register(options, component) {
-        slotRegistrations.push([options, component])
-        return () => {}
+        const entry = { options, component, disposed: false }
+        slotRegistrations.push(entry)
+        return () => { entry.disposed = true }
       },
     },
   }
-  plugin.apply(ctx)
+  globalThis.fetch = async (url) => {
+    assert.equal(url, `${API_ROOT}/catalog`)
+    return {
+      ok: true,
+      async json() {
+        return { ok: true, providers: [{ namespace: 'llm-pi-ai' }, { namespace: 'llm-deepseek-api-key' }, { namespace: 'custom-editable-adapter' }, { namespace: 'llm-pi-ai' }, { namespace: '' }, {}] }
+      },
+    }
+  }
+  try {
+    plugin.apply(ctx)
+    await new Promise(resolve => setTimeout(resolve, 0))
+  } finally {
+    globalThis.fetch = originalFetch
+  }
   assert.equal(localeRegistrations.length, 1)
   assert.equal(localeRegistrations[0][0], 'dsh-model-rollcall')
   assert.equal(localeRegistrations[0][1].zh, dictionaries.zh)
   assert.equal(localeRegistrations[0][1].en, dictionaries.en)
-  assert.equal(slotRegistrations.length, 1)
-  assert.deepEqual(slotRegistrations[0][0], { name: 'settings.models.footer', id: 'dsh-model-rollcall', order: 10 })
-  assert.equal(typeof slotRegistrations[0][1], 'function')
-  for (const dispose of disposers) dispose()
+  assert.equal(PROVIDER_CARD_SLOT, 'settings.models.provider-card')
+  assert.deepEqual([...KNOWN_PROVIDER_NAMESPACES], ['llm-pi-ai', 'llm-deepseek-api-key'])
+  assert.deepEqual(slotRegistrations.map(entry => entry.options), [
+    { name: 'settings.models.provider-card', key: 'llm-pi-ai' },
+    { name: 'settings.models.provider-card', key: 'llm-deepseek-api-key' },
+    { name: 'settings.models.provider-card', key: 'custom-editable-adapter' },
+  ])
+  assert.equal(slotRegistrations.every(entry => typeof entry.component === 'function'), true)
+  assert.equal(slotRegistrations.some(entry => entry.options.name === 'settings.models.footer'), false)
+  assert.equal(slotRegistrations[0].component({ configured: false, provider: { provider: 'relay' } }), null, 'unsaved drafts do not render the panel')
+  for (const dispose of disposers.reverse()) dispose()
   assert.equal(unregisterLocale, true)
+  assert.equal(slotRegistrations.every(entry => entry.disposed), true)
+})
+
+test('provider cards map only configured directory rows to their own provider id', () => {
+  assert.equal(providerCardTarget(null), null)
+  assert.equal(providerCardTarget(undefined), null)
+  assert.equal(providerCardTarget({ configured: false, provider: { provider: 'relay' } }), null)
+  assert.equal(providerCardTarget({ configured: 'yes', provider: { provider: 'relay' } }), null)
+  assert.equal(providerCardTarget({ configured: true }), null)
+  assert.equal(providerCardTarget({ configured: true, provider: { provider: '' } }), null)
+  assert.equal(providerCardTarget({ configured: true, provider: { provider: 42 } }), null)
+  assert.equal(providerCardTarget({ configured: true, provider: { provider: 'relay', displayName: 'Relay', active: true }, keyConfigured: false }), 'relay')
 })
 
 test('defaultSelection checks chat-like models only and filterModels searches id, name, and description', () => {
@@ -137,7 +178,7 @@ test('normalizeProviders drops malformed, duplicate, and non-editable rows and m
   const providers = normalizeProviders([
     null,
     { id: '' },
-    { id: 'p', name: 'Provider P', savable: true, models: [{ id: 'm1', name: 'M1' }, { id: 'm1', name: 'duplicate' }, { id: '' }, null, { id: 'embedding-1', name: 'Embed', description: 'vec', nonChat: true }] },
+    { id: 'p', name: 'Provider P', savable: true, namespace: 'llm-pi-ai', models: [{ id: 'm1', name: 'M1' }, { id: 'm1', name: 'duplicate' }, { id: '' }, null, { id: 'embedding-1', name: 'Embed', description: 'vec', nonChat: true }] },
     { id: 'p', name: 'duplicate provider', savable: true },
     { id: 'broken', error: 'could not list', savable: true },
     { id: 'workbuddy', name: 'WorkBuddy', models: [{ id: 'managed-model' }] },
@@ -146,6 +187,7 @@ test('normalizeProviders drops malformed, duplicate, and non-editable rows and m
   ])
   assert.equal(providers.length, 2)
   assert.equal(providers[0].id, 'p')
+  assert.equal(providers[0].namespace, 'llm-pi-ai')
   assert.deepEqual(providers[0].models, [
     { id: 'm1', name: 'M1', nonChat: false },
     { id: 'embedding-1', name: 'Embed', description: 'vec', nonChat: true },
@@ -158,19 +200,47 @@ test('normalizeProviders drops malformed, duplicate, and non-editable rows and m
   assert.deepEqual(normalizeProviders([{ id: 'only-managed', name: 'Managed', models: [] }]), [])
 })
 
-test('completed probe results check only available models and uncheck every other verdict', () => {
+test('probe results check only available models and uncheck every other verdict', () => {
   const results = new Map([
     ['a', { status: 'available' }],
     ['b', { status: 'unavailable' }],
     ['c', { status: 'inconclusive' }],
     ['d', { status: 'available' }],
     ['e', { status: 'skipped' }],
+    ['f', { status: 'unselected' }],
+    ['g', { status: 'queued' }],
+    ['h', { status: 'running' }],
   ])
   assert.deepEqual([...availableModelIds(results)], ['a', 'd'])
   assert.deepEqual([...availableModelIds(new Map())], [])
-  assert.deepEqual([...completedAvailableSelection(results, null)], ['a', 'd'])
-  assert.equal(completedAvailableSelection(results, 'user'), null, 'cancelled batches leave the current selection untouched')
-  assert.equal(completedAvailableSelection(results, 'provider'), null, 'provider-aborted batches leave the current selection untouched')
+  assert.deepEqual([...availableModelIds(new Map([['a', { status: 'unavailable' }], ['b', { status: 'inconclusive' }], ['c', { status: 'skipped' }]]))], [])
+})
+
+test('refreshing merges the full catalog without overwriting tuned metadata or auto-checking restored models', () => {
+  const existing = [
+    { id: 'saved', name: 'My Tuned Name', description: 'My notes', nonChat: false },
+    { id: 'removed-before', name: 'Removed Before', nonChat: false },
+  ]
+  const merged = mergeRefreshedModels('relay', 'Relay', existing, [
+    { id: 'saved', name: 'Official Saved Name', description: 'Server description', nonChat: false },
+    { id: 'restored-chat', name: 'Restored Chat', nonChat: false },
+    { id: 'restored-chat', name: 'Duplicate' },
+    { id: 'text-embedding-3-small', name: 'Embedding', nonChat: true },
+    { id: '' },
+    null,
+  ])
+  assert.deepEqual(merged, [
+    { id: 'saved', name: 'My Tuned Name', description: 'My notes', nonChat: false },
+    { id: 'restored-chat', name: 'Restored Chat', nonChat: false },
+    { id: 'text-embedding-3-small', name: 'Embedding', nonChat: true },
+  ])
+  assert.deepEqual([...retainedSelection(new Set(['saved', 'removed-before']), merged)], ['saved'])
+  assert.deepEqual([...retainedSelection(new Set(['saved', 'restored-chat']), merged)], ['saved', 'restored-chat'])
+  assert.deepEqual([...retainedSelection(new Set(['removed-before']), merged)], [])
+  assert.deepEqual(mergeRefreshedModels('relay', 'Relay', existing, [{ id: 'new-chat', name: '', nonChat: false }]), [
+    { id: 'new-chat', name: 'new-chat', nonChat: false },
+  ])
+  assert.deepEqual(mergeRefreshedModels('relay', 'Relay', existing, 'invalid'), [])
 })
 
 test('save eligibility depends only on a loaded provider, an idle panel, and a nonempty selection', () => {
@@ -200,14 +270,33 @@ test('save UI copy is localized, scoped to settings-editable providers, and warn
     assert.equal(retired in dictionaries.zh, false, retired)
     assert.equal(retired in dictionaries.en, false, retired)
   }
+  assert.equal(dictionaries.zh.refresh, '重新载入')
+  assert.equal(dictionaries.zh.refreshModels, '刷新模型')
+  assert.equal(dictionaries.zh.refreshingModels, '正在刷新…')
+  assert.match(dictionaries.zh.refreshModelsHint, /完整模型目录/)
+  assert.match(dictionaries.zh.refreshModelsHint, /不会修改已保存设置/)
+  assert.match(dictionaries.zh.refreshSuccess, /共 \{count\} 个模型/)
+  assert.match(dictionaries.zh.refreshFailed, /刷新完整模型列表失败/)
+  assert.match(dictionaries.en.refreshModels, /Refresh models/)
+  assert.match(dictionaries.en.refreshModelsHint, /complete model catalog/)
+  assert.match(dictionaries.en.refreshSuccess, /\{count\} models/)
+  assert.match(dictionaries.en.refreshFailed, /Could not refresh the full model list/)
+  for (const key of ['refreshErrorUnavailable', 'refreshErrorEmpty', 'refreshErrorSettings', 'refreshErrorFailed']) {
+    assert.equal(typeof dictionaries.zh[key], 'string', `zh.${key}`)
+    assert.equal(typeof dictionaries.en[key], 'string', `en.${key}`)
+  }
+  for (const retired of ['saveUnavailable', 'saveNeedsComplete', 'noSelection', 'providerLabel', 'empty']) {
+    assert.equal(retired in dictionaries.zh, false, retired)
+    assert.equal(retired in dictionaries.en, false, retired)
+  }
+  assert.match(dictionaries.zh.scopeNote, /当前提供商/)
   assert.match(dictionaries.zh.scopeNote, /模型列表可在 DSH 设置中编辑/)
-  assert.match(dictionaries.zh.scopeNote, /WorkBuddy/)
-  assert.match(dictionaries.zh.scopeNote, /不会检测或修改它们/)
-  assert.match(dictionaries.en.scopeNote, /model lists are editable in DSH settings/)
-  assert.match(dictionaries.en.scopeNote, /WorkBuddy/)
-  assert.match(dictionaries.en.scopeNote, /never checked or changed/)
-  assert.match(dictionaries.zh.empty, /模型列表可在 DSH 设置中编辑/)
-  assert.match(dictionaries.en.empty, /model lists are editable in DSH settings/)
+  assert.match(dictionaries.zh.scopeNote, /只有点击“保存到提供商”才会更新该提供商的模型列表/)
+  assert.match(dictionaries.en.scopeNote, /this provider/i)
+  assert.match(dictionaries.en.scopeNote, /editable in DSH settings/)
+  assert.match(dictionaries.en.scopeNote, /Only Save to provider updates this provider/)
+  assert.match(dictionaries.zh.providerUnavailable, /先保存提供商/)
+  assert.match(dictionaries.en.providerUnavailable, /Save the provider first/)
   assert.match(dictionaries.zh.reasonUnexpectedContent, /ROLLCALL_OK/)
   assert.match(dictionaries.en.reasonUnexpectedContent, /ROLLCALL_OK/)
 })

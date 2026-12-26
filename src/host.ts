@@ -11,6 +11,7 @@ export const inject = ['llm']
 export const ROUTES = Object.freeze({
   catalog: '/dsh-model-rollcall/catalog',
   probe: '/dsh-model-rollcall/probe',
+  refresh: '/dsh-model-rollcall/refresh',
   save: '/dsh-model-rollcall/save',
 })
 
@@ -51,6 +52,7 @@ export function apply(ctx: HostContext, config: Readonly<Config> = DEFAULT_CONFI
       try {
         disposers.push(web.webServer.register({ kind: 'exact', path: ROUTES.catalog, handler: handlers.catalog }))
         disposers.push(web.webServer.register({ kind: 'exact', path: ROUTES.probe, handler: handlers.probe }))
+        disposers.push(web.webServer.register({ kind: 'exact', path: ROUTES.refresh, handler: handlers.refresh }))
         disposers.push(web.webServer.register({ kind: 'exact', path: ROUTES.save, handler: handlers.save }))
       } catch (error: unknown) {
         for (const dispose of disposers.reverse()) dispose()
