@@ -436,7 +436,8 @@
 .dmr-tone--unavailable {
   color: var(--dsw-alias-state-error-primary);
 }
-.dmr-tone--inconclusive {
+.dmr-tone--inconclusive,
+.dmr-tone--mismatch {
   color: var(--dsw-alias-state-warn-primary);
 }
 .dmr-tone--running {
@@ -523,6 +524,44 @@
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   line-height: 18px;
+}
+.dmr-dialog {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  margin: auto;
+  padding: 16px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+}
+.dmr-dialog::backdrop {
+  background: color-mix(in srgb, black 45%, transparent);
+}
+.dmr-dialogForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+.dmr-dialogTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+}
+.dmr-dialogText {
+  margin: 0;
+}
+.dmr-dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 @media (max-width: 560px) {
   .dmr-card {

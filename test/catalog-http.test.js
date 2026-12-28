@@ -589,6 +589,88 @@ test('save route persists checked models through Settings with revision and retu
       const conflict = await postJson(`${origin}/save`, { provider: 'demo', models: ['good'] })
       assert.equal(conflict.status, 409)
       assert.equal((await conflict.json()).error.code, 'SETTINGS_CONFLICT')
+
+      const discoveredDirectory = demoDirectory()
+      const kept = { id: 'good', name: 'Kept' }
+      let discoveredRevision = 3
+      const discoveredMutations = []
+      const discoveredSettings = {
+        describe() {
+          return [
+            {
+              ns: 'llm-pi-ai',
+              revision: discoveredRevision,
+              value: { providers: { demo: { models: [structuredClone(kept)] } } },
+            },
+          ]
+        },
+        async mutate(_ns, operations, expectedRevision) {
+          discoveredMutations.push({ operations: structuredClone(operations), expectedRevision })
+          discoveredRevision += 1
+        },
+      }
+      const discoveredLlm = {
+        ...base,
+        listConfigurableProviders: () => discoveredDirectory,
+        async listModels() {
+          return [{ id: 'good', name: 'Good' }]
+        },
+        async discoverModels() {
+          return [
+            { id: 'good', name: 'Good' },
+            { id: 'beta', name: 'Beta' },
+          ]
+        },
+      }
+      const discoveredRoutes = createRouteHandlers({ llm: discoveredLlm, settings: () => discoveredSettings })
+      await withServer(
+        async (req, res) => {
+          const path = new URL(req.url, 'http://localhost').pathname
+          return path.endsWith('/restore') ? discoveredRoutes.restore(req, res) : discoveredRoutes.save(req, res)
+        },
+        async discoveredOrigin => {
+          const savedDiscovered = await postJson(`${discoveredOrigin}/save`, {
+            provider: 'demo',
+            models: ['good', 'beta'],
+          })
+          assert.equal(savedDiscovered.status, 200)
+          const savedBody = await savedDiscovered.json()
+          assert.deepEqual(savedBody.models, ['good', 'beta'])
+          assert.match(savedBody.undoToken, /^[a-f0-9]{32}$/)
+          assert.equal('previous' in savedBody, false)
+          assert.deepEqual(discoveredMutations[0].operations[0].value, [kept, { id: 'beta', name: 'Beta' }])
+          const restored = await postJson(`${discoveredOrigin}/restore`, {
+            provider: 'demo',
+            undoToken: savedBody.undoToken,
+          })
+          assert.equal(restored.status, 200)
+          assert.deepEqual((await restored.json()).models, ['good'])
+          assert.deepEqual(discoveredMutations[1].operations[0].value, [kept])
+          const again = await postJson(`${discoveredOrigin}/restore`, {
+            provider: 'demo',
+            undoToken: savedBody.undoToken,
+          })
+          assert.equal(again.status, 404)
+          assert.equal((await again.json()).error.code, 'UNDO_NOT_FOUND')
+        },
+      )
+      const expiredRoutes = createRouteHandlers({
+        llm: discoveredLlm,
+        settings: () => discoveredSettings,
+        undoTtlMs: 0,
+      })
+      await withServer(expiredRoutes.save, async expiredOrigin => {
+        const expiredSave = await postJson(`${expiredOrigin}/save`, { provider: 'demo', models: ['good', 'beta'] })
+        const expiredBody = await expiredSave.json()
+        await withServer(expiredRoutes.restore, async restoreOrigin => {
+          const expired = await postJson(`${restoreOrigin}/restore`, {
+            provider: 'demo',
+            undoToken: expiredBody.undoToken,
+          })
+          assert.equal(expired.status, 409)
+          assert.equal((await expired.json()).error.code, 'UNDO_EXPIRED')
+        })
+      })
       const unsupported = createRouteHandlers({
         llm: { ...base, listConfigurableProviders: () => [] },
         settings: () => settings,
@@ -608,6 +690,7 @@ test('Host entry registers catalog, probe, refresh, and save routes on webServer
   assert.equal(ROUTES.probe, '/dsh-model-rollcall/probe')
   assert.equal(ROUTES.refresh, '/dsh-model-rollcall/refresh')
   assert.equal(ROUTES.save, '/dsh-model-rollcall/save')
+  assert.equal(ROUTES.restore, '/dsh-model-rollcall/restore')
 
   const registrations = []
   let disposeEffect
@@ -660,6 +743,7 @@ test('Host entry registers catalog, probe, refresh, and save routes on webServer
       ['exact', ROUTES.probe],
       ['exact', ROUTES.refresh],
       ['exact', ROUTES.save],
+      ['exact', ROUTES.restore],
     ],
   )
   assert.equal(

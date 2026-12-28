@@ -25,11 +25,30 @@ export interface ModelSaveLlmService extends CatalogLlmService {
   listConfigurableProviders?(): readonly ConfigurableProviderInfo[]
 }
 
+export interface AdmittedModel {
+  id: string
+  name?: string
+}
+
+export type AdmitMissingModels = (
+  missingIds: readonly string[],
+) => Promise<{ ok: true; models: readonly AdmittedModel[] } | ModelSaveFailure>
+
+/** Model rows and overrides captured before a replacement, used only for undo. */
+export interface ModelListSnapshot {
+  models: unknown[]
+  modelOverrides?: Record<string, unknown>
+}
+
 export interface ModelSaveRequest {
   llm: ModelSaveLlmService
   settings: SettingsService | undefined
   providerId: string
   modelIds: readonly string[]
+  /** Confirms ids that are absent from listModels, typically after model discovery. */
+  admitMissing?: AdmitMissingModels
+  /** Include the pre-write snapshot on a successful result. The HTTP route keeps it server-side. */
+  includePrevious?: boolean
 }
 
 export interface ModelSavePlanSuccess {
@@ -38,6 +57,7 @@ export interface ModelSavePlanSuccess {
   revision: number
   operations: SettingsPathOp[]
   modelIds: string[]
+  previous: ModelListSnapshot
 }
 
 export interface ModelSaveFailure {
@@ -56,7 +76,15 @@ export interface ModelSaveFailure {
 export type ModelSavePlan = ModelSavePlanSuccess | ModelSaveFailure
 
 export type ModelSaveResult =
-  { ok: true; provider: string; namespace: string; models: string[]; count: number } | ModelSaveFailure
+  | {
+      ok: true
+      provider: string
+      namespace: string
+      models: string[]
+      count: number
+      previous?: ModelListSnapshot
+    }
+  | ModelSaveFailure
 
 export interface EditableProvider {
   entry: ConfigurableProviderInfo
@@ -67,6 +95,24 @@ export interface EditableProvider {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function hasControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index)
+    if (code <= 0x1f || code === 0x7f) return true
+  }
+  return false
+}
+
+function admittedRow(id: string, extra: AdmittedModel | undefined): Record<string, unknown> {
+  const row: Record<string, unknown> = { id }
+  const name = extra?.name
+  if (typeof name !== 'string') return row
+  const trimmed = name.trim()
+  if (trimmed.length === 0 || trimmed.length > 160 || trimmed === id || hasControlCharacters(trimmed)) return row
+  row.name = trimmed
+  return row
 }
 
 function getPath(root: unknown, path: readonly string[]): unknown {
@@ -160,6 +206,7 @@ export async function planModelListSave({
   settings,
   providerId,
   modelIds,
+  admitMissing,
 }: ModelSaveRequest): Promise<ModelSavePlan> {
   if (settings === undefined)
     return {
@@ -206,15 +253,42 @@ export async function planModelListSave({
       code: 'EMPTY_SELECTION',
       message: 'DSH cannot save an empty model list for this provider; check at least one model.',
     }
+  const missing: string[] = []
   for (const id of selected) {
-    if (!known.has(id))
+    if (!known.has(id)) missing.push(id)
+  }
+  const admitted = new Map<string, AdmittedModel>()
+  if (missing.length > 0) {
+    if (admitMissing === undefined)
       return {
         ok: false,
         code: 'MODEL_NOT_AVAILABLE',
         message: 'A selected model is not in the current catalog for this provider.',
       }
+    let admittedResult: { ok: true; models: readonly AdmittedModel[] } | ModelSaveFailure
+    try {
+      admittedResult = await admitMissing(missing)
+    } catch {
+      return {
+        ok: false,
+        code: 'MODEL_NOT_AVAILABLE',
+        message: 'A selected model could not be confirmed with the provider catalog.',
+      }
+    }
+    if (!admittedResult.ok) return admittedResult
+    for (const model of admittedResult.models) {
+      if (typeof model.id === 'string' && model.id.length > 0 && !admitted.has(model.id)) admitted.set(model.id, model)
+    }
+    for (const id of missing) {
+      if (!admitted.has(id))
+        return {
+          ok: false,
+          code: 'MODEL_NOT_AVAILABLE',
+          message: 'A selected model is not in the current catalog for this provider.',
+        }
+    }
   }
-  const ordered = catalogIds.filter(id => selected.has(id))
+  const ordered = [...catalogIds.filter(id => selected.has(id)), ...missing.filter(id => admitted.has(id))]
   const rawModels = getPath(target.descriptor.value, target.modelsPath) as unknown[]
   const existing = new Map<string, Record<string, unknown>>()
   for (const row of rawModels) {
@@ -227,8 +301,13 @@ export async function planModelListSave({
     const previous = existing.get(id)
     if (previous !== undefined) return structuredClone(previous)
     const override = rawOverrides[id]
-    return { ...(isRecord(override) ? structuredClone(override) : {}), id }
+    if (isRecord(override)) return { ...structuredClone(override), id }
+    return admittedRow(id, admitted.get(id))
   })
+  const previous: ModelListSnapshot = {
+    models: structuredClone(rawModels),
+    ...(Object.keys(rawOverrides).length > 0 ? { modelOverrides: structuredClone(rawOverrides) } : {}),
+  }
   const operations: SettingsPathOp[] = [{ op: 'set', path: target.modelsPath, value: rows }]
   if (Object.keys(rawOverrides).length > 0)
     operations.push({ op: 'unset', path: [...target.settingsPath, 'modelOverrides'] })
@@ -238,6 +317,7 @@ export async function planModelListSave({
     revision: target.descriptor.revision,
     operations,
     modelIds: ordered,
+    previous,
   }
 }
 
@@ -272,5 +352,71 @@ export async function saveProviderModels(input: ModelSaveRequest): Promise<Model
     namespace: plan.namespace,
     models: plan.modelIds,
     count: plan.modelIds.length,
+    ...(input.includePrevious === true ? { previous: plan.previous } : {}),
   }
+}
+
+export async function restoreProviderModels({
+  llm,
+  settings,
+  providerId,
+  snapshot,
+}: {
+  llm: ModelSaveLlmService
+  settings: SettingsService | undefined
+  providerId: string
+  snapshot: ModelListSnapshot
+}): Promise<ModelSaveResult> {
+  if (settings === undefined) {
+    return {
+      ok: false,
+      code: 'SETTINGS_UNAVAILABLE',
+      message: 'The DSH settings service is unavailable in this profile.',
+    }
+  }
+  let target: EditableProvider | undefined
+  try {
+    target = locateEditableProvider(providerId, llm, settings)
+  } catch {
+    return { ok: false, code: 'SETTINGS_UNAVAILABLE', message: 'The DSH settings service could not be read.' }
+  }
+  if (target === undefined) {
+    return {
+      ok: false,
+      code: 'MODEL_LIST_UNSUPPORTED',
+      message: 'This provider does not expose an editable model list through DSH settings.',
+    }
+  }
+  const models = structuredClone(snapshot.models)
+  const operations: SettingsPathOp[] = [{ op: 'set', path: target.modelsPath, value: models }]
+  if (snapshot.modelOverrides !== undefined) {
+    operations.push({
+      op: 'set',
+      path: [...target.settingsPath, 'modelOverrides'],
+      value: structuredClone(snapshot.modelOverrides),
+    })
+  }
+  try {
+    await settings.mutate(target.entry.settingsNs, operations, target.descriptor.revision)
+  } catch (error: unknown) {
+    const failure = (error ?? {}) as { code?: unknown; name?: unknown; message?: unknown }
+    if (failure.code === 'SETTINGS_CONFLICT' || failure.name === 'SettingsConflictError') {
+      return {
+        ok: false,
+        code: 'SETTINGS_CONFLICT',
+        message: 'The provider settings changed after they were read. Refresh the catalog and try again.',
+      }
+    }
+    const detail = sanitizeDetail(typeof failure.message === 'string' ? failure.message : String(error), 400)
+    return { ok: false, code: 'SAVE_REJECTED', message: detail || 'DSH refused the model list update.' }
+  }
+  const ids: string[] = []
+  const seen = new Set<string>()
+  for (const row of models) {
+    if (isRecord(row) && typeof row.id === 'string' && row.id.length > 0 && !seen.has(row.id)) {
+      seen.add(row.id)
+      ids.push(row.id)
+    }
+  }
+  return { ok: true, provider: providerId, namespace: target.entry.settingsNs, models: ids, count: ids.length }
 }

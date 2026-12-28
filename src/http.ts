@@ -148,3 +148,26 @@ export function validateSaveRequest(body: unknown): SaveValidation {
   }
   return { ok: true, provider: normalizedProvider, models: selected }
 }
+
+const UNDO_TOKEN = /^[a-f0-9]{32}$/
+
+export type RestoreValidation = { ok: true; provider: string; undoToken: string } | { ok: false; message: string }
+
+export function validateRestoreRequest(body: unknown): RestoreValidation {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, message: 'Request body must be a JSON object.' }
+  }
+  const { provider, undoToken } = body as { provider?: unknown; undoToken?: unknown }
+  if (typeof provider !== 'string' || typeof undoToken !== 'string') {
+    return { ok: false, message: 'provider and undoToken must be strings.' }
+  }
+  if (hasControlCharacters(provider) || hasControlCharacters(undoToken)) {
+    return { ok: false, message: 'provider and undoToken must not contain control characters.' }
+  }
+  const normalizedProvider = provider.trim()
+  if (normalizedProvider.length === 0 || normalizedProvider.length > 128) {
+    return { ok: false, message: 'provider must contain between 1 and 128 characters.' }
+  }
+  if (!UNDO_TOKEN.test(undoToken)) return { ok: false, message: 'undoToken is not a valid undo token.' }
+  return { ok: true, provider: normalizedProvider, undoToken }
+}

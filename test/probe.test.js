@@ -488,7 +488,7 @@ test('a normal finish without visible assistant text is never available', async 
   }
 })
 
-test('visible text that does not exactly match the fixed reply is unavailable without retry or raw echo', async () => {
+test('visible text that does not exactly match the fixed reply is a mismatch without retry or raw echo', async () => {
   for (const reply of [
     'OK',
     'rollcall_ok',
@@ -521,7 +521,7 @@ test('visible text that does not exactly match the fixed reply is unavailable wi
       },
     })
     assert.equal(calls, 1, reply)
-    assert.equal(result.status, 'unavailable', reply)
+    assert.equal(result.status, 'mismatch', reply)
     assert.equal(result.code, 'UNEXPECTED_CONTENT')
     assert.equal(result.providerWide, false)
     assert.equal(result.attempts, 1)
@@ -593,4 +593,97 @@ test('a content refusal is unavailable rather than a successful probe', async ()
 
 test('probeModel rejects a missing LLM service', async () => {
   await assert.rejects(() => probeModel({ llm: null, provider: 'p', model: 'm' }), TypeError)
+})
+
+test('a max-tokens finish retries once with a higher output cap and can then match', async () => {
+  const time = finiteClock()
+  const caps = []
+  let calls = 0
+  const llm = {
+    stream(options) {
+      calls += 1
+      caps.push(options.maxTokens)
+      const text = calls === 1 ? 'ROLL' : EXPECTED_REPLY
+      return terminalStream(
+        [
+          { type: 'text-delta', index: 0, text },
+          { type: 'finish', reason: { kind: 'max-tokens' } },
+        ],
+        time.tick,
+      )(options)
+    },
+  }
+  const result = await probeModel({
+    llm,
+    provider: 'p',
+    model: 'm',
+    maxTokens: 16,
+    now: time.now,
+    sleep: async () => {},
+  })
+  assert.deepEqual(caps, [16, 256])
+  assert.equal(result.status, 'available')
+  assert.equal(result.attempts, 2)
+  assert.equal(result.finish, 'max-tokens')
+})
+
+test('a max-tokens finish that still does not match stays a mismatch after the raised retry', async () => {
+  const time = finiteClock()
+  const caps = []
+  const llm = {
+    stream(options) {
+      caps.push(options.maxTokens)
+      return terminalStream(
+        [
+          { type: 'text-delta', index: 0, text: 'not the token' },
+          { type: 'finish', reason: { kind: 'max-tokens' } },
+        ],
+        time.tick,
+      )(options)
+    },
+  }
+  const result = await probeModel({
+    llm,
+    provider: 'p',
+    model: 'm',
+    maxTokens: 16,
+    now: time.now,
+    sleep: async () => {},
+  })
+  assert.deepEqual(caps, [16, 256])
+  assert.equal(result.status, 'mismatch')
+  assert.equal(result.code, 'UNEXPECTED_CONTENT')
+  assert.equal(result.attempts, 2)
+  assert.equal(result.detail.includes('not the token'), false)
+})
+
+test('an output cap that cannot be raised does not retry a mismatched reply', async () => {
+  const time = finiteClock()
+  let calls = 0
+  const llm = {
+    stream(options) {
+      calls += 1
+      assert.equal(options.maxTokens, 4096)
+      return terminalStream(
+        [
+          { type: 'text-delta', index: 0, text: 'ROLL' },
+          { type: 'finish', reason: { kind: 'max-tokens' } },
+        ],
+        time.tick,
+      )(options)
+    },
+  }
+  const result = await probeModel({
+    llm,
+    provider: 'p',
+    model: 'm',
+    maxTokens: 4096,
+    now: time.now,
+    sleep: async () => {
+      throw new Error('must not retry when the output cap is already at the limit')
+    },
+  })
+  assert.equal(calls, 1)
+  assert.equal(result.status, 'mismatch')
+  assert.equal(result.attempts, 1)
 })
