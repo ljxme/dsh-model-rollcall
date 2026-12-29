@@ -47,7 +47,7 @@ var React = __toESM(require("react"), 1);
 var icon_default = '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">\n  <rect x="1.75" y="1.75" width="32.5" height="32.5" rx="8.25" fill="#000000" stroke="#FFFFFF" stroke-width="1.5"/>\n  <path d="M11 18.5 15.5 23 25.5 13" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>\n</svg>\n';
 
 // src/client/styles.css
-var styles_default = ".dmr-card {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-card *,\n.dmr-card *::before,\n.dmr-card *::after {\n  box-sizing: border-box;\n}\n.dmr-embedBar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-embedTitle {\n  font-weight: 500;\n}\n.dmr-embedHint {\n  flex: 1 1 180px;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-header {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dmr-heading {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n.dmr-title {\n  margin: 0;\n  font-size: 16px;\n  line-height: 24px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-intro {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.dmr-scope {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-input {\n  width: 100%;\n  height: 34px;\n  padding: 0 10px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  font: inherit;\n  accent-color: var(--dsw-alias-brand-primary);\n  flex: 1 1 180px;\n  min-width: 120px;\n}\n.dmr-settingsPage {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-settingsForm {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n.dmr-fieldset {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  margin: 0;\n  padding: 12px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dmr-legend {\n  padding: 0 4px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n.dmr-toggleRow {\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  width: fit-content;\n  cursor: pointer;\n}\n.dmr-toggleRow .dmr-check {\n  margin: 0;\n}\n.dmr-toggleLabel {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n.dmr-help {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-modeNote {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-warning {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-state-warn-primary);\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);\n  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, transparent);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-settingsGrid {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n.dmr-settingField {\n  display: grid;\n  grid-template-columns: minmax(156px, 0.9fr) minmax(112px, 140px) minmax(0, 2fr);\n  align-items: start;\n  gap: 6px 12px;\n  min-width: 0;\n  padding-top: 12px;\n  border-top: 0.5px solid var(--dsw-alias-border-l1);\n}\n.dmr-settingField:first-child {\n  padding-top: 0;\n  border-top: none;\n}\n.dmr-settingField .dmr-input {\n  width: 100%;\n  flex: none;\n  min-width: 0;\n}\n.dmr-settingLabel {\n  padding-top: 7px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n  line-height: 20px;\n}\n.dmr-settingHelp {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  padding-top: 8px;\n}\n.dmr-fieldError {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-inlineError {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-standaloneSelect {\n  cursor: pointer;\n}\n.dmr-standaloneSelect:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dmr-input:focus-visible,\n.dmr-btn:focus-visible,\n.dmr-check:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dmr-input:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dmr-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  flex: none;\n  height: 34px;\n  padding: 0 13px;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  font: inherit;\n  font-weight: 500;\n  white-space: nowrap;\n  cursor: pointer;\n}\n@media (hover: hover) {\n  .dmr-btn:hover:not(:disabled) {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n  .dmr-btn--primary:hover:not(:disabled) {\n    background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);\n  }\n}\n.dmr-btn:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.dmr-btn--small {\n  height: 30px;\n  padding: 0 10px;\n  font-size: 12px;\n}\n.dmr-btn--primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n@media (pointer: coarse) {\n  .dmr-input {\n    font-size: 16px;\n  }\n}\n.dmr-message {\n  margin: 0;\n  padding: 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dmr-message--error {\n  color: var(--dsw-alias-state-error-primary);\n  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent);\n}\n.dmr-message--success {\n  color: var(--dsw-alias-state-success-primary);\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent);\n}\n.dmr-saveHint {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-modelToolbar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-count {\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.dmr-modelList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  max-height: 340px;\n  overflow-y: auto;\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dmr-modelRow {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 9px 12px;\n  border-top: 0.5px solid var(--dsw-alias-border-l1);\n}\n.dmr-modelRow:first-child {\n  border-top: none;\n}\n.dmr-modelLabel {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  min-width: 0;\n  flex: 1 1 auto;\n  cursor: pointer;\n}\n.dmr-check {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  margin: 2px 0 0;\n  accent-color: var(--dsw-alias-brand-primary);\n  cursor: pointer;\n}\n.dmr-check:disabled {\n  cursor: default;\n}\n.dmr-modelText {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n.dmr-modelIdentity {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 8px;\n  min-width: 0;\n}\n.dmr-modelId {\n  min-width: 0;\n  overflow-wrap: anywhere;\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;\n  font-size: 12px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-modelName {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 20px;\n  overflow-wrap: anywhere;\n}\n.dmr-modelDescription {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n.dmr-tag {\n  padding: 0 6px;\n  color: var(--dsw-alias-label-secondary);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  font-size: 11px;\n  line-height: 17px;\n  white-space: nowrap;\n}\n.dmr-resultDetail {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n.dmr-latency {\n  font-weight: 500;\n}\n.dmr-latency--fast {\n  color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-latency--medium {\n  color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-latency--slow {\n  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-resultCode {\n  color: var(--dsw-alias-label-secondary);\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;\n}\n.dmr-rowStatus {\n  flex: none;\n  padding-top: 1px;\n}\n.dmr-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  padding: 1px 8px;\n  color: var(--dsw-alias-label-secondary);\n  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);\n  border-radius: 999px;\n  background: color-mix(in srgb, currentColor 8%, transparent);\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 500;\n  white-space: nowrap;\n}\n.dmr-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dmr-tone--available {\n  color: var(--dsw-alias-state-success-primary);\n}\n.dmr-tone--unavailable {\n  color: var(--dsw-alias-state-error-primary);\n}\n.dmr-tone--inconclusive {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.dmr-tone--running {\n  color: var(--dsw-alias-brand-primary);\n}\n.dmr-tone--running .dmr-dot {\n  animation: dmr-pulse 1.1s ease-in-out infinite;\n}\n.dmr-tone--queued,\n.dmr-tone--skipped,\n.dmr-tone--unselected {\n  color: var(--dsw-alias-label-secondary);\n}\n@keyframes dmr-pulse {\n  0%,\n  100% {\n    opacity: 0.35;\n  }\n  50% {\n    opacity: 1;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dmr-tone--running .dmr-dot {\n    animation: none;\n  }\n}\n.dmr-noMatches {\n  padding: 14px 12px;\n  color: var(--dsw-alias-label-secondary);\n  text-align: center;\n}\n.dmr-notice {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);\n  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-progressWrap {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 1 1 180px;\n  min-width: 140px;\n}\n.dmr-progress {\n  flex: 1 1 auto;\n  height: 6px;\n  accent-color: var(--dsw-alias-brand-primary);\n}\n.dmr-progressText {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.dmr-summary {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px 12px;\n  padding-top: 2px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-summaryTitle {\n  color: var(--dsw-alias-label-secondary);\n  font-weight: 500;\n}\n.dmr-summaryItem {\n  font-weight: 500;\n}\n.dmr-cost {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n@media (max-width: 560px) {\n  .dmr-card {\n    padding: 16px;\n  }\n  .dmr-modelRow {\n    flex-wrap: wrap;\n    gap: 6px;\n  }\n  .dmr-rowStatus {\n    padding-left: 26px;\n  }\n  .dmr-count {\n    margin-left: 0;\n    width: 100%;\n  }\n  .dmr-settingField {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 6px;\n  }\n  .dmr-settingLabel,\n  .dmr-settingHelp {\n    padding-top: 0;\n  }\n}\n";
+var styles_default = ".dmr-card {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 20px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-card *,\n.dmr-card *::before,\n.dmr-card *::after {\n  box-sizing: border-box;\n}\n.dmr-embedBar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px 12px;\n  box-sizing: border-box;\n  width: 100%;\n  margin-top: 12px;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-embedTitle {\n  font-weight: 500;\n}\n.dmr-embedHint {\n  flex: 1 1 180px;\n  min-width: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-header {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n}\n.dmr-heading {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  min-width: 0;\n}\n.dmr-title {\n  margin: 0;\n  font-size: 16px;\n  line-height: 24px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-intro {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n}\n.dmr-scope {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-input {\n  width: 100%;\n  height: 34px;\n  padding: 0 10px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  font: inherit;\n  accent-color: var(--dsw-alias-brand-primary);\n  flex: 1 1 180px;\n  min-width: 120px;\n}\n.dmr-settingsPage {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  width: 100%;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-settingsForm {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n}\n.dmr-fieldset {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  min-width: 0;\n  margin: 0;\n  padding: 12px 14px;\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 10px;\n}\n.dmr-legend {\n  padding: 0 4px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n.dmr-toggleRow {\n  display: inline-flex;\n  align-items: center;\n  gap: 10px;\n  width: fit-content;\n  cursor: pointer;\n}\n.dmr-toggleRow .dmr-check {\n  margin: 0;\n}\n.dmr-toggleLabel {\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n}\n.dmr-help {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-modeNote {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-warning {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-state-warn-primary);\n  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);\n  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 36%, transparent);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-settingsGrid {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n.dmr-settingField {\n  display: grid;\n  grid-template-columns: minmax(156px, 0.9fr) minmax(112px, 140px) minmax(0, 2fr);\n  align-items: start;\n  gap: 6px 12px;\n  min-width: 0;\n  padding-top: 12px;\n  border-top: 0.5px solid var(--dsw-alias-border-l1);\n}\n.dmr-settingField:first-child {\n  padding-top: 0;\n  border-top: none;\n}\n.dmr-settingField .dmr-input {\n  width: 100%;\n  flex: none;\n  min-width: 0;\n}\n.dmr-settingLabel {\n  padding-top: 7px;\n  color: var(--dsw-alias-label-primary);\n  font-weight: 500;\n  line-height: 20px;\n}\n.dmr-settingHelp {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  padding-top: 8px;\n}\n.dmr-fieldError {\n  margin: 0;\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-inlineError {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-standaloneSelect {\n  cursor: pointer;\n}\n.dmr-standaloneSelect:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dmr-input:focus-visible,\n.dmr-btn:focus-visible,\n.dmr-check:focus-visible {\n  outline: 2px solid var(--dsw-alias-brand-primary);\n  outline-offset: 2px;\n}\n.dmr-input:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n.dmr-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  flex: none;\n  height: 34px;\n  padding: 0 13px;\n  color: var(--dsw-alias-label-primary);\n  background: transparent;\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 8px;\n  font: inherit;\n  font-weight: 500;\n  white-space: nowrap;\n  cursor: pointer;\n}\n@media (hover: hover) {\n  .dmr-btn:hover:not(:disabled) {\n    background: var(--dsw-alias-bg-layer-2);\n  }\n  .dmr-btn--primary:hover:not(:disabled) {\n    background: color-mix(in srgb, var(--dsw-alias-brand-primary) 11%, transparent);\n  }\n}\n.dmr-btn:disabled {\n  opacity: 0.5;\n  cursor: default;\n}\n.dmr-btn--small {\n  height: 30px;\n  padding: 0 10px;\n  font-size: 12px;\n}\n.dmr-btn--primary {\n  color: var(--dsw-alias-brand-primary);\n  border-color: var(--dsw-alias-brand-primary);\n}\n@media (pointer: coarse) {\n  .dmr-input {\n    font-size: 16px;\n  }\n}\n.dmr-message {\n  margin: 0;\n  padding: 12px;\n  color: var(--dsw-alias-label-secondary);\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dmr-message--error {\n  color: var(--dsw-alias-state-error-primary);\n  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent);\n}\n.dmr-message--success {\n  color: var(--dsw-alias-state-success-primary);\n  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 36%, transparent);\n}\n.dmr-saveHint {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-modelToolbar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-count {\n  margin-left: auto;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.dmr-modelList {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  max-height: 340px;\n  overflow-y: auto;\n  background: var(--dsw-alias-bg-base);\n  border: 0.5px solid var(--dsw-alias-border-l1);\n  border-radius: 8px;\n}\n.dmr-modelRow {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 9px 12px;\n  border-top: 0.5px solid var(--dsw-alias-border-l1);\n}\n.dmr-modelRow:first-child {\n  border-top: none;\n}\n.dmr-modelLabel {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  min-width: 0;\n  flex: 1 1 auto;\n  cursor: pointer;\n}\n.dmr-check {\n  flex: none;\n  width: 16px;\n  height: 16px;\n  margin: 2px 0 0;\n  accent-color: var(--dsw-alias-brand-primary);\n  cursor: pointer;\n}\n.dmr-check:disabled {\n  cursor: default;\n}\n.dmr-modelText {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n.dmr-modelIdentity {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 4px 8px;\n  min-width: 0;\n}\n.dmr-modelId {\n  min-width: 0;\n  overflow-wrap: anywhere;\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;\n  font-size: 12px;\n  line-height: 20px;\n  font-weight: 500;\n  color: var(--dsw-alias-label-primary);\n}\n.dmr-modelName {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 20px;\n  overflow-wrap: anywhere;\n}\n.dmr-modelDescription {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n.dmr-tag {\n  padding: 0 6px;\n  color: var(--dsw-alias-label-secondary);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 999px;\n  font-size: 11px;\n  line-height: 17px;\n  white-space: nowrap;\n}\n.dmr-resultDetail {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n.dmr-latency {\n  font-weight: 500;\n}\n.dmr-latency--fast {\n  color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-latency--medium {\n  color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-latency--slow {\n  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 60%, var(--dsw-alias-label-primary));\n}\n.dmr-resultCode {\n  color: var(--dsw-alias-label-secondary);\n  font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;\n}\n.dmr-rowStatus {\n  flex: none;\n  padding-top: 1px;\n}\n.dmr-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  padding: 1px 8px;\n  color: var(--dsw-alias-label-secondary);\n  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);\n  border-radius: 999px;\n  background: color-mix(in srgb, currentColor 8%, transparent);\n  font-size: 12px;\n  line-height: 18px;\n  font-weight: 500;\n  white-space: nowrap;\n}\n.dmr-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: currentColor;\n}\n.dmr-tone--available {\n  color: var(--dsw-alias-state-success-primary);\n}\n.dmr-tone--unavailable {\n  color: var(--dsw-alias-state-error-primary);\n}\n.dmr-tone--inconclusive,\n.dmr-tone--mismatch {\n  color: var(--dsw-alias-state-warn-primary);\n}\n.dmr-tone--running {\n  color: var(--dsw-alias-brand-primary);\n}\n.dmr-tone--running .dmr-dot {\n  animation: dmr-pulse 1.1s ease-in-out infinite;\n}\n.dmr-tone--queued,\n.dmr-tone--skipped,\n.dmr-tone--unselected {\n  color: var(--dsw-alias-label-secondary);\n}\n@keyframes dmr-pulse {\n  0%,\n  100% {\n    opacity: 0.35;\n  }\n  50% {\n    opacity: 1;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .dmr-tone--running .dmr-dot {\n    animation: none;\n  }\n}\n.dmr-noMatches {\n  padding: 14px 12px;\n  color: var(--dsw-alias-label-secondary);\n  text-align: center;\n}\n.dmr-notice {\n  margin: 0;\n  padding: 10px 12px;\n  color: var(--dsw-alias-state-error-primary);\n  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);\n  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 36%, transparent);\n  border-radius: 8px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.dmr-progressWrap {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex: 1 1 180px;\n  min-width: 140px;\n}\n.dmr-progress {\n  flex: 1 1 auto;\n  height: 6px;\n  accent-color: var(--dsw-alias-brand-primary);\n}\n.dmr-progressText {\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  white-space: nowrap;\n}\n.dmr-summary {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px 12px;\n  padding-top: 2px;\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-summaryTitle {\n  color: var(--dsw-alias-label-secondary);\n  font-weight: 500;\n}\n.dmr-summaryItem {\n  font-weight: 500;\n}\n.dmr-cost {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.dmr-dialog {\n  box-sizing: border-box;\n  width: min(32rem, calc(100vw - 32px));\n  max-width: calc(100vw - 32px);\n  margin: auto;\n  padding: 16px;\n  color: var(--dsw-alias-label-primary);\n  background: var(--dsw-alias-bg-layer-1);\n  border: 0.5px solid var(--dsw-alias-border-l2);\n  border-radius: 12px;\n  font: inherit;\n  font-size: 13px;\n  line-height: 20px;\n}\n.dmr-dialog::backdrop {\n  background: color-mix(in srgb, black 45%, transparent);\n}\n.dmr-dialogForm {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  margin: 0;\n}\n.dmr-dialogTitle {\n  margin: 0;\n  font-size: 15px;\n  font-weight: 500;\n  line-height: 22px;\n}\n.dmr-dialogText {\n  margin: 0;\n}\n.dmr-dialogActions {\n  display: flex;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 8px;\n}\n@media (max-width: 560px) {\n  .dmr-card {\n    padding: 16px;\n  }\n  .dmr-modelRow {\n    flex-wrap: wrap;\n    gap: 6px;\n  }\n  .dmr-rowStatus {\n    padding-left: 26px;\n  }\n  .dmr-count {\n    margin-left: 0;\n    width: 100%;\n  }\n  .dmr-settingField {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 6px;\n  }\n  .dmr-settingLabel,\n  .dmr-settingHelp {\n    padding-top: 0;\n  }\n}\n";
 
 // src/client/index.ts
 var { useCallback, useEffect, useId, useRef, useState } = React;
@@ -206,6 +206,26 @@ var ZH = {
   saveHint: "可随时将当前勾选的模型保存为该提供商的模型列表；检测只用于辅助筛选，不会自动保存。",
   saveSummary: "将把已勾选的 {count} 个模型保存到该提供商；未勾选的模型会从此列表移除。",
   saveNeedOne: "当前没有勾选模型。DSH 不支持保存真正的空模型列表：pi-ai 会将空列表恢复为内置目录，自定义路由也可能拒绝；至少勾选一个模型才能保存。",
+  saveConfirmTitle: "确认保存到提供商",
+  saveConfirmIntro: "保存会替换该提供商的可编辑模型列表。仍保留的模型会留下原有的自定义名称和容量。",
+  saveConfirmAdded: "将新增 {count} 个：{ids}",
+  saveConfirmAddedMore: "将新增 {count} 个：{ids}，另有 {extra} 个",
+  saveConfirmRemoved: "将移除 {count} 个：{ids}",
+  saveConfirmRemovedMore: "将移除 {count} 个：{ids}，另有 {extra} 个",
+  saveConfirmReplace: "确认替换",
+  saveConfirmAppend: "改为追加，不移除未勾选模型",
+  saveConfirmCancel: "取消",
+  saveNoChanges: "勾选与当前已保存列表一致，没有需要写入的更改。",
+  saveUndo: "撤销本次保存",
+  saveUndoWorking: "正在撤销…",
+  saveRestored: "已恢复保存前的模型列表。",
+  undoExpired: "撤销已失效。请重新载入列表后再核对。",
+  saveErrorNotInCatalog: "所选模型不在当前目录中，刷新也未能确认它属于该提供商。",
+  saveErrorConflict: "提供商设置在读取之后变过。请重新载入后再保存。",
+  saveErrorSettings: "当前无法读取 DSH 设置，这次没有保存。",
+  saveErrorUnsupported: "该提供商没有可通过 DSH 设置编辑的模型列表。",
+  saveErrorCatalog: "无法读取当前模型目录，这次没有保存。",
+  saveErrorRejected: "DSH 拒绝了模型列表更新：{detail}",
   progressLabel: "模型检测进度",
   progressText: "已完成 {done} / {total}",
   costNote: "每个模型会发送一条真实生成请求，只有可见回复严格匹配指定口令 ROLLCALL_OK 才算可用（输出上限 {tokens} token；限流、超时或上游异常最多重试一次），可能产生少量费用。",
@@ -214,12 +234,14 @@ var ZH = {
   statusAvailable: "可用",
   statusUnavailable: "不可用",
   statusInconclusive: "无法确认",
+  statusMismatch: "回复不符",
   statusSkipped: "未检测",
   statusUnselected: "未选择",
   summaryTitle: "本次结果",
   summaryAvailable: "可用 {count}",
   summaryUnavailable: "不可用 {count}",
   summaryInconclusive: "无法确认 {count}",
+  summaryMismatch: "回复不符 {count}",
   summarySkipped: "未检测 {count}",
   skippedCancelled: "已取消检测。",
   skippedStopped: "受提供商级错误影响，未继续检测。",
@@ -338,6 +360,26 @@ var EN = {
   saveHint: "You can save the currently checked models as this provider's model list at any time. Checks only help you choose and never save automatically.",
   saveSummary: "{count} checked models will replace this provider's model list; unchecked models will be removed from it.",
   saveNeedOne: "No models are checked. DSH cannot save a truly empty model list: pi-ai treats an empty list as restoring its built-in catalog, and custom routes may reject it. Check at least one model to save.",
+  saveConfirmTitle: "Confirm save to provider",
+  saveConfirmIntro: "Saving replaces this provider's editable model list. Models that stay keep their custom names and capacities.",
+  saveConfirmAdded: "Adding {count}: {ids}",
+  saveConfirmAddedMore: "Adding {count}: {ids}, plus {extra} more",
+  saveConfirmRemoved: "Removing {count}: {ids}",
+  saveConfirmRemovedMore: "Removing {count}: {ids}, plus {extra} more",
+  saveConfirmReplace: "Replace list",
+  saveConfirmAppend: "Append instead, and keep unchecked models",
+  saveConfirmCancel: "Cancel",
+  saveNoChanges: "The selection matches the saved list, so there is nothing to write.",
+  saveUndo: "Undo this save",
+  saveUndoWorking: "Undoing…",
+  saveRestored: "Restored the model list from before this save.",
+  undoExpired: "Undo is no longer available. Reload the list and check it again.",
+  saveErrorNotInCatalog: "A selected model is not in the current catalog, and refresh could not confirm that it belongs to this provider.",
+  saveErrorConflict: "The provider settings changed after they were read. Reload the list and save again.",
+  saveErrorSettings: "DSH settings cannot be read right now, so nothing was saved.",
+  saveErrorUnsupported: "This provider has no model list that DSH settings can edit.",
+  saveErrorCatalog: "The current model catalog could not be read, so nothing was saved.",
+  saveErrorRejected: "DSH rejected the model list update: {detail}",
   progressLabel: "Model check progress",
   progressText: "{done} / {total} finished",
   costNote: "Each model receives one real generation request and is available only when its visible reply matches ROLLCALL_OK exactly (output cap {tokens} tokens; rate limits, timeouts, or upstream errors are retried at most once). Small usage charges may apply.",
@@ -346,12 +388,14 @@ var EN = {
   statusAvailable: "Available",
   statusUnavailable: "Unavailable",
   statusInconclusive: "Inconclusive",
+  statusMismatch: "Reply mismatch",
   statusSkipped: "Not checked",
   statusUnselected: "Not selected",
   summaryTitle: "Results",
   summaryAvailable: "Available {count}",
   summaryUnavailable: "Unavailable {count}",
   summaryInconclusive: "Inconclusive {count}",
+  summaryMismatch: "Reply mismatch {count}",
   summarySkipped: "Not checked {count}",
   skippedCancelled: "Check cancelled.",
   skippedStopped: "Not checked because of a provider-wide error.",
@@ -382,7 +426,7 @@ var EN = {
   reasonCancelled: "The request was cancelled.",
   reasonUnknown: "Inconclusive ({code})."
 };
-var STATUS_VALUES = /* @__PURE__ */ new Set(["available", "unavailable", "inconclusive"]);
+var STATUS_VALUES = /* @__PURE__ */ new Set(["available", "unavailable", "inconclusive", "mismatch"]);
 var AUTH_CODES = /* @__PURE__ */ new Set([
   "AUTH",
   "INVALID_CREDENTIAL",
@@ -422,6 +466,7 @@ var SUMMARY_ITEMS = [
   ["available", "summaryAvailable"],
   ["unavailable", "summaryUnavailable"],
   ["inconclusive", "summaryInconclusive"],
+  ["mismatch", "summaryMismatch"],
   ["skipped", "summarySkipped"]
 ];
 var STATUS_LABEL_KEYS = {
@@ -430,9 +475,11 @@ var STATUS_LABEL_KEYS = {
   available: "statusAvailable",
   unavailable: "statusUnavailable",
   inconclusive: "statusInconclusive",
+  mismatch: "statusMismatch",
   skipped: "statusSkipped",
   unselected: "statusUnselected"
 };
+var SAVE_PREVIEW_LIMIT = 8;
 function sanitizeControlCharacters(value) {
   let sanitized = "";
   for (const character of value) {
@@ -663,10 +710,18 @@ ${model.description ?? ""}`.toLowerCase();
   });
 }
 function countResults(results) {
-  const counts = { total: 0, done: 0, available: 0, unavailable: 0, inconclusive: 0, skipped: 0 };
+  const counts = {
+    total: 0,
+    done: 0,
+    available: 0,
+    unavailable: 0,
+    inconclusive: 0,
+    mismatch: 0,
+    skipped: 0
+  };
   for (const result of results.values()) {
     counts.total += 1;
-    if (result.status === "available" || result.status === "unavailable" || result.status === "inconclusive" || result.status === "skipped") {
+    if (result.status === "available" || result.status === "unavailable" || result.status === "inconclusive" || result.status === "mismatch" || result.status === "skipped") {
       counts[result.status] += 1;
     }
     if (result.status !== "queued" && result.status !== "running") counts.done += 1;
@@ -682,6 +737,43 @@ function availableModelIds(results) {
 }
 function canSaveModels(providerReady, busy, loading, selectedCount) {
   return providerReady && !busy && !loading && selectedCount > 0;
+}
+function diffSavedSelection(persistedIds, selectedIds) {
+  const persisted = new Set(persistedIds);
+  const selected = new Set(selectedIds);
+  const added = selectedIds.filter((id) => !persisted.has(id));
+  const removed = [...persisted].filter((id) => !selected.has(id));
+  return { added, removed, unchanged: added.length === 0 && removed.length === 0 };
+}
+function idsForSaveMode(mode, persistedIds, selectedIds) {
+  if (mode === "replace") return [...selectedIds];
+  const ids = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const id of persistedIds) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  for (const id of selectedIds) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
+  return ids;
+}
+function previewIdList(ids, limit = SAVE_PREVIEW_LIMIT) {
+  return { text: ids.slice(0, limit).join(", "), extra: Math.max(0, ids.length - limit) };
+}
+function saveFailureText(code, detail, t) {
+  if (code === "MODEL_NOT_AVAILABLE") return t("saveErrorNotInCatalog");
+  if (code === "SETTINGS_CONFLICT") return t("saveErrorConflict");
+  if (code === "EMPTY_SELECTION") return t("saveNeedOne");
+  if (code === "SETTINGS_UNAVAILABLE") return t("saveErrorSettings");
+  if (code === "MODEL_LIST_UNSUPPORTED") return t("saveErrorUnsupported");
+  if (code === "CATALOG_UNAVAILABLE") return t("saveErrorCatalog");
+  if (code === "SAVE_REJECTED") return t("saveErrorRejected", { detail: detail || code });
+  if (code === "UNDO_NOT_FOUND" || code === "UNDO_EXPIRED") return t("undoExpired");
+  return detail || t("reasonUnknown", { code: code || "UNKNOWN" });
 }
 function createProbeBatch({
   providerId,
@@ -832,7 +924,7 @@ function describeResultParts(result, t) {
   }
   if (result.status === "skipped")
     return [{ key: "skipped", text: t(result.reason === "stopped" ? "skippedStopped" : "skippedCancelled") }];
-  if (result.status === "unavailable" || result.status === "inconclusive")
+  if (result.status === "unavailable" || result.status === "inconclusive" || result.status === "mismatch")
     return [{ key: "reason", text: reasonForCode(result, t) }];
   return [];
 }
@@ -859,6 +951,9 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
   const [results, setResults] = useState(() => /* @__PURE__ */ new Map());
   const [notice, setNotice] = useState(null);
   const [saveState, setSaveState] = useState({ status: "idle" });
+  const [persistedIds, setPersistedIds] = useState(() => /* @__PURE__ */ new Set());
+  const [savePrompt, setSavePrompt] = useState(null);
+  const [undoToken, setUndoToken] = useState(null);
   const [refreshState, setRefreshState] = useState({ status: "idle" });
   const [loadTick, setLoadTick] = useState(0);
   const [limits, setLimits] = useState({ concurrency: DEFAULT_CONCURRENCY, maxTokens: DEFAULT_MAX_TOKENS });
@@ -866,6 +961,8 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
   const saveRunRef = useRef(0);
   const batchRef = useRef(null);
   const refreshControllerRef = useRef(null);
+  const saveDialogRef = useRef(null);
+  const undoNoticeRef = useRef(null);
   const reloadButtonRef = useRef(null);
   const startButtonRef = useRef(null);
   const focusAfterCancelRef = useRef(false);
@@ -904,11 +1001,19 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
       setLimits({ concurrency, maxTokens });
       const chosen = providers2.find((provider2) => provider2.id === targetProviderId) ?? null;
       setCatalogState({ status: "ready", providers: providers2, error: null });
+      setPersistedIds(new Set((chosen?.models ?? []).map((model) => model.id)));
       setSelectedIds(defaultSelection(chosen?.models ?? []));
       setQuery("");
       setResults(/* @__PURE__ */ new Map());
       setNotice(null);
-      setSaveState({ status: "idle" });
+      setUndoToken(null);
+      setSavePrompt(null);
+      if (undoNoticeRef.current !== null) {
+        setSaveState({ status: "restored", message: undoNoticeRef.current });
+        undoNoticeRef.current = null;
+      } else {
+        setSaveState({ status: "idle" });
+      }
       setRefreshState({ status: "idle" });
       setPhase("idle");
     }).catch((error) => {
@@ -1023,22 +1128,108 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
       if (batchRef.current === batch) batchRef.current = null;
     });
   }, [busy, limits.concurrency, provider, selectedTargets]);
-  const saveModels = useCallback(() => {
+  const performSave = useCallback(
+    (mode) => {
+      if (provider === null || !canSaveModels(true, busy, loading, selectedTargets.length)) return;
+      const providerKey = provider.id;
+      const selected = selectedTargets.map((model) => model.id);
+      const ids = idsForSaveMode(mode, persistedIds, selected);
+      if (diffSavedSelection(persistedIds, ids).unchanged) {
+        setSaveState({ status: "unchanged" });
+        return;
+      }
+      const saveRun = saveRunRef.current + 1;
+      saveRunRef.current = saveRun;
+      setSaveState({ status: "saving", intent: "save" });
+      setRefreshState({ status: "idle" });
+      void (async () => {
+        try {
+          let response;
+          try {
+            response = await fetch(`${API_ROOT}/save`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ provider: providerKey, models: ids })
+            });
+          } catch (error2) {
+            if (saveRunRef.current !== saveRun) return;
+            const message = safeDetail(error2?.message ?? String(error2)) || t("reasonUnknown", { code: "NETWORK" });
+            throw new Error(message);
+          }
+          let payload;
+          try {
+            payload = await response.json();
+          } catch {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          if (saveRunRef.current !== saveRun) return;
+          const body = asRecord(payload) ?? {};
+          const error = asRecord(body.error);
+          if (!response.ok || body.ok !== true) {
+            const code = typeof error?.code === "string" ? error.code : "";
+            const detail = typeof error?.message === "string" && error.message.length > 0 ? safeDetail(error.message) : `HTTP ${response.status}`;
+            throw new Error(saveFailureText(code, detail, t));
+          }
+          const savedIds = Array.isArray(body.models) ? body.models.filter((id) => typeof id === "string") : ids;
+          const savedSet = new Set(savedIds);
+          const reportedCount = body.count;
+          const count = typeof reportedCount === "number" && Number.isInteger(reportedCount) && reportedCount >= 0 ? reportedCount : savedIds.length;
+          const token = typeof body.undoToken === "string" && /^[a-f0-9]{32}$/.test(body.undoToken) ? body.undoToken : null;
+          setCatalogState((previous) => ({
+            ...previous,
+            providers: previous.providers.map(
+              (item) => item.id === providerKey ? { ...item, models: item.models.filter((model) => savedSet.has(model.id)) } : item
+            )
+          }));
+          setPersistedIds(savedSet);
+          setSelectedIds(new Set(savedIds));
+          setUndoToken(token);
+          setResults(/* @__PURE__ */ new Map());
+          setNotice(null);
+          setQuery("");
+          setPhase("idle");
+          setSaveState({ status: "saved", count, intent: "save" });
+        } catch (error) {
+          if (saveRunRef.current !== saveRun) return;
+          const message = safeDetail(error?.message ?? String(error)) || "Unknown error";
+          setSaveState({ status: "error", message, intent: "save" });
+        }
+      })();
+    },
+    [busy, loading, persistedIds, provider, selectedTargets, t]
+  );
+  const requestSave = useCallback(() => {
     if (provider === null || !canSaveModels(true, busy, loading, selectedTargets.length)) return;
+    const diff = diffSavedSelection(
+      persistedIds,
+      selectedTargets.map((model) => model.id)
+    );
+    if (diff.unchanged) {
+      setSaveState({ status: "unchanged" });
+      return;
+    }
+    setSavePrompt(diff);
+  }, [busy, loading, persistedIds, provider, selectedTargets]);
+  useEffect(() => {
+    const dialog = saveDialogRef.current;
+    if (savePrompt === null || dialog === null || dialog.open) return;
+    dialog.showModal();
+  }, [savePrompt]);
+  const restoreModels = useCallback(() => {
+    if (provider === null || undoToken === null || busy || loading) return;
     const providerKey = provider.id;
-    const ids = selectedTargets.map((model) => model.id);
+    const token = undoToken;
     const saveRun = saveRunRef.current + 1;
     saveRunRef.current = saveRun;
-    setSaveState({ status: "saving" });
-    setRefreshState({ status: "idle" });
+    setSaveState({ status: "saving", intent: "restore" });
     void (async () => {
       try {
         let response;
         try {
-          response = await fetch(`${API_ROOT}/save`, {
+          response = await fetch(`${API_ROOT}/restore`, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ provider: providerKey, models: ids })
+            body: JSON.stringify({ provider: providerKey, undoToken: token })
           });
         } catch (error2) {
           if (saveRunRef.current !== saveRun) return;
@@ -1055,33 +1246,20 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
         const body = asRecord(payload) ?? {};
         const error = asRecord(body.error);
         if (!response.ok || body.ok !== true) {
-          throw new Error(
-            typeof error?.message === "string" && error.message.length > 0 ? safeDetail(error.message) : `HTTP ${response.status}`
-          );
+          const code = typeof error?.code === "string" ? error.code : "";
+          const detail = typeof error?.message === "string" && error.message.length > 0 ? safeDetail(error.message) : `HTTP ${response.status}`;
+          throw new Error(saveFailureText(code, detail, t));
         }
-        const savedIds = Array.isArray(body.models) ? body.models.filter((id) => typeof id === "string") : ids;
-        const savedSet = new Set(savedIds);
-        const reportedCount = body.count;
-        const count = typeof reportedCount === "number" && Number.isInteger(reportedCount) && reportedCount >= 0 ? reportedCount : savedIds.length;
-        setCatalogState((previous) => ({
-          ...previous,
-          providers: previous.providers.map(
-            (item) => item.id === providerKey ? { ...item, models: item.models.filter((model) => savedSet.has(model.id)) } : item
-          )
-        }));
-        setSelectedIds(new Set(savedIds));
-        setResults(/* @__PURE__ */ new Map());
-        setNotice(null);
-        setQuery("");
-        setPhase("idle");
-        setSaveState({ status: "saved", count });
+        setUndoToken(null);
+        undoNoticeRef.current = t("saveRestored");
+        setLoadTick((value) => value + 1);
       } catch (error) {
         if (saveRunRef.current !== saveRun) return;
         const message = safeDetail(error?.message ?? String(error)) || "Unknown error";
-        setSaveState({ status: "error", message });
+        setSaveState({ status: "error", message, intent: "restore" });
       }
     })();
-  }, [busy, loading, provider, selectedTargets, t]);
+  }, [busy, loading, provider, t, undoToken]);
   const refreshModels = useCallback(() => {
     if (provider === null || busy || loading || refreshControllerRef.current !== null) return;
     const providerKey = provider.id;
@@ -1154,12 +1332,13 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
   }, []);
   const rawTitleId = useId();
   const titleId = `dmr-title-${rawTitleId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const saveDialogTitleId = `${titleId}-save`;
   const toolbarHintId = `${titleId}-actions-hint`;
   const noticeText = notice?.kind === "stopped" ? t("stoppedNotice", { reason: reasonForCode(notice, t) }) : "";
   const providerUnavailable = catalogState.status === "ready" && provider === null;
   const canSave = canSaveModels(provider !== null, busy, loading, selectedTargets.length);
   const refreshMessageText = refreshState.status === "success" ? t("refreshSuccess", { count: refreshState.count ?? 0 }) : refreshState.status === "error" ? t("refreshFailed", { message: refreshState.message ?? "" }) : "";
-  const saveMessageText = saveState.status === "saved" ? t("saveSuccess", { count: saveState.count ?? 0 }) : saveState.status === "error" ? t("saveFailed", { message: saveState.message ?? "" }) : "";
+  const saveMessageText = saveState.status === "saved" ? t("saveSuccess", { count: saveState.count ?? 0 }) : saveState.status === "restored" ? saveState.message ?? t("saveRestored") : saveState.status === "unchanged" ? t("saveNoChanges") : saveState.status === "error" ? t("saveFailed", { message: saveState.message ?? "" }) : "";
   const saveGuidance = saveState.status === "saved" ? "" : selectedTargets.length === 0 ? t("saveNeedOne") : phase === "idle" && saveState.status === "idle" ? t("saveHint") : t("saveSummary", { count: selectedTargets.length });
   return h(
     React.Fragment,
@@ -1343,10 +1522,11 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
               type: "button",
               className: "dmr-btn",
               disabled: !canSave,
-              onClick: saveModels
+              onClick: requestSave
             },
-            saving ? t("saving") : t("save")
+            saving ? t(saveState.intent === "restore" ? "saveUndoWorking" : "saving") : t("save")
           ),
+          undoToken !== null && !busy ? h("button", { type: "button", className: "dmr-btn", onClick: restoreModels }, t("saveUndo")) : null,
           checking ? h("button", { type: "button", className: "dmr-btn", onClick: cancelBatch }, t("cancel")) : null,
           checking ? h(
             "div",
@@ -1368,7 +1548,7 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
         saveMessageText.length > 0 ? h(
           "p",
           {
-            className: `dmr-message ${saveState.status === "error" ? "dmr-message--error" : "dmr-message--success"}`,
+            className: `dmr-message ${saveState.status === "error" ? "dmr-message--error" : saveState.status === "unchanged" ? "" : "dmr-message--success"}`,
             role: saveState.status === "error" ? "alert" : "status",
             "aria-live": "polite"
           },
@@ -1388,7 +1568,59 @@ function RollcallPanel({ ctx, t, targetProviderId }) {
           )
         ) : null
       ) : null,
-      h("p", { className: "dmr-cost" }, t("costNote", { tokens: limits.maxTokens }))
+      h("p", { className: "dmr-cost" }, t("costNote", { tokens: limits.maxTokens })),
+      savePrompt === null ? null : h(
+        "dialog",
+        {
+          ref: saveDialogRef,
+          className: "dmr-dialog",
+          "aria-labelledby": saveDialogTitleId,
+          onClose: (event) => {
+            const value = event.currentTarget.returnValue;
+            setSavePrompt(null);
+            if (value === "replace" || value === "append") performSave(value);
+          }
+        },
+        h(
+          "form",
+          { method: "dialog", className: "dmr-dialogForm" },
+          h("h3", { id: saveDialogTitleId, className: "dmr-dialogTitle" }, t("saveConfirmTitle")),
+          h("p", { className: "dmr-dialogText" }, t("saveConfirmIntro")),
+          savePrompt.added.length === 0 ? null : h(
+            "p",
+            { className: "dmr-dialogText" },
+            t(previewIdList(savePrompt.added).extra > 0 ? "saveConfirmAddedMore" : "saveConfirmAdded", {
+              count: savePrompt.added.length,
+              ids: previewIdList(savePrompt.added).text,
+              extra: previewIdList(savePrompt.added).extra
+            })
+          ),
+          savePrompt.removed.length === 0 ? null : h(
+            "p",
+            { className: "dmr-dialogText" },
+            t(previewIdList(savePrompt.removed).extra > 0 ? "saveConfirmRemovedMore" : "saveConfirmRemoved", {
+              count: savePrompt.removed.length,
+              ids: previewIdList(savePrompt.removed).text,
+              extra: previewIdList(savePrompt.removed).extra
+            })
+          ),
+          h(
+            "div",
+            { className: "dmr-dialogActions" },
+            h(
+              "button",
+              { type: "submit", className: "dmr-btn", value: "cancel", autoFocus: true },
+              t("saveConfirmCancel")
+            ),
+            savePrompt.removed.length > 0 ? h("button", { type: "submit", className: "dmr-btn", value: "append" }, t("saveConfirmAppend")) : null,
+            h(
+              "button",
+              { type: "submit", className: "dmr-btn dmr-btn--primary", value: "replace" },
+              t("saveConfirmReplace")
+            )
+          )
+        )
+      )
     )
   );
 }
@@ -1980,6 +2212,10 @@ var __testing = {
   providerCardsEnabled,
   createNamespaceDiscoveryController,
   canSaveModels,
+  diffSavedSelection,
+  idsForSaveMode,
+  previewIdList,
+  saveFailureText,
   reasonForCode,
   describeResultParts,
   describeResult,

@@ -53,6 +53,10 @@ const {
   providerCardsEnabled,
   createNamespaceDiscoveryController,
   canSaveModels,
+  diffSavedSelection,
+  idsForSaveMode,
+  previewIdList,
+  saveFailureText,
   reasonForCode,
   describeResultParts,
   describeResult,
@@ -1113,6 +1117,26 @@ test('save UI copy is localized, scoped to settings-editable providers, and warn
   assert.match(dictionaries.zh.saveHint, /检测只用于辅助筛选/)
   assert.match(dictionaries.en.saveHint, /at any time/)
   assert.match(dictionaries.en.saveHint, /never save automatically/)
+  assert.equal(dictionaries.zh.saveConfirmTitle, '确认保存到提供商')
+  assert.equal(dictionaries.en.saveConfirmTitle, 'Confirm save to provider')
+  assert.match(dictionaries.zh.saveConfirmRemoved, /将移除/)
+  assert.match(dictionaries.en.saveConfirmAppend, /keep unchecked models/)
+  assert.match(dictionaries.zh.saveUndo, /撤销本次保存/)
+  assert.equal(dictionaries.zh.statusMismatch, '回复不符')
+  assert.equal(dictionaries.en.statusMismatch, 'Reply mismatch')
+  assert.equal(
+    saveFailureText('MODEL_NOT_AVAILABLE', 'english', key => dictionaries.zh[key] ?? key),
+    dictionaries.zh.saveErrorNotInCatalog,
+  )
+  assert.equal(diffSavedSelection(['alpha'], ['alpha']).unchanged, true)
+  assert.deepEqual(diffSavedSelection(['alpha', 'beta'], ['beta', 'gamma']), {
+    added: ['gamma'],
+    removed: ['alpha'],
+    unchanged: false,
+  })
+  assert.deepEqual(idsForSaveMode('append', ['alpha', 'beta'], ['beta', 'gamma']), ['alpha', 'beta', 'gamma'])
+  assert.deepEqual(idsForSaveMode('replace', ['alpha'], ['gamma']), ['gamma'])
+  assert.deepEqual(previewIdList(['a', 'b'], 1), { text: 'a', extra: 1 })
   assert.match(dictionaries.zh.saveNeedOne, /DSH 不支持保存真正的空模型列表/)
   assert.match(dictionaries.zh.saveNeedOne, /pi-ai 会将空列表恢复为内置目录/)
   assert.match(dictionaries.en.saveNeedOne, /DSH cannot save a truly empty model list/)
@@ -1229,9 +1253,18 @@ test('countResults tracks progress and terminal buckets', () => {
       ['d', { status: 'unavailable' }],
       ['e', { status: 'inconclusive' }],
       ['f', { status: 'skipped', reason: 'stopped' }],
+      ['g', { status: 'mismatch' }],
     ]),
   )
-  assert.deepEqual(counts, { total: 6, done: 4, available: 1, unavailable: 1, inconclusive: 1, skipped: 1 })
+  assert.deepEqual(counts, {
+    total: 7,
+    done: 5,
+    available: 1,
+    unavailable: 1,
+    inconclusive: 1,
+    mismatch: 1,
+    skipped: 1,
+  })
 })
 
 test('createProbeBatch bounds concurrency, reports progress per model, and posts only provider and model', async () => {

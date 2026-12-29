@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { validateSaveRequest } from '../lib/http.js'
-import { editableProviderIds, planModelListSave, saveProviderModels } from '../lib/save.js'
+import { editableProviderIds, planModelListSave, restoreProviderModels, saveProviderModels } from '../lib/save.js'
 
 function fakeSettings(descriptors, mutate) {
   const calls = { describe: [], mutate: [] }
@@ -311,4 +311,93 @@ test('validateSaveRequest accepts only bounded provider and model id arrays', ()
   ]) {
     assert.equal(validateSaveRequest(body).ok, false, JSON.stringify(body).slice(0, 100))
   }
+})
+
+test('save admits models confirmed by discovery and keeps tuned rows for ids already saved', async () => {
+  const directory = [{ provider: 'relay', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'relay'] }]
+  const alpha = { id: 'alpha', name: 'Tuned Alpha', maxTokens: 1024 }
+  const descriptors = [{ ns: 'llm-pi-ai', revision: 4, value: { providers: { relay: { models: [alpha] } } } }]
+  const settings = fakeSettings(descriptors)
+  const llm = fakeLlm([], directory, { relay: [{ id: 'alpha' }] })
+  const result = await saveProviderModels({
+    llm,
+    settings,
+    providerId: 'relay',
+    modelIds: ['beta', 'alpha'],
+    includePrevious: true,
+    admitMissing: async missing => {
+      assert.deepEqual(missing, ['beta'])
+      return {
+        ok: true,
+        models: [
+          { id: 'beta', name: 'Beta' },
+          { id: 'beta', name: 'Duplicate' },
+        ],
+      }
+    },
+  })
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.models, ['alpha', 'beta'])
+  assert.deepEqual(result.previous, { models: [alpha] })
+  assert.deepEqual(settings.calls.mutate[0].operations, [
+    { op: 'set', path: ['providers', 'relay', 'models'], value: [alpha, { id: 'beta', name: 'Beta' }] },
+  ])
+})
+
+test('save still rejects an id discovery does not confirm and does not mutate', async () => {
+  const directory = [{ provider: 'relay', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'relay'] }]
+  const descriptors = [{ ns: 'llm-pi-ai', revision: 1, value: { providers: { relay: { models: [{ id: 'alpha' }] } } } }]
+  const settings = fakeSettings(descriptors)
+  const llm = fakeLlm([], directory, { relay: [{ id: 'alpha' }] })
+  const rejected = await saveProviderModels({
+    llm,
+    settings,
+    providerId: 'relay',
+    modelIds: ['alpha', 'forged'],
+    admitMissing: async () => ({ ok: true, models: [] }),
+  })
+  assert.equal(rejected.code, 'MODEL_NOT_AVAILABLE')
+  const failed = await saveProviderModels({
+    llm,
+    settings,
+    providerId: 'relay',
+    modelIds: ['alpha', 'forged'],
+    admitMissing: async () => {
+      throw new Error('discovery down')
+    },
+  })
+  assert.equal(failed.code, 'MODEL_NOT_AVAILABLE')
+  assert.equal(settings.calls.mutate.length, 0)
+})
+
+test('restore writes the captured rows and overrides back with the current revision', async () => {
+  const directory = [{ provider: 'relay', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'relay'] }]
+  const previous = [{ id: 'alpha', name: 'Tuned Alpha' }]
+  const overrides = { alpha: { name: 'Tuned Alpha' } }
+  const descriptors = [{ ns: 'llm-pi-ai', revision: 8, value: { providers: { relay: { models: [{ id: 'beta' }] } } } }]
+  const settings = fakeSettings(descriptors)
+  const llm = fakeLlm([], directory, { relay: [{ id: 'beta' }] })
+  const restored = await restoreProviderModels({
+    llm,
+    settings,
+    providerId: 'relay',
+    snapshot: { models: previous, modelOverrides: overrides },
+  })
+  assert.deepEqual(restored, {
+    ok: true,
+    provider: 'relay',
+    namespace: 'llm-pi-ai',
+    models: ['alpha'],
+    count: 1,
+  })
+  assert.deepEqual(settings.calls.mutate, [
+    {
+      ns: 'llm-pi-ai',
+      revision: 8,
+      operations: [
+        { op: 'set', path: ['providers', 'relay', 'models'], value: previous },
+        { op: 'set', path: ['providers', 'relay', 'modelOverrides'], value: overrides },
+      ],
+    },
+  ])
 })

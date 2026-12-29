@@ -363,7 +363,10 @@ test('Host registers the refresh route alongside catalog, probe, and save', asyn
       })
     },
   })
-  assert.deepEqual([...registrations.keys()], [ROUTES.catalog, ROUTES.probe, ROUTES.refresh, ROUTES.save])
+  assert.deepEqual(
+    [...registrations.keys()],
+    [ROUTES.catalog, ROUTES.probe, ROUTES.refresh, ROUTES.save, ROUTES.restore],
+  )
   await withServer(registrations.get(ROUTES.refresh).handler, async origin => {
     const response = await postJson(`${origin}${ROUTES.refresh}`, { provider: 'relay' })
     assert.equal(response.status, 200)

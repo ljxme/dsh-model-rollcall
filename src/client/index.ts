@@ -15,7 +15,7 @@ const DEFAULT_EMBED_IN_PROVIDER_CARDS = true
 const DEFAULT_COLLAPSE_IN_PROVIDER_CARDS = true
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
-type ProbeStatus = 'available' | 'unavailable' | 'inconclusive'
+type ProbeStatus = 'available' | 'unavailable' | 'inconclusive' | 'mismatch'
 type UiStatus = ProbeStatus | 'queued' | 'running' | 'skipped' | 'unselected'
 type StopKind = 'provider' | 'user' | null
 
@@ -65,9 +65,16 @@ interface ProviderInfo {
 }
 
 interface SaveState {
-  status: 'idle' | 'saving' | 'saved' | 'error'
+  status: 'idle' | 'saving' | 'saved' | 'restored' | 'unchanged' | 'error'
   count?: number
   message?: string
+  intent?: 'save' | 'restore'
+}
+
+interface SaveListDiff {
+  added: string[]
+  removed: string[]
+  unchanged: boolean
 }
 
 interface RefreshState {
@@ -95,6 +102,7 @@ interface ResultCounts {
   available: number
   unavailable: number
   inconclusive: number
+  mismatch: number
   skipped: number
 }
 
@@ -353,6 +361,26 @@ const ZH = {
   saveSummary: '将把已勾选的 {count} 个模型保存到该提供商；未勾选的模型会从此列表移除。',
   saveNeedOne:
     '当前没有勾选模型。DSH 不支持保存真正的空模型列表：pi-ai 会将空列表恢复为内置目录，自定义路由也可能拒绝；至少勾选一个模型才能保存。',
+  saveConfirmTitle: '确认保存到提供商',
+  saveConfirmIntro: '保存会替换该提供商的可编辑模型列表。仍保留的模型会留下原有的自定义名称和容量。',
+  saveConfirmAdded: '将新增 {count} 个：{ids}',
+  saveConfirmAddedMore: '将新增 {count} 个：{ids}，另有 {extra} 个',
+  saveConfirmRemoved: '将移除 {count} 个：{ids}',
+  saveConfirmRemovedMore: '将移除 {count} 个：{ids}，另有 {extra} 个',
+  saveConfirmReplace: '确认替换',
+  saveConfirmAppend: '改为追加，不移除未勾选模型',
+  saveConfirmCancel: '取消',
+  saveNoChanges: '勾选与当前已保存列表一致，没有需要写入的更改。',
+  saveUndo: '撤销本次保存',
+  saveUndoWorking: '正在撤销…',
+  saveRestored: '已恢复保存前的模型列表。',
+  undoExpired: '撤销已失效。请重新载入列表后再核对。',
+  saveErrorNotInCatalog: '所选模型不在当前目录中，刷新也未能确认它属于该提供商。',
+  saveErrorConflict: '提供商设置在读取之后变过。请重新载入后再保存。',
+  saveErrorSettings: '当前无法读取 DSH 设置，这次没有保存。',
+  saveErrorUnsupported: '该提供商没有可通过 DSH 设置编辑的模型列表。',
+  saveErrorCatalog: '无法读取当前模型目录，这次没有保存。',
+  saveErrorRejected: 'DSH 拒绝了模型列表更新：{detail}',
   progressLabel: '模型检测进度',
   progressText: '已完成 {done} / {total}',
   costNote:
@@ -362,12 +390,14 @@ const ZH = {
   statusAvailable: '可用',
   statusUnavailable: '不可用',
   statusInconclusive: '无法确认',
+  statusMismatch: '回复不符',
   statusSkipped: '未检测',
   statusUnselected: '未选择',
   summaryTitle: '本次结果',
   summaryAvailable: '可用 {count}',
   summaryUnavailable: '不可用 {count}',
   summaryInconclusive: '无法确认 {count}',
+  summaryMismatch: '回复不符 {count}',
   summarySkipped: '未检测 {count}',
   skippedCancelled: '已取消检测。',
   skippedStopped: '受提供商级错误影响，未继续检测。',
@@ -503,6 +533,28 @@ const EN = {
     "{count} checked models will replace this provider's model list; unchecked models will be removed from it.",
   saveNeedOne:
     'No models are checked. DSH cannot save a truly empty model list: pi-ai treats an empty list as restoring its built-in catalog, and custom routes may reject it. Check at least one model to save.',
+  saveConfirmTitle: 'Confirm save to provider',
+  saveConfirmIntro:
+    "Saving replaces this provider's editable model list. Models that stay keep their custom names and capacities.",
+  saveConfirmAdded: 'Adding {count}: {ids}',
+  saveConfirmAddedMore: 'Adding {count}: {ids}, plus {extra} more',
+  saveConfirmRemoved: 'Removing {count}: {ids}',
+  saveConfirmRemovedMore: 'Removing {count}: {ids}, plus {extra} more',
+  saveConfirmReplace: 'Replace list',
+  saveConfirmAppend: 'Append instead, and keep unchecked models',
+  saveConfirmCancel: 'Cancel',
+  saveNoChanges: 'The selection matches the saved list, so there is nothing to write.',
+  saveUndo: 'Undo this save',
+  saveUndoWorking: 'Undoing…',
+  saveRestored: 'Restored the model list from before this save.',
+  undoExpired: 'Undo is no longer available. Reload the list and check it again.',
+  saveErrorNotInCatalog:
+    'A selected model is not in the current catalog, and refresh could not confirm that it belongs to this provider.',
+  saveErrorConflict: 'The provider settings changed after they were read. Reload the list and save again.',
+  saveErrorSettings: 'DSH settings cannot be read right now, so nothing was saved.',
+  saveErrorUnsupported: 'This provider has no model list that DSH settings can edit.',
+  saveErrorCatalog: 'The current model catalog could not be read, so nothing was saved.',
+  saveErrorRejected: 'DSH rejected the model list update: {detail}',
   progressLabel: 'Model check progress',
   progressText: '{done} / {total} finished',
   costNote:
@@ -512,12 +564,14 @@ const EN = {
   statusAvailable: 'Available',
   statusUnavailable: 'Unavailable',
   statusInconclusive: 'Inconclusive',
+  statusMismatch: 'Reply mismatch',
   statusSkipped: 'Not checked',
   statusUnselected: 'Not selected',
   summaryTitle: 'Results',
   summaryAvailable: 'Available {count}',
   summaryUnavailable: 'Unavailable {count}',
   summaryInconclusive: 'Inconclusive {count}',
+  summaryMismatch: 'Reply mismatch {count}',
   summarySkipped: 'Not checked {count}',
   skippedCancelled: 'Check cancelled.',
   skippedStopped: 'Not checked because of a provider-wide error.',
@@ -549,7 +603,7 @@ const EN = {
   reasonUnknown: 'Inconclusive ({code}).',
 }
 
-const STATUS_VALUES = new Set<string>(['available', 'unavailable', 'inconclusive'])
+const STATUS_VALUES = new Set<string>(['available', 'unavailable', 'inconclusive', 'mismatch'])
 const AUTH_CODES = new Set([
   'AUTH',
   'INVALID_CREDENTIAL',
@@ -589,6 +643,7 @@ const SUMMARY_ITEMS = [
   ['available', 'summaryAvailable'],
   ['unavailable', 'summaryUnavailable'],
   ['inconclusive', 'summaryInconclusive'],
+  ['mismatch', 'summaryMismatch'],
   ['skipped', 'summarySkipped'],
 ] as const
 const STATUS_LABEL_KEYS: Record<UiStatus, string> = {
@@ -597,9 +652,11 @@ const STATUS_LABEL_KEYS: Record<UiStatus, string> = {
   available: 'statusAvailable',
   unavailable: 'statusUnavailable',
   inconclusive: 'statusInconclusive',
+  mismatch: 'statusMismatch',
   skipped: 'statusSkipped',
   unselected: 'statusUnselected',
 }
+const SAVE_PREVIEW_LIMIT = 8
 
 function sanitizeControlCharacters(value: string): string {
   let sanitized = ''
@@ -902,13 +959,22 @@ function filterModels<T extends Pick<ModelInfo, 'id' | 'name'> & { description?:
 }
 
 function countResults(results: ReadonlyMap<string, ProbeResult>): ResultCounts {
-  const counts: ResultCounts = { total: 0, done: 0, available: 0, unavailable: 0, inconclusive: 0, skipped: 0 }
+  const counts: ResultCounts = {
+    total: 0,
+    done: 0,
+    available: 0,
+    unavailable: 0,
+    inconclusive: 0,
+    mismatch: 0,
+    skipped: 0,
+  }
   for (const result of results.values()) {
     counts.total += 1
     if (
       result.status === 'available' ||
       result.status === 'unavailable' ||
       result.status === 'inconclusive' ||
+      result.status === 'mismatch' ||
       result.status === 'skipped'
     ) {
       counts[result.status] += 1
@@ -928,6 +994,51 @@ function availableModelIds(results: ReadonlyMap<string, Pick<ProbeResult, 'statu
 
 function canSaveModels(providerReady: boolean, busy: boolean, loading: boolean, selectedCount: number): boolean {
   return providerReady && !busy && !loading && selectedCount > 0
+}
+
+function diffSavedSelection(persistedIds: Iterable<string>, selectedIds: readonly string[]): SaveListDiff {
+  const persisted = new Set(persistedIds)
+  const selected = new Set(selectedIds)
+  const added = selectedIds.filter(id => !persisted.has(id))
+  const removed = [...persisted].filter(id => !selected.has(id))
+  return { added, removed, unchanged: added.length === 0 && removed.length === 0 }
+}
+
+function idsForSaveMode(
+  mode: 'replace' | 'append',
+  persistedIds: Iterable<string>,
+  selectedIds: readonly string[],
+): string[] {
+  if (mode === 'replace') return [...selectedIds]
+  const ids: string[] = []
+  const seen = new Set<string>()
+  for (const id of persistedIds) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    ids.push(id)
+  }
+  for (const id of selectedIds) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    ids.push(id)
+  }
+  return ids
+}
+
+function previewIdList(ids: readonly string[], limit = SAVE_PREVIEW_LIMIT): { text: string; extra: number } {
+  return { text: ids.slice(0, limit).join(', '), extra: Math.max(0, ids.length - limit) }
+}
+
+function saveFailureText(code: string, detail: string, t: Translate): string {
+  if (code === 'MODEL_NOT_AVAILABLE') return t('saveErrorNotInCatalog')
+  if (code === 'SETTINGS_CONFLICT') return t('saveErrorConflict')
+  if (code === 'EMPTY_SELECTION') return t('saveNeedOne')
+  if (code === 'SETTINGS_UNAVAILABLE') return t('saveErrorSettings')
+  if (code === 'MODEL_LIST_UNSUPPORTED') return t('saveErrorUnsupported')
+  if (code === 'CATALOG_UNAVAILABLE') return t('saveErrorCatalog')
+  if (code === 'SAVE_REJECTED') return t('saveErrorRejected', { detail: detail || code })
+  if (code === 'UNDO_NOT_FOUND' || code === 'UNDO_EXPIRED') return t('undoExpired')
+  return detail || t('reasonUnknown', { code: code || 'UNKNOWN' })
 }
 
 function createProbeBatch({
@@ -1092,7 +1203,7 @@ function describeResultParts(result: ProbeResult, t: Translate): ResultPart[] {
   }
   if (result.status === 'skipped')
     return [{ key: 'skipped', text: t(result.reason === 'stopped' ? 'skippedStopped' : 'skippedCancelled') }]
-  if (result.status === 'unavailable' || result.status === 'inconclusive')
+  if (result.status === 'unavailable' || result.status === 'inconclusive' || result.status === 'mismatch')
     return [{ key: 'reason', text: reasonForCode(result, t) }]
   return []
 }
@@ -1125,6 +1236,9 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   const [results, setResults] = useState<Map<string, ProbeResult>>(() => new Map())
   const [notice, setNotice] = useState<ProbeNotice | null>(null)
   const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' })
+  const [persistedIds, setPersistedIds] = useState<Set<string>>(() => new Set())
+  const [savePrompt, setSavePrompt] = useState<SaveListDiff | null>(null)
+  const [undoToken, setUndoToken] = useState<string | null>(null)
   const [refreshState, setRefreshState] = useState<RefreshState>({ status: 'idle' })
   const [loadTick, setLoadTick] = useState<number>(0)
   const [limits, setLimits] = useState({ concurrency: DEFAULT_CONCURRENCY, maxTokens: DEFAULT_MAX_TOKENS })
@@ -1132,6 +1246,8 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   const saveRunRef = useRef<number>(0)
   const batchRef = useRef<BatchHandle | null>(null)
   const refreshControllerRef = useRef<AbortController | null>(null)
+  const saveDialogRef = useRef<HTMLDialogElement | null>(null)
+  const undoNoticeRef = useRef<string | null>(null)
   const reloadButtonRef = useRef<HTMLButtonElement | null>(null)
   const startButtonRef = useRef<HTMLButtonElement | null>(null)
   const focusAfterCancelRef = useRef<boolean>(false)
@@ -1181,11 +1297,19 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
         setLimits({ concurrency, maxTokens })
         const chosen = providers.find(provider => provider.id === targetProviderId) ?? null
         setCatalogState({ status: 'ready', providers, error: null })
+        setPersistedIds(new Set((chosen?.models ?? []).map(model => model.id)))
         setSelectedIds(defaultSelection(chosen?.models ?? []))
         setQuery('')
         setResults(new Map())
         setNotice(null)
-        setSaveState({ status: 'idle' })
+        setUndoToken(null)
+        setSavePrompt(null)
+        if (undoNoticeRef.current !== null) {
+          setSaveState({ status: 'restored', message: undoNoticeRef.current })
+          undoNoticeRef.current = null
+        } else {
+          setSaveState({ status: 'idle' })
+        }
         setRefreshState({ status: 'idle' })
         setPhase('idle')
       })
@@ -1310,22 +1434,123 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
     })
   }, [busy, limits.concurrency, provider, selectedTargets])
 
-  const saveModels = useCallback(() => {
+  const performSave = useCallback(
+    (mode: 'replace' | 'append') => {
+      if (provider === null || !canSaveModels(true, busy, loading, selectedTargets.length)) return
+      const providerKey = provider.id
+      const selected = selectedTargets.map(model => model.id)
+      const ids = idsForSaveMode(mode, persistedIds, selected)
+      if (diffSavedSelection(persistedIds, ids).unchanged) {
+        setSaveState({ status: 'unchanged' })
+        return
+      }
+      const saveRun = saveRunRef.current + 1
+      saveRunRef.current = saveRun
+      setSaveState({ status: 'saving', intent: 'save' })
+      setRefreshState({ status: 'idle' })
+      void (async () => {
+        try {
+          let response: Response
+          try {
+            response = await fetch(`${API_ROOT}/save`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ provider: providerKey, models: ids }),
+            })
+          } catch (error: unknown) {
+            if (saveRunRef.current !== saveRun) return
+            const message =
+              safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) ||
+              t('reasonUnknown', { code: 'NETWORK' })
+            throw new Error(message)
+          }
+          let payload: unknown
+          try {
+            payload = await response.json()
+          } catch {
+            throw new Error(`HTTP ${response.status}`)
+          }
+          if (saveRunRef.current !== saveRun) return
+          const body = asRecord(payload) ?? {}
+          const error = asRecord(body.error)
+          if (!response.ok || body.ok !== true) {
+            const code = typeof error?.code === 'string' ? error.code : ''
+            const detail =
+              typeof error?.message === 'string' && error.message.length > 0
+                ? safeDetail(error.message)
+                : `HTTP ${response.status}`
+            throw new Error(saveFailureText(code, detail, t))
+          }
+          const savedIds = Array.isArray(body.models)
+            ? body.models.filter((id: unknown): id is string => typeof id === 'string')
+            : ids
+          const savedSet = new Set(savedIds)
+          const reportedCount = body.count
+          const count =
+            typeof reportedCount === 'number' && Number.isInteger(reportedCount) && reportedCount >= 0
+              ? reportedCount
+              : savedIds.length
+          const token =
+            typeof body.undoToken === 'string' && /^[a-f0-9]{32}$/.test(body.undoToken) ? body.undoToken : null
+          setCatalogState(previous => ({
+            ...previous,
+            providers: previous.providers.map(item =>
+              item.id === providerKey ? { ...item, models: item.models.filter(model => savedSet.has(model.id)) } : item,
+            ),
+          }))
+          setPersistedIds(savedSet)
+          setSelectedIds(new Set(savedIds))
+          setUndoToken(token)
+          setResults(new Map())
+          setNotice(null)
+          setQuery('')
+          setPhase('idle')
+          setSaveState({ status: 'saved', count, intent: 'save' })
+        } catch (error: unknown) {
+          if (saveRunRef.current !== saveRun) return
+          const message =
+            safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || 'Unknown error'
+          setSaveState({ status: 'error', message, intent: 'save' })
+        }
+      })()
+    },
+    [busy, loading, persistedIds, provider, selectedTargets, t],
+  )
+
+  const requestSave = useCallback(() => {
     if (provider === null || !canSaveModels(true, busy, loading, selectedTargets.length)) return
+    const diff = diffSavedSelection(
+      persistedIds,
+      selectedTargets.map(model => model.id),
+    )
+    if (diff.unchanged) {
+      setSaveState({ status: 'unchanged' })
+      return
+    }
+    setSavePrompt(diff)
+  }, [busy, loading, persistedIds, provider, selectedTargets])
+
+  useEffect(() => {
+    const dialog = saveDialogRef.current
+    if (savePrompt === null || dialog === null || dialog.open) return
+    dialog.showModal()
+  }, [savePrompt])
+
+  const restoreModels = useCallback(() => {
+    if (provider === null || undoToken === null || busy || loading) return
     const providerKey = provider.id
-    const ids = selectedTargets.map(model => model.id)
+    const token = undoToken
     const saveRun = saveRunRef.current + 1
     saveRunRef.current = saveRun
-    setSaveState({ status: 'saving' })
-    setRefreshState({ status: 'idle' })
+    setSaveState({ status: 'saving', intent: 'restore' })
     void (async () => {
       try {
         let response: Response
         try {
-          response = await fetch(`${API_ROOT}/save`, {
+          response = await fetch(`${API_ROOT}/restore`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ provider: providerKey, models: ids }),
+            body: JSON.stringify({ provider: providerKey, undoToken: token }),
           })
         } catch (error: unknown) {
           if (saveRunRef.current !== saveRun) return
@@ -1344,40 +1569,23 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
         const body = asRecord(payload) ?? {}
         const error = asRecord(body.error)
         if (!response.ok || body.ok !== true) {
-          throw new Error(
+          const code = typeof error?.code === 'string' ? error.code : ''
+          const detail =
             typeof error?.message === 'string' && error.message.length > 0
               ? safeDetail(error.message)
-              : `HTTP ${response.status}`,
-          )
+              : `HTTP ${response.status}`
+          throw new Error(saveFailureText(code, detail, t))
         }
-        const savedIds = Array.isArray(body.models)
-          ? body.models.filter((id: unknown): id is string => typeof id === 'string')
-          : ids
-        const savedSet = new Set(savedIds)
-        const reportedCount = body.count
-        const count =
-          typeof reportedCount === 'number' && Number.isInteger(reportedCount) && reportedCount >= 0
-            ? reportedCount
-            : savedIds.length
-        setCatalogState(previous => ({
-          ...previous,
-          providers: previous.providers.map(item =>
-            item.id === providerKey ? { ...item, models: item.models.filter(model => savedSet.has(model.id)) } : item,
-          ),
-        }))
-        setSelectedIds(new Set(savedIds))
-        setResults(new Map())
-        setNotice(null)
-        setQuery('')
-        setPhase('idle')
-        setSaveState({ status: 'saved', count })
+        setUndoToken(null)
+        undoNoticeRef.current = t('saveRestored')
+        setLoadTick(value => value + 1)
       } catch (error: unknown) {
         if (saveRunRef.current !== saveRun) return
         const message = safeDetail((error as { message?: unknown } | null)?.message ?? String(error)) || 'Unknown error'
-        setSaveState({ status: 'error', message })
+        setSaveState({ status: 'error', message, intent: 'restore' })
       }
     })()
-  }, [busy, loading, provider, selectedTargets, t])
+  }, [busy, loading, provider, t, undoToken])
 
   const refreshModels = useCallback(() => {
     if (provider === null || busy || loading || refreshControllerRef.current !== null) return
@@ -1458,6 +1666,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
 
   const rawTitleId = useId()
   const titleId = `dmr-title-${rawTitleId.replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const saveDialogTitleId = `${titleId}-save`
   const toolbarHintId = `${titleId}-actions-hint`
   const noticeText = notice?.kind === 'stopped' ? t('stoppedNotice', { reason: reasonForCode(notice, t) }) : ''
   const providerUnavailable = catalogState.status === 'ready' && provider === null
@@ -1471,9 +1680,13 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
   const saveMessageText =
     saveState.status === 'saved'
       ? t('saveSuccess', { count: saveState.count ?? 0 })
-      : saveState.status === 'error'
-        ? t('saveFailed', { message: saveState.message ?? '' })
-        : ''
+      : saveState.status === 'restored'
+        ? (saveState.message ?? t('saveRestored'))
+        : saveState.status === 'unchanged'
+          ? t('saveNoChanges')
+          : saveState.status === 'error'
+            ? t('saveFailed', { message: saveState.message ?? '' })
+            : ''
   const saveGuidance =
     saveState.status === 'saved'
       ? ''
@@ -1694,10 +1907,13 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                       type: 'button',
                       className: 'dmr-btn',
                       disabled: !canSave,
-                      onClick: saveModels,
+                      onClick: requestSave,
                     },
-                    saving ? t('saving') : t('save'),
+                    saving ? t(saveState.intent === 'restore' ? 'saveUndoWorking' : 'saving') : t('save'),
                   ),
+                  undoToken !== null && !busy
+                    ? h('button', { type: 'button', className: 'dmr-btn', onClick: restoreModels }, t('saveUndo'))
+                    : null,
                   checking
                     ? h('button', { type: 'button', className: 'dmr-btn', onClick: cancelBatch }, t('cancel'))
                     : null,
@@ -1724,7 +1940,7 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                   ? h(
                       'p',
                       {
-                        className: `dmr-message ${saveState.status === 'error' ? 'dmr-message--error' : 'dmr-message--success'}`,
+                        className: `dmr-message ${saveState.status === 'error' ? 'dmr-message--error' : saveState.status === 'unchanged' ? '' : 'dmr-message--success'}`,
                         role: saveState.status === 'error' ? 'alert' : 'status',
                         'aria-live': 'polite',
                       },
@@ -1749,6 +1965,66 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
               )
         : null,
       h('p', { className: 'dmr-cost' }, t('costNote', { tokens: limits.maxTokens })),
+      savePrompt === null
+        ? null
+        : h(
+            'dialog',
+            {
+              ref: saveDialogRef,
+              className: 'dmr-dialog',
+              'aria-labelledby': saveDialogTitleId,
+              onClose: (event: React.SyntheticEvent<HTMLDialogElement>) => {
+                const value = event.currentTarget.returnValue
+                setSavePrompt(null)
+                if (value === 'replace' || value === 'append') performSave(value)
+              },
+            },
+            h(
+              'form',
+              { method: 'dialog', className: 'dmr-dialogForm' },
+              h('h3', { id: saveDialogTitleId, className: 'dmr-dialogTitle' }, t('saveConfirmTitle')),
+              h('p', { className: 'dmr-dialogText' }, t('saveConfirmIntro')),
+              savePrompt.added.length === 0
+                ? null
+                : h(
+                    'p',
+                    { className: 'dmr-dialogText' },
+                    t(previewIdList(savePrompt.added).extra > 0 ? 'saveConfirmAddedMore' : 'saveConfirmAdded', {
+                      count: savePrompt.added.length,
+                      ids: previewIdList(savePrompt.added).text,
+                      extra: previewIdList(savePrompt.added).extra,
+                    }),
+                  ),
+              savePrompt.removed.length === 0
+                ? null
+                : h(
+                    'p',
+                    { className: 'dmr-dialogText' },
+                    t(previewIdList(savePrompt.removed).extra > 0 ? 'saveConfirmRemovedMore' : 'saveConfirmRemoved', {
+                      count: savePrompt.removed.length,
+                      ids: previewIdList(savePrompt.removed).text,
+                      extra: previewIdList(savePrompt.removed).extra,
+                    }),
+                  ),
+              h(
+                'div',
+                { className: 'dmr-dialogActions' },
+                h(
+                  'button',
+                  { type: 'submit', className: 'dmr-btn', value: 'cancel', autoFocus: true },
+                  t('saveConfirmCancel'),
+                ),
+                savePrompt.removed.length > 0
+                  ? h('button', { type: 'submit', className: 'dmr-btn', value: 'append' }, t('saveConfirmAppend'))
+                  : null,
+                h(
+                  'button',
+                  { type: 'submit', className: 'dmr-btn dmr-btn--primary', value: 'replace' },
+                  t('saveConfirmReplace'),
+                ),
+              ),
+            ),
+          ),
     ),
   )
 }
@@ -2444,6 +2720,10 @@ export const __testing = {
   providerCardsEnabled,
   createNamespaceDiscoveryController,
   canSaveModels,
+  diffSavedSelection,
+  idsForSaveMode,
+  previewIdList,
+  saveFailureText,
   reasonForCode,
   describeResultParts,
   describeResult,

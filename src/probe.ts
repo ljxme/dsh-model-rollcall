@@ -10,8 +10,13 @@ export const PROBE_PROMPT = 'Reply with exactly ROLLCALL_OK and nothing else.'
 export const EXPECTED_REPLY = 'ROLLCALL_OK'
 
 const MAX_ATTEMPTS = 2
+const OUTPUT_CAP_LIMIT = 4_096
 
-export type ProbeStatus = 'available' | 'unavailable' | 'inconclusive'
+function raisedOutputCap(current: number): number {
+  return Math.min(OUTPUT_CAP_LIMIT, Math.max(current * 8, 256))
+}
+
+export type ProbeStatus = 'available' | 'unavailable' | 'inconclusive' | 'mismatch'
 
 export interface LlmFailure {
   code?: string
@@ -458,7 +463,7 @@ async function attemptProbe({
     }
     if (reply !== EXPECTED_REPLY) {
       return {
-        status: 'unavailable',
+        status: 'mismatch',
         code: 'UNEXPECTED_CONTENT',
         providerWide: false,
         retryable: false,
@@ -523,20 +528,27 @@ export async function probeModel({
   }
   const started = now()
   let attempts = 0
+  let attemptMaxTokens = maxTokens
   let last: AttemptResult
   let usage: ProbeUsage | undefined
   for (;;) {
     attempts += 1
-    last = await attemptProbe({ llm, provider, model, maxTokens, signal, timeoutMs, now })
+    last = await attemptProbe({ llm, provider, model, maxTokens: attemptMaxTokens, signal, timeoutMs, now })
     usage = addUsage(usage, normalizeUsage(last.usage))
+    const nextCap = raisedOutputCap(attemptMaxTokens)
+    const raiseCap =
+      last.finish === 'max-tokens' &&
+      (last.code === 'EMPTY_RESPONSE' || last.code === 'UNEXPECTED_CONTENT') &&
+      nextCap > attemptMaxTokens
     if (
       last.status === 'available' ||
       last.providerWide ||
-      !last.retryable ||
       attempts >= MAX_ATTEMPTS ||
-      signal?.aborted
+      signal?.aborted ||
+      (!last.retryable && !raiseCap)
     )
       break
+    if (raiseCap) attemptMaxTokens = nextCap
     try {
       await sleep(retryDelayMs, signal)
     } catch {
