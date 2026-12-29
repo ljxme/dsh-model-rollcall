@@ -64,12 +64,7 @@
       ]
     }
   },
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "deepseek-harness",
-    "models"
-  ],
+  "keywords": ["dsh", "dsh-plugin", "deepseek-harness", "models"],
   "dependencies": {
     "@deepseek-ai/schemastery": "~3.20.1"
   },
