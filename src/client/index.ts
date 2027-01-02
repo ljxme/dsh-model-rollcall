@@ -1,6 +1,28 @@
 import * as React from 'react'
 import PLUGIN_ICON_SVG from '../../assets/icon.svg'
+import { ModelRow } from './model-row.js'
+import { ModelToolbar } from './model-toolbar.js'
+import { Notice } from './notice.js'
+import {
+  describeResult,
+  describeResultParts,
+  LATENCY_TIER_LIMITS,
+  latencyTier,
+  reasonForCode,
+} from './result-description.js'
+import { previewIdList, SaveDialog } from './save-dialog.js'
+import { SettingsField } from './settings-field.js'
 import PANEL_STYLES from './styles.css'
+import type {
+  ModelInfo,
+  NumericSettingKey,
+  ProbeResult,
+  ProbeStatus,
+  ProbeUsage,
+  SaveListDiff,
+  Translate,
+  UiStatus,
+} from './types.js'
 
 const { useCallback, useEffect, useId, useRef, useState } = React
 const h = React.createElement
@@ -14,47 +36,7 @@ const DEFAULT_TIMEOUT_MS = 30_000
 const DEFAULT_EMBED_IN_PROVIDER_CARDS = true
 const DEFAULT_COLLAPSE_IN_PROVIDER_CARDS = true
 
-type Translate = (key: string, params?: Record<string, string | number>) => string
-type ProbeStatus = 'available' | 'unavailable' | 'inconclusive' | 'mismatch'
-type UiStatus = ProbeStatus | 'queued' | 'running' | 'skipped' | 'unselected'
 type StopKind = 'provider' | 'user' | null
-
-interface ProbeUsage {
-  [field: string]: number | undefined
-  inputTokens?: number
-  outputTokens?: number
-  totalTokens?: number
-  cacheReadTokens?: number
-  cacheWriteTokens?: number
-  reasoningTokens?: number
-}
-
-interface ProbeResult {
-  status: UiStatus
-  code?: string
-  providerWide?: boolean
-  attempts?: number
-  latencyMs?: number
-  firstTokenMs?: number
-  detail?: string
-  reason?: 'stopped' | 'cancelled'
-  usage?: ProbeUsage
-}
-
-type LatencyTier = 'fast' | 'medium' | 'slow'
-
-interface ResultPart {
-  key: string
-  text: string
-  tier?: LatencyTier
-}
-
-interface ModelInfo {
-  id: string
-  name: string
-  description?: string
-  nonChat: boolean
-}
 
 interface ProviderInfo {
   id: string
@@ -69,12 +51,6 @@ interface SaveState {
   count?: number
   message?: string
   intent?: 'save' | 'restore'
-}
-
-interface SaveListDiff {
-  added: string[]
-  removed: string[]
-  unchanged: boolean
 }
 
 interface RefreshState {
@@ -152,8 +128,6 @@ interface SettingsDraft {
   embedInProviderCards: boolean
   collapseInProviderCards: boolean
 }
-
-type NumericSettingKey = 'timeoutMs' | 'retryDelayMs' | 'maxTokens' | 'concurrency'
 
 interface ConfigFormSnapshot<T> {
   status: 'loading' | 'ready' | 'unavailable'
@@ -253,12 +227,6 @@ const NUMERIC_SETTING_FIELDS: readonly { key: NumericSettingKey; label: string; 
   { key: 'maxTokens', label: 'maxTokensLabel', hint: 'maxTokensHint' },
   { key: 'concurrency', label: 'concurrencyLabel', hint: 'concurrencyHint' },
 ]
-const LATENCY_TIER_LIMITS = { fastMaxMs: 1_000, mediumMaxMs: 3_000 } as const
-const LATENCY_TIER_KEYS: Readonly<Record<LatencyTier, string>> = {
-  fast: 'latencyFast',
-  medium: 'latencyMedium',
-  slow: 'latencySlow',
-}
 const DEFAULT_PLUGIN_SETTINGS: Readonly<PluginSettings> = Object.freeze({
   timeoutMs: DEFAULT_TIMEOUT_MS,
   retryDelayMs: DEFAULT_RETRY_DELAY_MS,
@@ -604,41 +572,6 @@ const EN = {
 }
 
 const STATUS_VALUES = new Set<string>(['available', 'unavailable', 'inconclusive', 'mismatch'])
-const AUTH_CODES = new Set([
-  'AUTH',
-  'INVALID_CREDENTIAL',
-  'MISSING_CREDENTIAL',
-  'NO_CREDENTIAL_STORE',
-  'ACCOUNT_TOKEN_INVALID',
-  'ACCOUNT_SIGN_IN_REQUIRED',
-  'HTTP_401',
-])
-const QUOTA_CODES = new Set(['QUOTA', 'ACCOUNT_QUOTA', 'HTTP_402'])
-const RATE_CODES = new Set(['RATE_LIMIT', 'HTTP_429', 'HTTP_425'])
-const MISSING_MODEL_CODES = new Set([
-  'UNKNOWN_MODEL',
-  'MODEL_UNSUPPORTED',
-  'INVALID_MODEL_INFO',
-  'INVALID_MODEL_CONTEXT',
-  'INVALID_MODEL_MAX_TOKENS',
-  'INVALID_MODEL_REASONING',
-  'HTTP_404',
-  'HTTP_410',
-])
-const REJECTED_CODES = new Set([
-  'INVALID_REQUEST',
-  'UNSUPPORTED_CONTENT',
-  'UNSUPPORTED_OPTION',
-  'UNSUPPORTED_REASONING_EFFORT',
-  'HTTP_400',
-  'HTTP_405',
-  'HTTP_406',
-  'HTTP_409',
-  'HTTP_412',
-  'HTTP_413',
-  'HTTP_415',
-  'HTTP_422',
-])
 const SUMMARY_ITEMS = [
   ['available', 'summaryAvailable'],
   ['unavailable', 'summaryUnavailable'],
@@ -646,17 +579,6 @@ const SUMMARY_ITEMS = [
   ['mismatch', 'summaryMismatch'],
   ['skipped', 'summarySkipped'],
 ] as const
-const STATUS_LABEL_KEYS: Record<UiStatus, string> = {
-  queued: 'statusQueued',
-  running: 'statusRunning',
-  available: 'statusAvailable',
-  unavailable: 'statusUnavailable',
-  inconclusive: 'statusInconclusive',
-  mismatch: 'statusMismatch',
-  skipped: 'statusSkipped',
-  unselected: 'statusUnselected',
-}
-const SAVE_PREVIEW_LIMIT = 8
 
 function sanitizeControlCharacters(value: string): string {
   let sanitized = ''
@@ -1025,10 +947,6 @@ function idsForSaveMode(
   return ids
 }
 
-function previewIdList(ids: readonly string[], limit = SAVE_PREVIEW_LIMIT): { text: string; extra: number } {
-  return { text: ids.slice(0, limit).join(', '), extra: Math.max(0, ids.length - limit) }
-}
-
 function saveFailureText(code: string, detail: string, t: Translate): string {
   if (code === 'MODEL_NOT_AVAILABLE') return t('saveErrorNotInCatalog')
   if (code === 'SETTINGS_CONFLICT') return t('saveErrorConflict')
@@ -1140,87 +1058,6 @@ function createProbeBatch({
       return stopKind
     },
   }
-}
-
-function reasonForCode(
-  result: Pick<ProbeResult, 'code' | 'detail' | 'providerWide'> & { status?: UiStatus },
-  t: Translate,
-): string {
-  const code = typeof result.code === 'string' && result.code.length > 0 ? result.code.toUpperCase() : 'UNKNOWN'
-  const detail = typeof result.detail === 'string' ? result.detail : ''
-  if (code === 'CONTENT_REFUSED') return t('reasonContentRefused')
-  if (code === 'UNEXPECTED_CONTENT') return t('reasonUnexpectedContent')
-  if (code === 'HTTP_403' || (code === 'AUTH' && result.providerWide === false)) return t('reasonForbidden')
-  if (AUTH_CODES.has(code)) return t('reasonAuth')
-  if (QUOTA_CODES.has(code)) return t('reasonQuota')
-  if (RATE_CODES.has(code)) return t('reasonRateLimit')
-  if (code === 'TIMEOUT' || code === 'HTTP_408') return t('reasonTimeout')
-  if (code === 'SERVER' || /^HTTP_5\d\d$/.test(code)) return t('reasonServer')
-  if (code === 'TRANSPORT') return t('reasonTransport')
-  if (code === 'STREAM_CLOSED') return t('reasonStreamClosed')
-  if (code === 'EMPTY_RESPONSE' || code === 'MALFORMED_RESPONSE' || code === 'INVALID_RESPONSE')
-    return t('reasonMalformed')
-  if (MISSING_MODEL_CODES.has(code)) return t('reasonModelMissing')
-  if (REJECTED_CODES.has(code))
-    return detail.length > 0 ? t('reasonRejectedDetail', { detail }) : t('reasonRejected', { code })
-  if (code === 'REQUEST_FAILED') return t('reasonRequestFailed', { detail: detail || code })
-  if (code === 'ABORTED') return t('reasonCancelled')
-  if (detail.length > 0) return detail
-  if (result.status === 'unavailable' && result.providerWide !== true) return t('reasonModelMissing')
-  return t('reasonUnknown', { code })
-}
-
-function latencyTier(ms: number | undefined): LatencyTier | null {
-  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return null
-  if (ms <= LATENCY_TIER_LIMITS.fastMaxMs) return 'fast'
-  if (ms <= LATENCY_TIER_LIMITS.mediumMaxMs) return 'medium'
-  return 'slow'
-}
-
-function latencyResultPart(key: 'firstTokenMs' | 'latencyMs', ms: number, t: Translate): ResultPart {
-  const text = t(key, { ms })
-  const tier = latencyTier(ms)
-  if (tier === null) return { key, text }
-  return { key, text: t('latencyTierText', { latency: text, tier: t(LATENCY_TIER_KEYS[tier]) }), tier }
-}
-
-function describeResultParts(result: ProbeResult, t: Translate): ResultPart[] {
-  if (result.status === 'available') {
-    const parts: ResultPart[] = []
-    if (typeof result.firstTokenMs === 'number') parts.push(latencyResultPart('firstTokenMs', result.firstTokenMs, t))
-    if (result.latencyMs !== undefined) parts.push(latencyResultPart('latencyMs', result.latencyMs, t))
-    if ((result.attempts ?? 1) > 1)
-      parts.push({ key: 'attempts', text: t('attemptsUsed', { attempts: result.attempts ?? 1 }) })
-    const usage = result.usage
-    if (usage !== undefined) {
-      let tokens = usage.totalTokens
-      if (tokens === undefined && (usage.inputTokens !== undefined || usage.outputTokens !== undefined)) {
-        tokens = (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0)
-      }
-      if (tokens !== undefined && tokens > 0) parts.push({ key: 'tokens', text: t('tokensUsed', { tokens }) })
-    }
-    return parts
-  }
-  if (result.status === 'skipped')
-    return [{ key: 'skipped', text: t(result.reason === 'stopped' ? 'skippedStopped' : 'skippedCancelled') }]
-  if (result.status === 'unavailable' || result.status === 'inconclusive' || result.status === 'mismatch')
-    return [{ key: 'reason', text: reasonForCode(result, t) }]
-  return []
-}
-
-function describeResult(result: ProbeResult, t: Translate): string {
-  return describeResultParts(result, t)
-    .map(part => part.text)
-    .join(' · ')
-}
-
-function StatusBadge({ status, t }: { status: UiStatus; t: Translate }) {
-  return h(
-    'span',
-    { className: `dmr-badge dmr-tone--${status}` },
-    h('span', { className: 'dmr-dot', 'aria-hidden': true }),
-    t(STATUS_LABEL_KEYS[status] ?? 'statusQueued'),
-  )
 }
 
 function PanelStyle() {
@@ -1728,77 +1565,46 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
         ),
       ),
       h('p', { className: 'dmr-scope' }, t('scopeNote')),
-      loading ? h('p', { className: 'dmr-message', role: 'status' }, t('loading')) : null,
+      loading ? h(Notice, { role: 'status' }, t('loading')) : null,
       catalogState.status === 'error'
         ? h(
-            'p',
-            { className: 'dmr-message dmr-message--error', role: 'alert' },
+            Notice,
+            { tone: 'error', role: 'alert' },
             t('loadFailed', { message: catalogState.error || t('invalidCatalog') }),
           )
         : null,
-      providerUnavailable ? h('p', { className: 'dmr-message' }, t('providerUnavailable')) : null,
+      providerUnavailable ? h(Notice, null, t('providerUnavailable')) : null,
       provider !== null && !loading
         ? provider.error !== undefined
-          ? h(
-              'p',
-              { className: 'dmr-message dmr-message--error', role: 'alert' },
-              t('providerLoadError', { message: provider.error }),
-            )
+          ? h(Notice, { tone: 'error', role: 'alert' }, t('providerLoadError', { message: provider.error }))
           : models.length === 0
-            ? h('p', { className: 'dmr-message' }, t('providerEmpty'))
+            ? h(Notice, null, t('providerEmpty'))
             : h(
                 React.Fragment,
                 null,
-                h(
-                  'div',
-                  { className: 'dmr-modelToolbar' },
-                  h('input', {
-                    className: 'dmr-input',
-                    type: 'search',
-                    value: query,
-                    placeholder: t('filterPlaceholder'),
-                    'aria-label': t('filterAria'),
-                    disabled: busy,
-                    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-                      setQuery(event.target.value)
-                    },
-                  }),
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'dmr-btn dmr-btn--small',
-                      'aria-describedby': toolbarHintId,
-                      disabled: busy || loading,
-                      onClick: refreshModels,
-                    },
-                    refreshing ? t('refreshingModels') : t('refreshModels'),
-                  ),
-                  h(
-                    'button',
-                    { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: busy, onClick: selectAll },
-                    t('selectAll'),
-                  ),
-                  h(
-                    'button',
-                    { type: 'button', className: 'dmr-btn dmr-btn--small', disabled: busy, onClick: clearAll },
-                    t('clearAll'),
-                  ),
-                  h(
-                    'span',
-                    { className: 'dmr-count' },
-                    t('selectedCount', { selected: selectedCount, total: models.length }),
-                  ),
-                ),
+                h(ModelToolbar, {
+                  query,
+                  busy,
+                  loading,
+                  refreshing,
+                  selectedCount,
+                  total: models.length,
+                  hintId: toolbarHintId,
+                  t,
+                  onQueryChange: setQuery,
+                  onRefresh: refreshModels,
+                  onSelectAll: selectAll,
+                  onClearAll: clearAll,
+                }),
                 h('p', { id: toolbarHintId, className: 'dmr-help' }, t('modelToolbarHint')),
                 hasNonChatModels ? h('p', { className: 'dmr-help' }, t('nonChatHint')) : null,
                 refreshMessageText.length > 0
                   ? h(
-                      'p',
+                      Notice,
                       {
-                        className: `dmr-message ${refreshState.status === 'error' ? 'dmr-message--error' : 'dmr-message--success'}`,
+                        tone: refreshState.status === 'error' ? 'error' : 'success',
                         role: refreshState.status === 'error' ? 'alert' : 'status',
-                        'aria-live': 'polite',
+                        live: true,
                       },
                       refreshMessageText,
                     )
@@ -1809,81 +1615,17 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                   visibleModels.length === 0
                     ? h('li', { className: 'dmr-noMatches', role: 'status' }, t('noMatches'))
                     : visibleModels.map(model => {
-                        const checked = selectedIds.has(model.id)
-                        const tested = results.get(model.id)
                         const outcome: ProbeResult | null =
-                          phase === 'idle' ? null : (tested ?? { status: 'unselected' })
-                        const detailParts = outcome === null ? [] : describeResultParts(outcome, t)
-                        const detail = detailParts.map(part => part.text).join(' · ')
-                        const diagnostic =
-                          outcome !== null &&
-                          outcome.status !== 'available' &&
-                          typeof outcome.code === 'string' &&
-                          outcome.code.length > 0 &&
-                          !detail.includes(outcome.code)
-                            ? outcome.code
-                            : ''
-                        return h(
-                          'li',
-                          { key: model.id, className: 'dmr-modelRow' },
-                          h(
-                            'label',
-                            { className: 'dmr-modelLabel' },
-                            h('input', {
-                              className: 'dmr-check',
-                              type: 'checkbox',
-                              checked,
-                              disabled: busy,
-                              onChange: () => {
-                                toggleModel(model.id)
-                              },
-                            }),
-                            h(
-                              'span',
-                              { className: 'dmr-modelText' },
-                              h(
-                                'span',
-                                { className: 'dmr-modelIdentity' },
-                                h('span', { className: 'dmr-modelId' }, model.id),
-                                model.name !== model.id ? h('span', { className: 'dmr-modelName' }, model.name) : null,
-                                model.nonChat ? h('span', { className: 'dmr-tag' }, t('nonChatBadge')) : null,
-                              ),
-                              model.description
-                                ? h('span', { className: 'dmr-modelDescription' }, model.description)
-                                : null,
-                              detailParts.length > 0 || diagnostic.length > 0
-                                ? h(
-                                    'span',
-                                    { className: 'dmr-resultDetail' },
-                                    detailParts.map((part, index) =>
-                                      h(
-                                        React.Fragment,
-                                        { key: part.key },
-                                        index > 0 ? ' · ' : null,
-                                        part.tier === undefined
-                                          ? part.text
-                                          : h(
-                                              'span',
-                                              { className: `dmr-latency dmr-latency--${part.tier}` },
-                                              part.text,
-                                            ),
-                                      ),
-                                    ),
-                                    diagnostic.length > 0
-                                      ? h(
-                                          'span',
-                                          { className: 'dmr-resultCode' },
-                                          `${detail.length > 0 ? ' · ' : ''}${diagnostic}`,
-                                        )
-                                      : null,
-                                  )
-                                : null,
-                            ),
-                          ),
-                          outcome === null
-                            ? null
-                            : h('span', { className: 'dmr-rowStatus' }, h(StatusBadge, { status: outcome.status, t })),
-                        )
+                          phase === 'idle' ? null : (results.get(model.id) ?? { status: 'unselected' })
+                        return h(ModelRow, {
+                          key: model.id,
+                          model,
+                          checked: selectedIds.has(model.id),
+                          outcome,
+                          disabled: busy,
+                          t,
+                          onToggle: toggleModel,
+                        })
                       }),
                 ),
                 noticeText.length > 0 ? h('p', { className: 'dmr-notice', role: 'alert' }, noticeText) : null,
@@ -1938,11 +1680,16 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
                 ),
                 saveMessageText.length > 0
                   ? h(
-                      'p',
+                      Notice,
                       {
-                        className: `dmr-message ${saveState.status === 'error' ? 'dmr-message--error' : saveState.status === 'unchanged' ? '' : 'dmr-message--success'}`,
+                        tone:
+                          saveState.status === 'error'
+                            ? 'error'
+                            : saveState.status === 'unchanged'
+                              ? 'default'
+                              : 'success',
                         role: saveState.status === 'error' ? 'alert' : 'status',
-                        'aria-live': 'polite',
+                        live: true,
                       },
                       saveMessageText,
                     )
@@ -1967,64 +1714,16 @@ function RollcallPanel({ ctx, t, targetProviderId }: { ctx: ClientContext; t: Tr
       h('p', { className: 'dmr-cost' }, t('costNote', { tokens: limits.maxTokens })),
       savePrompt === null
         ? null
-        : h(
-            'dialog',
-            {
-              ref: saveDialogRef,
-              className: 'dmr-dialog',
-              'aria-labelledby': saveDialogTitleId,
-              onClose: (event: React.SyntheticEvent<HTMLDialogElement>) => {
-                const value = event.currentTarget.returnValue
-                setSavePrompt(null)
-                if (value === 'replace' || value === 'append') performSave(value)
-              },
+        : h(SaveDialog, {
+            dialogRef: saveDialogRef,
+            prompt: savePrompt,
+            titleId: saveDialogTitleId,
+            t,
+            onClose: (value: string) => {
+              setSavePrompt(null)
+              if (value === 'replace' || value === 'append') performSave(value)
             },
-            h(
-              'form',
-              { method: 'dialog', className: 'dmr-dialogForm' },
-              h('h3', { id: saveDialogTitleId, className: 'dmr-dialogTitle' }, t('saveConfirmTitle')),
-              h('p', { className: 'dmr-dialogText' }, t('saveConfirmIntro')),
-              savePrompt.added.length === 0
-                ? null
-                : h(
-                    'p',
-                    { className: 'dmr-dialogText' },
-                    t(previewIdList(savePrompt.added).extra > 0 ? 'saveConfirmAddedMore' : 'saveConfirmAdded', {
-                      count: savePrompt.added.length,
-                      ids: previewIdList(savePrompt.added).text,
-                      extra: previewIdList(savePrompt.added).extra,
-                    }),
-                  ),
-              savePrompt.removed.length === 0
-                ? null
-                : h(
-                    'p',
-                    { className: 'dmr-dialogText' },
-                    t(previewIdList(savePrompt.removed).extra > 0 ? 'saveConfirmRemovedMore' : 'saveConfirmRemoved', {
-                      count: savePrompt.removed.length,
-                      ids: previewIdList(savePrompt.removed).text,
-                      extra: previewIdList(savePrompt.removed).extra,
-                    }),
-                  ),
-              h(
-                'div',
-                { className: 'dmr-dialogActions' },
-                h(
-                  'button',
-                  { type: 'submit', className: 'dmr-btn', value: 'cancel', autoFocus: true },
-                  t('saveConfirmCancel'),
-                ),
-                savePrompt.removed.length > 0
-                  ? h('button', { type: 'submit', className: 'dmr-btn', value: 'append' }, t('saveConfirmAppend'))
-                  : null,
-                h(
-                  'button',
-                  { type: 'submit', className: 'dmr-btn dmr-btn--primary', value: 'replace' },
-                  t('saveConfirmReplace'),
-                ),
-              ),
-            ),
-          ),
+          }),
     ),
   )
 }
@@ -2104,16 +1803,14 @@ function StandaloneWorkbench({ ctx, t, settingsKey }: { ctx: ClientContext; t: T
         h('h2', { id: 'dmr-standalone-title', className: 'dmr-title' }, t('standaloneHeading')),
         h('p', { className: 'dmr-intro' }, t('standaloneHint')),
       ),
-      catalogState.status === 'loading'
-        ? h('p', { className: 'dmr-message', role: 'status' }, t('standaloneLoading'))
-        : null,
+      catalogState.status === 'loading' ? h(Notice, { role: 'status' }, t('standaloneLoading')) : null,
       catalogState.status === 'error'
         ? h(
             'div',
             { className: 'dmr-inlineError' },
             h(
-              'p',
-              { className: 'dmr-message dmr-message--error', role: 'alert' },
+              Notice,
+              { tone: 'error', role: 'alert' },
               t('standaloneLoadFailed', { message: catalogState.error || t('invalidCatalog') }),
             ),
             h(
@@ -2129,9 +1826,7 @@ function StandaloneWorkbench({ ctx, t, settingsKey }: { ctx: ClientContext; t: T
             ),
           )
         : null,
-      catalogState.status === 'ready' && providers.length === 0
-        ? h('p', { className: 'dmr-message' }, t('standaloneEmpty'))
-        : null,
+      catalogState.status === 'ready' && providers.length === 0 ? h(Notice, null, t('standaloneEmpty')) : null,
       catalogState.status === 'ready' && providers.length > 0
         ? h(
             'div',
@@ -2285,14 +1980,6 @@ function RollcallSettingsPage({
                 : t('settingsSaveFailed', { message: notice.detail ?? '' })
   const noticeError =
     notice !== null && (notice.kind === 'invalid' || notice.kind === 'rejected' || notice.kind === 'failed')
-  const noticeClass =
-    notice === null
-      ? 'dmr-message'
-      : noticeError
-        ? 'dmr-message dmr-message--error'
-        : notice.kind === 'saved' || notice.kind === 'defaults'
-          ? 'dmr-message dmr-message--success'
-          : 'dmr-message'
   const controlsDisabled = !writable || saving
 
   return h(
@@ -2311,11 +1998,9 @@ function RollcallSettingsPage({
           h('h2', { id: 'dmr-settings-title', className: 'dmr-title' }, t('settingsTitle')),
           h('p', { className: 'dmr-intro' }, t('settingsIntro')),
         ),
-        snapshot.status === 'loading'
-          ? h('p', { className: 'dmr-message', role: 'status' }, t('settingsLoading'))
-          : null,
+        snapshot.status === 'loading' ? h(Notice, { role: 'status' }, t('settingsLoading')) : null,
         snapshot.status === 'unavailable'
-          ? h('p', { className: 'dmr-message dmr-message--error', role: 'alert' }, t('settingsUnavailable'))
+          ? h(Notice, { tone: 'error', role: 'alert' }, t('settingsUnavailable'))
           : null,
         ready
           ? h(
@@ -2328,9 +2013,7 @@ function RollcallSettingsPage({
                   saveDraft()
                 },
               },
-              ready && !snapshot.writable
-                ? h('p', { className: 'dmr-message', role: 'status' }, t('settingsReadOnly'))
-                : null,
+              ready && !snapshot.writable ? h(Notice, { role: 'status' }, t('settingsReadOnly')) : null,
               h(
                 'fieldset',
                 { className: 'dmr-fieldset', disabled: controlsDisabled },
@@ -2402,42 +2085,18 @@ function RollcallSettingsPage({
                   'div',
                   { className: 'dmr-settingsGrid' },
                   NUMERIC_SETTING_FIELDS.map(({ key, label, hint }) => {
-                    const limits = SETTING_LIMITS[key]
-                    const invalid = errors[key] !== undefined
-                    const describedBy = `dmr-setting-hint-${key}${invalid ? ` dmr-setting-error-${key}` : ''}`
-                    return h(
-                      'div',
-                      { key, className: 'dmr-settingField' },
-                      h('label', { htmlFor: `dmr-setting-${key}`, className: 'dmr-settingLabel' }, t(label)),
-                      h('input', {
-                        id: `dmr-setting-${key}`,
-                        className: 'dmr-input',
-                        type: 'number',
-                        inputMode: 'numeric',
-                        min: limits.min,
-                        max: limits.max,
-                        step: 1,
-                        value: draft[key],
-                        disabled: controlsDisabled,
-                        'aria-invalid': invalid ? true : undefined,
-                        'aria-describedby': describedBy,
-                        onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-                          updateDraft({ [key]: event.target.value })
-                        },
-                      }),
-                      h(
-                        'div',
-                        { className: 'dmr-settingHelp' },
-                        h('p', { id: `dmr-setting-hint-${key}`, className: 'dmr-help' }, t(hint)),
-                        invalid
-                          ? h(
-                              'p',
-                              { id: `dmr-setting-error-${key}`, className: 'dmr-fieldError', role: 'alert' },
-                              t('settingsRangeError', { min: limits.min, max: limits.max }),
-                            )
-                          : null,
-                      ),
-                    )
+                    return h(SettingsField, {
+                      key,
+                      fieldKey: key,
+                      labelKey: label,
+                      hintKey: hint,
+                      value: draft[key],
+                      invalid: errors[key] !== undefined,
+                      disabled: controlsDisabled,
+                      limits: SETTING_LIMITS[key],
+                      t,
+                      onChange: (key, value) => updateDraft({ [key]: value }),
+                    })
                   }),
                 ),
               ),
@@ -2465,11 +2124,15 @@ function RollcallSettingsPage({
               restartWarning ? h('p', { className: 'dmr-warning', role: 'status' }, t('settingsRestartWarning')) : null,
               noticeText.length > 0
                 ? h(
-                    'p',
+                    Notice,
                     {
-                      className: noticeClass,
+                      tone: noticeError
+                        ? 'error'
+                        : notice?.kind === 'saved' || notice?.kind === 'defaults'
+                          ? 'success'
+                          : 'default',
                       role: noticeError ? 'alert' : 'status',
-                      'aria-live': 'polite',
+                      live: true,
                     },
                     noticeText,
                   )
