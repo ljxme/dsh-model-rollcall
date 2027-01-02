@@ -4,7 +4,14 @@ import { Readable } from 'node:stream'
 import test from 'node:test'
 import { apply, Config, inject, name, ROUTES } from '../index.js'
 import { isLikelyNonChatModel, readCatalog } from '../lib/catalog.js'
-import { HttpError, MAX_BODY_BYTES, readJsonBody, sendJson, validateProbeRequest } from '../lib/http.js'
+import {
+  HttpError,
+  MAX_BODY_BYTES,
+  readJsonBody,
+  sendJson,
+  validateProbeRequest,
+  validateSaveRequest,
+} from '../lib/http.js'
 import { EXPECTED_REPLY } from '../lib/probe.js'
 import { createRouteHandlers } from '../lib/routes.js'
 
@@ -119,6 +126,30 @@ test('readJsonBody enforces JSON media type, valid object shape, and a hard byte
   await assert.rejects(
     () => readJsonBody(request([Buffer.alloc(MAX_BODY_BYTES), Buffer.from('x')])),
     error => error instanceof HttpError && error.status === 413,
+  )
+})
+
+test('readJsonBody accepts the largest legal save, which exceeds the old 16 KiB limit', async () => {
+  function request(chunks, contentType = 'application/json; charset=utf-8') {
+    const req = Readable.from(chunks)
+    req.headers = { 'content-type': contentType }
+    return req
+  }
+  const provider = '\u4e00'.repeat(128)
+  const models = Array.from({ length: 512 }, (_, index) => {
+    const suffix = String.fromCharCode(0x4e00 + (index % 200), 0x4e00 + Math.floor(index / 200))
+    return `${'\u4e00'.repeat(254)}${suffix}`
+  })
+  const body = Buffer.from(JSON.stringify({ provider, models }))
+  assert.ok(body.byteLength > 16 * 1024)
+  assert.equal(body.byteLength, MAX_BODY_BYTES)
+  const parsed = await readJsonBody(request([body]))
+  const validated = validateSaveRequest(parsed)
+  assert.equal(validated.ok, true)
+  if (validated.ok) assert.equal(validated.models.length, 512)
+  await assert.rejects(
+    () => readJsonBody(request([body, Buffer.from(' ')])),
+    error => error instanceof HttpError && error.status === 413 && error.code === 'PAYLOAD_TOO_LARGE',
   )
 })
 
