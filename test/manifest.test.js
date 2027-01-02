@@ -450,8 +450,10 @@ test('README badges sit directly below the language switcher and reflect live pr
   assert.equal((readme.match(/powered_by-dsh/g) ?? []).length, 1)
   assert.equal(manifest.license, 'MIT', 'license badge must stay aligned with package metadata')
   assert.equal(manifest.engines.dsh, '>=0.4.0-alpha.1 <=0.5.0', 'DSH badge must stay aligned with engines.dsh')
-  assert.match(readme, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`\. The plugin is developed against `0\.4\.0-alpha\.2`/)
-  assert.match(zh, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`。插件面向 `0\.4\.0-alpha\.2` 开发/)
+  assert.match(readme, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`\. Developed against `0\.4\.1-alpha\.2`/)
+  assert.match(zh, /- DSH `>=0\.4\.0-alpha\.1 <=0\.5\.0`。面向 `0\.4\.1-alpha\.2` 开发/)
+  assert.match(readme, /no source changes, no live interface check/)
+  assert.match(zh, /无需改源码，也不是实机界面验收/)
 })
 
 test('English README stays English while Chinese README is localized and cross-links both ways', () => {

@@ -12,7 +12,7 @@ It works with saved, currently routable providers whose model lists are editable
 
 ## Requirements
 
-- DSH `>=0.4.0-alpha.1 <=0.5.0`. The plugin is developed against `0.4.0-alpha.2`; other versions in this range are supported by declaration, not individually tested.
+- DSH `>=0.4.0-alpha.1 <=0.5.0`. Developed against `0.4.1-alpha.2`; other versions supported by declaration only. Reviewed `0.4.0-alpha.3`-`0.4.1-alpha.2` upgrade guides statically: no source changes, no live interface check.
 - A saved, currently routable provider whose model list is editable in DSH settings and whose credentials are already configured. Read-only or externally managed catalogs, such as WorkBuddy and DeepSeek Account, are not listed by this plugin.
 
 ## Installation
