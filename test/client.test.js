@@ -558,6 +558,8 @@ test('embedded panels start collapsed by default and mount the full panel only w
 
 test('model panels use unique title IDs, restore focus after cancellation, and keep important hints visible', () => {
   const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const toolbarSource = readFileSync(new URL('../src/client/model-toolbar.ts', import.meta.url), 'utf8')
+  const rowSource = readFileSync(new URL('../src/client/model-row.ts', import.meta.url), 'utf8')
   const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
   const inlineStyles = normalizeWhitespace(stylesheet)
   assert.equal(source.includes("const titleId = 'dmr-title'"), false, 'hard-coded duplicate panel IDs are removed')
@@ -594,11 +596,12 @@ test('model panels use unique title IDs, restore focus after cancellation, and k
     false,
     'model descriptions are visible text instead of title-only',
   )
-  assert.ok(source.includes("'aria-describedby': toolbarHintId"))
+  assert.ok(source.includes('hintId: toolbarHintId'))
+  assert.ok(toolbarSource.includes("'aria-describedby': hintId"))
   assert.ok(source.includes("id: toolbarHintId, className: 'dmr-help' }, t('modelToolbarHint')"))
   assert.ok(source.includes("hasNonChatModels ? h('p', { className: 'dmr-help' }, t('nonChatHint')) : null"))
-  assert.ok(source.includes("className: 'dmr-modelDescription'"))
-  assert.ok(source.includes("className: 'dmr-resultCode'"))
+  assert.ok(rowSource.includes("className: 'dmr-modelDescription'"))
+  assert.ok(rowSource.includes("className: 'dmr-resultCode'"))
   assert.equal(dictionaries.zh.filterAria, '按模型 ID、名称或描述筛选')
   assert.equal(dictionaries.en.filterAria, 'Filter models by ID, name, or description')
   assert.match(
@@ -856,8 +859,8 @@ test('settings writes submit one revision-fenced mutation and distinguish accept
 
 test('settings page and standalone workbench are wired through official client surfaces without host-dom sniffing', () => {
   const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const settingsFieldSource = readFileSync(new URL('../src/client/settings-field.ts', import.meta.url), 'utf8')
   const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
-  const inlineSource = normalizeWhitespace(source)
   const inlineStyles = normalizeWhitespace(stylesheet)
   assert.match(source, /export const inject = \['slots', 'locale', 'configForms'\] as const/)
   assert.match(source, /ctx\.slots\.inject\(SETTINGS_SECTION_SLOT, \(\) =>\s*ctx\.slots\.register\(\s*\{/)
@@ -875,14 +878,14 @@ test('settings page and standalone workbench are wired through official client s
     'settingsParamsLegend',
     'settingsSave',
     'settingsReset',
-    'aria-invalid',
-    'dmr-setting-error-',
-    'dmr-settingHelp',
     'StandaloneWorkbench',
     'dmr-standalone-provider',
     'targetProviderId: selectedProviderId',
   ]) {
     assert.ok(source.includes(marker), marker)
+  }
+  for (const marker of ['aria-invalid', 'dmr-setting-error-', 'dmr-settingHelp']) {
+    assert.ok(settingsFieldSource.includes(marker), marker)
   }
   for (const key of [
     'settingsNav',
@@ -946,7 +949,7 @@ test('settings page and standalone workbench are wired through official client s
   }
   assert.equal(stylesheet.includes('repeat(4'), false, 'check parameters must stack as rows, not side-by-side columns')
   assert.ok(
-    inlineSource.includes("h( 'div', { className: 'dmr-settingHelp' },"),
+    normalizeWhitespace(settingsFieldSource).includes("h( 'div', { className: 'dmr-settingHelp' },"),
     'hint and validation error share the explanation column',
   )
 })
@@ -1626,7 +1629,7 @@ test('latency tiers classify fast, medium, and slow observations without colorin
 })
 
 test('result rows attach latency tier classes to matching parts and keep DSH theme token colors', () => {
-  const source = readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../src/client/model-row.ts', import.meta.url), 'utf8')
   const stylesheet = readFileSync(new URL('../src/client/styles.css', import.meta.url), 'utf8')
   const inlineStyles = normalizeWhitespace(stylesheet)
   assert.match(source, /const detailParts = outcome === null \? \[\] : describeResultParts\(outcome, t\)/)
